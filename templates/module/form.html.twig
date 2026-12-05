@@ -14,12 +14,13 @@
 {%- block title -%}{{ heading }} - {{ parent() }}{%- endblock -%}
 
 {%- block content -%}
-  {#- The buttons of the headband send the form by their attribute form (outside of it) -#}
+  {#- The buttons of the headband send the form by their attribute form (outside of it). In the blocks of a
+   # component, trans_default_domain does not apply: the domain is given -#}
   {%- set form_id = 'austral-admin-form' -%}
   <twig:Austral:Headband title="{{ heading }}">
     <twig:block name="actions">
-      <twig:Austral:Button htmlTag="button" type="submit" name="_save" value="back" form="{{ form_id }}" entitled="{{ 'actions.save_back'|trans }}" theme="outline" size="md"/>
-      <twig:Austral:Button htmlTag="button" type="submit" name="_save" value="stay" form="{{ form_id }}" entitled="{{ 'actions.save'|trans }}" size="md"/>
+      <twig:Austral:Button htmlTag="button" type="submit" name="_save" value="back" form="{{ form_id }}" entitled="{{ 'actions.save_back'|trans({}, 'austral') }}" theme="outline" size="md"/>
+      <twig:Austral:Button htmlTag="button" type="submit" name="_save" value="stay" form="{{ form_id }}" entitled="{{ 'actions.save'|trans({}, 'austral') }}" size="md"/>
     </twig:block>
     <twig:block name="bottom">
       {{- include('@AustralAdmin/module/_languages.html.twig', {action: create ? 'create' : 'edit', parameters: create ? {} : {id: object.id}}) -}}

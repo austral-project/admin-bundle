@@ -69,10 +69,10 @@ final class RightsTest extends AdminWebTestCase
 
     $crawler = $this->client->request('GET', '/austral-admin/');
     self::assertResponseIsSuccessful();
-    $navigation = $crawler->filter('.austral-admin-navigation')->text();
-    self::assertStringContainsString('pages', $crawler->filter('.austral-admin-navigation a[href="/austral-admin/pages"]')->attr('href') ?? '');
-    self::assertCount(0, $crawler->filter('.austral-admin-navigation a[href="/austral-admin/articles"]'));
-    self::assertCount(0, $crawler->filter('.austral-admin-navigation a[href="/austral-admin/library"]'));
+    $navigation = $crawler->filter('#austral-admin-header .navigation-container')->text();
+    self::assertStringContainsString('pages', $crawler->filter('#austral-admin-header .navigation-container a[href="/austral-admin/pages"]')->attr('href') ?? '');
+    self::assertCount(0, $crawler->filter('#austral-admin-header .navigation-container a[href="/austral-admin/articles"]'));
+    self::assertCount(0, $crawler->filter('#austral-admin-header .navigation-container a[href="/austral-admin/library"]'));
     self::assertNotSame('', $navigation);
 
     foreach (['/austral-admin/articles', '/austral-admin/articles/news', '/austral-admin/library', '/austral-admin/library/books', '/austral-admin/report', '/austral-admin/status-configuration'] as $url)
