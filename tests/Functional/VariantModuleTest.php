@@ -45,7 +45,7 @@ final class VariantModuleTest extends AdminWebTestCase
     self::assertResponseIsSuccessful();
     self::assertCount(1, $crawler->filter('tbody tr'));
     self::assertStringContainsString('An event', $crawler->filter('tbody')->text());
-    self::assertStringContainsString('Events', $crawler->filter('.austral-admin-breadcrumb')->text());
+    self::assertStringContainsString('Events', $crawler->filter('nav.breadcrumb-container')->text());
     self::assertCount(1, $crawler->filter('a[href="/austral-admin/articles/events/new"]'), 'The URLs keep the variant.');
   }
 

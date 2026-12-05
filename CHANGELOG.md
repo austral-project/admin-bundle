@@ -45,14 +45,30 @@ every page goes through http-bundle (`AdminHttpEvent`, `HttpAdminEventSubscriber
   returned by `ListPage`, `FormPage`, `DashboardPage` and `AccountPage`); the services `austral.admin.handler` and
   `austral.admin.template`, reset between two requests (`kernel.reset`)
 - Interface in the language of the user
-- Templates on design-bundle 4 (build `austral-design-admin`, form theme `@AustralDesign/Form/austral_layout.html.twig`),
-  without inline style nor script; an admin list theme (POST forms with the CSRF token); confirmation of the forms
+- Templates on design-bundle 4 (form theme `@AustralDesign/form/austral-layout.html.twig`), without inline style
+  nor script; an admin list theme on the list theme of design-bundle (POST forms with the CSRF token, class
+  `austral-list-form`), the filters with the filter theme of design-bundle; the title of the list and of the form in an
+  `Austral:Headband` (sticky), with the buttons of the form (attribute `form`); confirmation of the forms
   that change data (`data-confirm`, component `confirm` of design-bundle)
+- Build of the administration by the project: `encore.mjs` (`configureAustralAdmin()`, which calls
+  `configureAustralDesign()` of design-bundle and adds the entry `austral-admin`), npm package `@austral/admin`
+  (`package.json`: the libraries of the components in `dependencies`, Encore, webpack, `sass` and `sass-loader` in
+  `peerDependencies`); no compiled file in the bundle
+- Twig functions `austral_admin_styles()` and `austral_admin_scripts()` (each file once per page, `kernel.reset`)
+  and option `austral_admin.build` (`entrypoints.json` of the build, `%kernel.project_dir%/public/build/entrypoints.json`
+  by default)
+- Color of the user (`User::$avatarColor`) in a `<style>` signed with the nonce of the Content Security Policy
+  (`austral_csp_nonce()` of http-bundle)
 - Unit and functional tests (test application on SQLite)
 
 ### Changed
 
-- Sources in `src/`, PHP 8.4, Symfony 7.4, explicit services
+- **BREAKING** Structure recommended by Symfony: PHP sources in `src/`, resources at the root of the package
+  (`assets/`, `config/`, `templates/`, `translations/`); `AustralAdminBundle::getPath()` returns the root of the
+  package. The Twig namespace `@AustralAdmin` does not change
+- PHP 8.4, Symfony 7.4, explicit services
+- npm package `@austral/admin`: `suneditor` `^3.4.3` (was `^2.47.0`), the version of the peerDependencies of
+  `@austral/design` (SunEditor 3 of the wysiwyg)
 - An Admin is a service tagged `austral.admin` with its dependencies in its constructor; the events carry the
   module and the request
 - The modules are configured in `austral_admin.modules` (YAML), no longer in parameters

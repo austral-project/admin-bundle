@@ -7,7 +7,8 @@
  * file that was distributed with this source code.
  */
 @use 'sass:meta';
-@use '@austral/design/styles/theme/colors/darkmode';
+@import "section/index";
+@import "components/index";
 
 // Styles of the administration, loaded after styles/app.scss.
 
@@ -17,12 +18,3 @@
 :root {
   --font-size-root: clamp(62.5%, 50% + 0.139vw, 75%);
 }
-
-// Dark theme of the administration: body.dark (chosen by the user, or set by Page.checkSystemTheme()
-// when body.auto follows the system).
-body.dark {
-  @each $name, $value in meta.module-variables("darkmode") {
-    --#{$name}: #{$value};
-  }
-}
-

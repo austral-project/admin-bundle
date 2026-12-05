@@ -25,7 +25,7 @@ use Austral\AdminBundle\Security\ModuleAccess;
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  *
- * @phpstan-type BreadcrumbItem array{label: string, translate: bool, parameters: array<string, string>, url: ?string}
+ * @phpstan-type BreadcrumbItem array{entitled: string, translate: bool, parameters: array<string, string>, url: ?string}
  */
 final class Breadcrumb
 {
@@ -73,13 +73,13 @@ final class Breadcrumb
     }
     // The current page is not a link.
     $current = array_pop($items);
-    $items[] = self::item($current['label'], $current['translate'], null);
+    $items[] = self::item($current['entitled'], $current['translate'], null);
 
     return $items;
   }
 
   /**
-   * @param string      $label
+   * @param string      $entitled
    * @param bool        $translate
    * @param string|null $url
    *
@@ -87,8 +87,8 @@ final class Breadcrumb
    *
    * @phpstan-return BreadcrumbItem
    */
-  private static function item(string $label, bool $translate, ?string $url): array
+  private static function item(string $entitled, bool $translate, ?string $url): array
   {
-    return ['label' => $label, 'translate' => $translate, 'parameters' => [], 'url' => $url];
+    return ['entitled' => $entitled, 'translate' => $translate, 'parameters' => [], 'url' => $url];
   }
 }

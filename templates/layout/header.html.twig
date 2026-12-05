@@ -1,0 +1,69 @@
+<header id="austral-admin-header" class="aside-left">
+  <div class="header-top headband-top">
+    <a href="{{ path('austral_admin_index') }}" class="link-logo">
+      {{ include('@AustralDesign/svg/logo.svg.twig') }}
+      <span class="entitled">{{ austral_admin.name }}</span>
+    </a>
+  </div>
+
+  <div class="header-container">
+    <twig:Austral:Navigation items="{{ navigation }}"></twig:Austral:Navigation>
+  </div>
+
+  <div class="header-bottom">
+    <twig:Austral:Button
+      htmlTag="button"
+      entitled="{{ app.user.__toString }}"
+      theme="link"
+      color="primary"
+      data-toast-trigger="toast-account"
+    >
+      <twig:block name="picto">
+        <twig:Austral:Avatar
+          image="{{ app.user|austral_entity_file_exist("avatar") ? user|austral_entity_file_image_url('avatar', "original", "resize", 100) : null }}"
+          name="{{ app.user.__toString }}"
+          initial="{{ app.user.initial }}"
+        />
+      </twig:block>
+    </twig:Austral:Button>
+
+    <div class="toast-container" data-toast="{{ {
+      "name": "toast-account",
+      "position": "right-bottom",
+      "origin":   ".header-bottom"
+    }|json_encode }}">
+      <ul class="list-item">
+        <li class="">
+          <div class="item">
+            <twig:Austral:Button
+              htmlTag="a"
+              entitled="{{ "account.title"|trans({}, 'austral') }}"
+              href="{{ path('austral_admin_my_account') }}"
+              theme="link"
+              color="primary"
+            >
+              <twig:block name="picto">
+                <twig:Austral:Picto name="austral-picto/user" theme="fill"></twig:Austral:Picto>
+              </twig:block>
+            </twig:Austral:Button>
+          </div>
+        </li>
+        <li class="">
+          <div class="item">
+            <twig:Austral:Button
+              htmlTag="a"
+              entitled="{{ "links.logout"|trans({}, 'austral') }}"
+              href="{{ path('austral_admin_security_logout') }}"
+              theme="link"
+              color="primary"
+            >
+              <twig:block name="picto">
+                <twig:Austral:Picto name="austral-picto/logout" theme="fill"></twig:Austral:Picto>
+              </twig:block>
+            </twig:Austral:Button>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </div>
+</header>

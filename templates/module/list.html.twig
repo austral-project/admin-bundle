@@ -13,11 +13,12 @@
 {%- block title -%}{{ module_name }} - {{ parent() }}{%- endblock -%}
 
 {%- block content -%}
-  <h1>{{ module_name }}</h1>
-  {{- include('@AustralAdmin/module/_languages.html.twig') -}}
+  <twig:Austral:Headband title="{{ module_name }}">
+    <twig:block name="bottom">{{- include('@AustralAdmin/module/_languages.html.twig') -}}</twig:block>
+  </twig:Austral:Headband>
   {%- for group, filter in filters -%}
     <section class="austral-admin-filter" aria-label="{{ 'filter.title'|trans }}">
-      {{- include('@AustralFilter/filter/austral_filter.html.twig', {filter: filter}) -}}
+      {{- include('@AustralDesign/filter/austral-filter.html.twig', {filter: filter}) -}}
     </section>
   {%- endfor -%}
   {%- for section in sections -%}
@@ -27,7 +28,7 @@
       {%- endif -%}
       <p class="austral-admin-count">{{ 'list.count'|trans({'%count%': section.total}) }}</p>
       {%- set list = section.list|merge(loop.first ? {} : {actions: []}) -%}
-      {{- include('@AustralAdmin/list/austral_admin_list.html.twig', {list: list}) -}}
+      {{- include('@AustralAdmin/list/austral-admin-list.html.twig', {list: list}) -}}
     </section>
   {%- endfor -%}
 {%- endblock -%}

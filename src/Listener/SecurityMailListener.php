@@ -9,6 +9,8 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Austral\AdminBundle\Listener;
 
 use Austral\SecurityBundle\Entity\Interfaces\UserInterface;
@@ -53,7 +55,7 @@ final class SecurityMailListener
    */
   public function onPasswordResetRequested(PasswordResetRequestedEvent $event): void
   {
-    $this->send($event->getUser(), 'email.password_reset.subject', '@AustralAdmin/email/password_reset.html.twig', [
+    $this->send($event->getUser(), 'email.password_reset.subject', '@AustralAdmin/email/password-reset.html.twig', [
       'url' => $event->getUrl(),
       'expires_at' => $event->getExpiresAt(),
     ]);
@@ -66,7 +68,7 @@ final class SecurityMailListener
    */
   public function onLoginLinkRequested(LoginLinkRequestedEvent $event): void
   {
-    $this->send($event->getUser(), 'email.login_link.subject', '@AustralAdmin/email/login_link.html.twig', [
+    $this->send($event->getUser(), 'email.login_link.subject', '@AustralAdmin/email/login-link.html.twig', [
       'url' => $event->getUrl(),
       'expires_at' => $event->getExpiresAt(),
     ]);

@@ -19,11 +19,11 @@
   "private": true,
   "exports": {
     "./encore": "./encore.mjs",
-    "./*": "./src/Resources/assets/*"
+    "./*": "./assets/*"
   },
   "files": [
     "encore.mjs",
-    "src/Resources/assets",
+    "assets",
     "LICENSE",
     "README.md"
   ],
@@ -42,7 +42,7 @@
     "intl-tel-input": "^25.3.2",
     "js-beautify": "^1.15.0",
     "sortablejs": "^1.15.7",
-    "suneditor": "^2.47.0",
+    "suneditor": "^3.4.3",
     "sweetalert2": "^11.0.0",
     "uuid": "^13.0.0"
   },

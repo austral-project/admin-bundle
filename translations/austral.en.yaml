@@ -11,6 +11,7 @@
 
 'list.count': '{0} No entity|{1} 1 entity|]1,Inf[ %count% entities'
 'list.empty': Nothing to display
+'list.actions': Actions
 'list.pagination.title': Pagination
 'list.pagination.previous': Previous
 'list.pagination.next': Next
@@ -38,11 +39,11 @@
 'actions.export': 'Export %format%'
 'actions.save': Save
 'actions.save_back': Save and go back to the list
-'actions.back': Back to the list
 
 'confirm.delete': Delete this element?
 'confirm.duplicate': Duplicate this element?
 'confirm.truncate': Delete all the elements of this list? This cannot be undone.
+'confirm.title': Confirm?
 'confirm.yes': Confirm
 'confirm.no': Cancel
 

@@ -9,6 +9,8 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Austral\AdminBundle\Page;
 
 use Austral\AdminBundle\Event\AdminEventDispatcher;
@@ -137,7 +139,6 @@ final class FormPage
       'object' => $object,
       'create' => $create,
       'title' => $create ? null : ListConfigurator::label($object),
-      'list_url' => $this->listUrls->get($module, $request),
       'actions' => $this->objectActions($module, $object, $create),
     ], FormResult::STATUS_INVALID === $result->getStatus() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK, $create ? null : ListConfigurator::label($object));
   }

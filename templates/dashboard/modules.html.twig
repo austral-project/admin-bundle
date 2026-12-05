@@ -8,10 +8,10 @@
 {%- trans_default_domain 'austral' -%}
 <ul class="austral-admin-tiles">
   {%- for item in modules -%}
-    <li class="austral-admin-tile austral-admin-tile--{{ item.key }}">
+    <li class="austral-admin-tile austral-admin-tile--{{ item.keyname }}">
       <a href="{{ item.url }}">
         {%- if item.picto_tile ?? item.picto %}<span class="picto {{ item.picto_tile ?? item.picto }}" aria-hidden="true"></span>{% endif -%}
-        <span>{{ item.label|trans }}</span>
+        <span>{{ item.entitled|trans }}</span>
       </a>
     </li>
   {%- endfor -%}

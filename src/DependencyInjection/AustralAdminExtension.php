@@ -57,7 +57,7 @@ class AustralAdminExtension extends Extension implements PrependExtensionInterfa
    */
   public function prepend(ContainerBuilder $container): void
   {
-    AdminModulesPrepender::prepend($container, __DIR__.'/../Resources/config/austral_admin.yaml');
+    AdminModulesPrepender::prepend($container, \dirname(__DIR__, 2).'/config/austral_admin.yaml');
 
     // Set before the other extensions are loaded: security.yaml uses it (pattern: ^%austral_admin.path%).
     $path = '/austral-admin';
@@ -93,7 +93,7 @@ class AustralAdminExtension extends Extension implements PrependExtensionInterfa
     $container->setParameter(self::PARAMETER_MODULES, array_values(array_filter(array_map(static fn (mixed $config): mixed => \is_array($config) ? ($config['modules'] ?? null) : null, $configs), 'is_array')));
     $container->setParameter(ModuleRegistryPass::PARAMETER_ROUTES_HASH, '');
 
-    $loader = new YamlFileLoader($container, new FileLocator(__DIR__.'/../Resources/config'));
+    $loader = new YamlFileLoader($container, new FileLocator(\dirname(__DIR__, 2).'/config'));
     $loader->load('services.yaml');
 
     $container->getDefinition(AdminRouteLoader::class)

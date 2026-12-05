@@ -139,7 +139,7 @@ final class SecurityController extends AbstractAdminController
       $sent = true;
     }
 
-    return $this->renderPage(new AdminView('login_link', '@AustralAdmin/security/login_link.html.twig', [
+    return $this->renderPage(new AdminView('login_link', '@AustralAdmin/security/login-link.html.twig', [
       'sent' => $sent,
       'token_id' => self::TOKEN_LOGIN_LINK,
     ]));
@@ -162,7 +162,7 @@ final class SecurityController extends AbstractAdminController
     {
       throw new NotFoundHttpException('The login link is not enabled.');
     }
-    $response = $this->renderPage(new AdminView('login_link_check', '@AustralAdmin/security/login_link_check.html.twig', [
+    $response = $this->renderPage(new AdminView('login_link_check', '@AustralAdmin/security/login-link-check.html.twig', [
       'parameters' => array_filter([
         'user' => $request->query->get('user'),
         'expires' => $request->query->get('expires'),
@@ -201,7 +201,7 @@ final class SecurityController extends AbstractAdminController
       $sent = true;
     }
 
-    return $this->renderPage(new AdminView('password_forgot', '@AustralAdmin/security/password_forgot.html.twig', [
+    return $this->renderPage(new AdminView('password_forgot', '@AustralAdmin/security/password-forgot.html.twig', [
       'sent' => $sent,
       'token_id' => self::TOKEN_PASSWORD_FORGOT,
     ]));
@@ -254,7 +254,7 @@ final class SecurityController extends AbstractAdminController
       }
     }
 
-    $response = $this->renderPage(new AdminView('password_reset', '@AustralAdmin/security/password_reset.html.twig', [
+    $response = $this->renderPage(new AdminView('password_reset', '@AustralAdmin/security/password-reset.html.twig', [
       'valid' => $valid,
       'errors' => $errors,
       'token' => $token,

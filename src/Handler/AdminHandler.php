@@ -9,6 +9,8 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Austral\AdminBundle\Handler;
 
 use Austral\AdminBundle\Event\AdminEventDispatcher;
@@ -200,6 +202,7 @@ final class AdminHandler extends HttpHandler
       'module' => $this->module,
       'page' => $view->page,
       'breadcrumb' => $this->breadcrumb->build($this->module, $view->last),
+      'navigation' => $this->navigation->build(),
       'reloadTriggerOptions' => [
         'refresh' => [
           'all' => ['body'],
@@ -272,8 +275,8 @@ final class AdminHandler extends HttpHandler
     foreach ($variants as $variant)
     {
       $tiles[] = [
-        'key' => $variant->key,
-        'label' => $variant->name,
+        'keyname' => $variant->key,
+        'entitled' => $variant->name,
         'translate' => false,
         'picto' => $variant->picto ?? $module->getDefinition()->getPicto(),
         'image' => $variant->image,
@@ -294,8 +297,8 @@ final class AdminHandler extends HttpHandler
   public function container(): void
   {
     $tiles = array_map(static fn (array $item): array => [
-      'key' => $item['key'],
-      'label' => $item['label'],
+      'keyname' => $item['keyname'],
+      'entitled' => $item['entitled'],
       'translate' => true,
       'picto' => $item['picto_tile'] ?? $item['picto'],
       'image' => null,

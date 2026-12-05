@@ -1,0 +1,40 @@
+/*!
+ * This file is part of the Austral Admin Bundle package.
+ *
+ * (c) Austral <support@austral.dev>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+@use "@austral/design/styles/mixin/global" as global;
+@use "@austral/design/styles/mixin/flex" as flex;
+@use "@austral/design/styles/config/config" as config;
+@use "@austral/design/styles/config/font" as font;
+@use '@austral/design/styles/config/variables/austral' as austral;
+
+#austral-admin-header {
+  @include flex.display();
+  @include flex.direction(column);
+  max-width: 30rem;
+  width: 100%;
+  border-right: 1px solid var(--content-border-color);
+  height: 100dvh;
+
+  .header-top {
+    padding: 0 1.2rem;
+    .link-logo {
+      @include flex.display();
+      @include flex.align(center);
+      @include flex.justify-content(flex-start);
+    }
+    .austral-logo-svg {
+      height: 4rem;
+      width: 4rem;
+    }
+  }
+
+  .header-bottom {
+    margin-top: auto;
+  }
+
+}

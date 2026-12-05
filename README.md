@@ -12,8 +12,9 @@ reset, my account). The modules of the users, groups and roles come from the bri
 
 > This bundle is part of [Austral](https://github.com/austral-project), a modular back office and CMS for Symfony.
 
-The bundle gives the mechanics and the templates of the admin. Their styles, scripts and form theme come from
-design-bundle (compiled build, entry `austral-design-admin`), without inline style nor script.
+The bundle gives the mechanics and the templates of the admin. Their styles and scripts are built by the project,
+with the design system of design-bundle (entry `austral-admin`, `encore.mjs`); the forms use the theme of
+design-bundle. No template has inline style or script without the nonce of the Content Security Policy.
 
 ## Requirements
 
@@ -111,6 +112,75 @@ security:
 
 The parameter `austral_admin.path` is set by the bundle before `security.yaml` is read.
 
+### Build of the styles and scripts
+
+No compiled file is shipped in the bundle: the project builds the administration (design-bundle included) with
+Webpack Encore. The recipe of the bundle copies a `package.json` and a `webpack.config.mjs` into the project; without
+Flex, write them yourself:
+
+```json
+// package.json of the project
+{
+    "private": true,
+    "devDependencies": {
+        "@austral/admin": "file:vendor/austral/admin-bundle",
+        "@babel/core": "^8.0.0",
+        "@babel/preset-env": "^8.0.0",
+        "@symfony/webpack-encore": "^7.2.0",
+        "sass": "^1.80.0",
+        "sass-loader": "^17.0.0",
+        "webpack": "^5.82.0",
+        "webpack-cli": "^6.0.0 || ^7.0.0"
+    },
+    "scripts": {
+        "dev": "encore dev",
+        "watch": "encore dev --watch",
+        "build": "encore production --progress"
+    }
+}
+```
+
+```js
+// webpack.config.mjs of the project
+import path from "node:path";
+import Encore from "@symfony/webpack-encore";
+import configureAustralAdmin from "./vendor/austral/admin-bundle/encore.mjs";
+
+if (!Encore.isRuntimeEnvironmentConfigured())
+{
+  Encore.configureRuntimeEnvironment(process.env.NODE_ENV || "dev");
+}
+
+configureAustralAdmin(Encore)          // entry "austral-admin": design system + admin
+  .setOutputPath("public/build/")
+  .setPublicPath("/build")
+  .splitEntryChunks()
+  .enableSingleRuntimeChunk()
+  .cleanupOutputBeforeBuild()
+  .enableSourceMaps(!Encore.isProduction())
+  .enableVersioning(Encore.isProduction());
+
+const config = await Encore.getWebpackConfig();
+// the packages imported by the bundles are installed in the node_modules of the project
+config.resolve.modules = [path.resolve("node_modules"), "node_modules"];
+
+export default config;
+```
+
+```bash
+npm install
+npm run build       # npm run watch while developing
+```
+
+npm installs the libraries of the components (`dependencies` of `@austral/admin`), not its `peerDependencies`:
+that is why Encore, webpack, Babel, `sass` and `sass-loader` are declared by the project. Node.js 22.18 or 24.11 and
+higher. A `webpack.config.js` is read before `webpack.config.mjs`: keep only one of them. Add the entries of the
+project to the same configuration, after `configureAustralAdmin()`.
+
+The layout includes the build with `austral_admin_styles()` and `austral_admin_scripts()`, which read the
+`entrypoints.json` of the option `austral_admin.build` (`%kernel.project_dir%/public/build/entrypoints.json` by
+default). Without build, the admin stops with "The build of the administration is missing".
+
 ## Configuration
 
 ```yaml
@@ -118,6 +188,7 @@ The parameter `austral_admin.path` is set by the bundle before `security.yaml` i
 austral_admin:
     path:                   /austral-admin   # prefix of the URLs
     name:                   Austral          # name of the project in the admin
+    build:                  '%kernel.project_dir%/public/build/entrypoints.json'   # build of the project
     languages:
         interface:          [ en, fr ]       # languages of the interface, the first by default
         content:            [ ]              # languages of the content: the URLs of the forms end with /{language}
@@ -494,18 +565,34 @@ public function prepend(ContainerBuilder $container): void
 
 ## Templates
 
-`@AustralAdmin/layout.html.twig` loads the build of design-bundle (`austral_design_styles('austral-design-admin')`,
-`austral_design_scripts('austral-design-admin')`); the forms use its theme `@AustralDesign/Form/austral_layout.html.twig`.
+`@AustralAdmin/layout.html.twig` loads the build of the project (`austral_admin_styles()`, `austral_admin_scripts()`,
+entry `austral-admin` by default); the forms use the theme `@AustralDesign/form/austral-layout.html.twig` of
+design-bundle.
 The pages are `module/list`, `module/form`, `module/tiles`, `module/page`, `dashboard`, `configuration`,
 `security/*` and `email/*`. To add scripts, components or styles to the administration, or to change its theme,
-a project builds the design system with its additions: see "Customize the administration in a project" in the
-README of design-bundle. The list theme `@AustralAdmin/list/austral_admin_list.html.twig` renders the actions
+add them to the build of the project (`webpack.config.mjs`, after `configureAustralAdmin()`); a file of
+`assets/theme` in the project overrides the theme of design-bundle. The list theme `@AustralAdmin/list/austral-admin-list.html.twig` extends the list theme of design-bundle and renders the actions
 with `data-method="post"`, the switches and the choices as forms with the CSRF token. A form that changes data
 asks for a confirmation (`data-confirm`, component `confirm` of design-bundle). No template has inline style,
-script or `on*=` attribute, for a strict Content Security Policy. Override them in
+script or `on*=` attribute, for a strict Content Security Policy: the only inline `<style>`, the color of the user,
+is signed with the nonce of http-bundle (`austral_csp_nonce()`). Override them in
 `templates/bundles/AustralAdminBundle/`. Globals: `austral_admin` (name, path, languages); functions: `austral_admin_navigation()`,
 `austral_admin_csrf_token()`, `austral_admin_module_url()`, `austral_admin_object_url()`,
-`austral_admin_language_url()`. The translations are in the domain `austral`.
+`austral_admin_language_url()`, `austral_admin_styles()`, `austral_admin_scripts()`. The translations are in the
+domain `austral`.
+
+## Structure
+
+The bundle follows the structure recommended by Symfony, at the root of the package:
+
+| Folder | Content |
+|--------|---------|
+| `assets/` | Styles and scripts of the admin (entry `admin.js`), package `@austral/admin` built by the project |
+| `config/` | Services (`services.yaml`) and modules of the bundle (`austral_admin.yaml`) |
+| `src/` | PHP classes |
+| `templates/` | Templates, namespace `@AustralAdmin` (`layout.html.twig`, `module/`, `security/`, `email/`…) |
+| `translations/` | Translations, domain `austral` |
+
 
 ## Services
 

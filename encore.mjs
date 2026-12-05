@@ -15,7 +15,7 @@ import configureAustralDesign from "../design-bundle/encore.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const ASSETS = path.resolve(__dirname, "src/Resources/assets");
+const ASSETS = path.resolve(__dirname, "assets");
 
 /**
  * Configures an Encore instance of the project to build the administration: the design system of design-bundle,

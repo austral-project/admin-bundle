@@ -23,7 +23,9 @@ and install the assets (`bin/console assets:install`). For the XLSX export, requ
 
 ### Sources, routes and configuration
 
-The sources are in `src/` (namespace unchanged). The routes are imported with the loader of the bundle, the file
+The PHP sources are in `src/` (namespace unchanged) and the resources follow the structure recommended by Symfony,
+at the root of the package: `config/`, `templates/`, `translations/` and `assets/` instead of `Resources/`. The Twig
+namespace `@AustralAdmin` does not change. The routes are imported with the loader of the bundle, the file
 `Resources/config/routes/admin.yaml` is removed:
 
 ```diff
@@ -259,4 +261,34 @@ The route names of the modules are generated (`austral_admin.module.<path>.<acti
 
 The templates are rewritten on design-bundle 4 (its build and its form theme, no inline style nor script): an
 override of a 3.1 template must be written again. The translations stay in the domain `austral`; the keys of the pages (`pages.names.*`) are
-kept, the keys of the screens are new (see `Resources/translations`).
+kept, the keys of the screens are new (see `translations/`).
+
+### Styles and scripts: the project builds the administration
+
+The admin no longer uses the build of design-bundle (entry `austral` of 3.1): the project builds the
+administration with `configureAustralAdmin()` (`encore.mjs` of the bundle), with the `package.json` and the
+`webpack.config.mjs` installed by the recipe (see the README, "Build of the styles and scripts"):
+
+```bash
+npm install
+npm run build
+```
+
+```diff
+  # config/packages/webpack_encore.yaml
+  webpack_encore:
+    builds:
+-     austral-design: '%kernel.project_dir%/public/bundles/australdesign/build'
+```
+
+The layout of the bundle includes it with `austral_admin_styles()` and `austral_admin_scripts()`; an overridden
+layout does the same:
+
+```diff
+- {{ encore_entry_link_tags('austral', null, 'austral-design') }}
++ {{ austral_admin_styles() }}
+- {{ encore_entry_script_tags('austral', null, 'austral-design') }}
++ {{ austral_admin_scripts() }}
+```
+
+The build is read from `austral_admin.build` (`%kernel.project_dir%/public/build/entrypoints.json` by default).

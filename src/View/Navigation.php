@@ -60,10 +60,10 @@ final class Navigation implements ResetInterface
     {
       $current = $this->requestStack->getMainRequest()?->attributes->get(AdminRouteLoader::ATTRIBUTE_MODULE);
       $this->items = [[
-        'key' => 'dashboard',
+        'keyname' => 'dashboard',
         'path' => '',
-        'label' => 'breadcrumb.dashboard',
-        'picto' => 'austral-picto-home',
+        'entitled' => 'breadcrumb.dashboard',
+        'picto' => 'austral-picto/home',
         'picto_tile' => null,
         'url' => $this->urls->route(AdminRouteLoader::ROUTE_INDEX),
         'active' => AdminRouteLoader::ROUTE_INDEX === $this->requestStack->getMainRequest()?->attributes->get('_route'),
@@ -113,9 +113,9 @@ final class Navigation implements ResetInterface
       $children = $navigationOnly ? $this->items($this->registry->children($definition), $current) : [];
       $path = $definition->getPath();
       $items[] = [
-        'key' => $definition->getKey(),
+        'keyname' => $definition->getKey(),
         'path' => $path,
-        'label' => "pages.names.{$definition->getTranslationKey()}.plural",
+        'entitled' => "pages.names.{$definition->getTranslationKey()}.plural",
         'picto' => $definition->getPicto(),
         'picto_tile' => $definition->getPictoTile(),
         'url' => $this->urls->definition($definition),

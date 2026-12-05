@@ -17,10 +17,10 @@
   {%- if tiles -%}
     <ul class="austral-admin-tiles">
       {%- for tile in tiles -%}
-        <li class="austral-admin-tile austral-admin-tile--{{ tile.key }}">
+        <li class="austral-admin-tile austral-admin-tile--{{ tile.keyname }}">
           <a href="{{ tile.url }}">
             {%- if tile.image %}<img src="{{ tile.image }}" alt="">{% elseif tile.picto %}<span class="picto {{ tile.picto }}" aria-hidden="true"></span>{% endif -%}
-            <span>{{ tile.translate ? tile.label|trans : tile.label }}</span>
+            <span>{{ tile.translate ? tile.entitled|trans : tile.entitled }}</span>
           </a>
         </li>
       {%- endfor -%}

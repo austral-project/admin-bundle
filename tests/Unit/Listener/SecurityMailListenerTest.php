@@ -40,7 +40,7 @@ final class SecurityMailListenerTest extends TestCase
       }
     };
     $loader = new FilesystemLoader();
-    $loader->addPath(\dirname(__DIR__, 3).'/src/Resources/views', 'AustralAdmin');
+    $loader->addPath(\dirname(__DIR__, 3).'/templates', 'AustralAdmin');
     $twig = new Environment($loader, ['strict_variables' => true]);
     $twig->addExtension(new TranslationExtension());
     $listener = new SecurityMailListener($mailer, $twig, 'admin@austral.dev', 'Austral');

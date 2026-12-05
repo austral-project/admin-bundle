@@ -9,6 +9,8 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Austral\AdminBundle\Page;
 
 use Austral\AdminBundle\Event\AdminEventDispatcher;
@@ -131,7 +133,7 @@ final class ListConfigurator
 
     if ($module->isGranted(ModuleAction::CREATE))
     {
-      $mapper->addAction(new Action(ModuleAction::CREATE, ['url' => $urls->module($module, ModuleAction::CREATE), 'picto' => 'austral-picto-plus']));
+      $mapper->addAction(new Action(ModuleAction::CREATE, ['url' => $urls->module($module, ModuleAction::CREATE), 'picto' => 'austral-picto/plus']));
     }
     foreach ($module->getDefinition()->getDownloadFormats() as $format)
     {
@@ -141,7 +143,7 @@ final class ListConfigurator
           'label' => 'actions.export',
           'label_parameters' => ['%format%' => strtoupper($format)],
           'url' => $urls->module($module, ModuleAction::EXPORT, ['format' => $format]),
-          'picto' => 'austral-picto-download',
+          'picto' => 'austral-picto/download',
         ]));
       }
     }
@@ -149,7 +151,7 @@ final class ListConfigurator
     {
       $mapper->addAction(new Action(ModuleAction::TRUNCATE, [
         'url' => $urls->module($module, ModuleAction::TRUNCATE),
-        'picto' => 'austral-picto-trash',
+        'picto' => 'austral-picto/trash',
         'attr' => $post('confirm.truncate'),
       ]));
     }
@@ -159,7 +161,7 @@ final class ListConfigurator
       $mapper->setRowUrl(static fn (object $item): string => $urls->object($module, ModuleAction::EDIT, $item));
       $mapper->addRowAction(new Action(ModuleAction::EDIT, [
         'url' => static fn (object $item): string => $urls->object($module, ModuleAction::EDIT, $item),
-        'picto' => 'austral-picto-edit',
+        'picto' => 'austral-picto/edit',
       ]));
     }
     foreach (array_keys($module->getDefinition()->getExtendActions()) as $action)
@@ -175,7 +177,7 @@ final class ListConfigurator
     {
       $mapper->addRowAction(new Action(ModuleAction::DUPLICATE, [
         'url' => static fn (object $item): string => $urls->object($module, ModuleAction::DUPLICATE, $item),
-        'picto' => 'austral-picto-copy',
+        'picto' => 'austral-picto/copy',
         'attr' => $post('confirm.duplicate'),
       ]));
     }
@@ -183,7 +185,7 @@ final class ListConfigurator
     {
       $mapper->addRowAction(new Action(ModuleAction::DELETE, [
         'url' => static fn (object $item): string => $urls->object($module, ModuleAction::DELETE, $item),
-        'picto' => 'austral-picto-trash',
+        'picto' => 'austral-picto/trash',
         'attr' => $post('confirm.delete'),
       ]));
     }

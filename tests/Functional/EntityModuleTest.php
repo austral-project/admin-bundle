@@ -40,7 +40,7 @@ final class EntityModuleTest extends AdminWebTestCase
     self::assertStringContainsString('Alpha', $rows->eq(0)->text());
     self::assertStringContainsString('Beta', $rows->eq(1)->text());
     self::assertStringNotContainsString('Hidden', $crawler->filter('main')->text(), 'The restriction of configureQuery() applies to the list.');
-    self::assertCount(1, $crawler->filter('nav.austral-list-pagination a[rel="next"]'));
+    self::assertCount(1, $crawler->filter('nav.pager-container a[href*="page=2"]'), 'Austral:Pagination with the URLs of the list.');
 
     $crawler = $this->client->request('GET', '/austral-admin/pages?page=2');
     self::assertCount(1, $crawler->filter('tbody tr'));
@@ -75,10 +75,23 @@ final class EntityModuleTest extends AdminWebTestCase
     self::assertCount(3, $crawler->filter('a[href^="/austral-admin/pages/export."]'));
   }
 
+  public function testListAndFiltersUseTheThemesOfTheDesignSystem(): void
+  {
+    $this->page('Alpha');
+    $crawler = $this->client->request('GET', '/austral-admin/pages');
+
+    self::assertCount(1, $crawler->filter('.austral-list-toolbar a.button[href="/austral-admin/pages/new"] .picto svg'), 'The toolbar action is an Austral:Button with its picto (austral-picto/plus).');
+    self::assertCount(1, $crawler->filter('form.austral-list-form[action$="/delete"] button.button[type="submit"] .picto svg'), 'A POST row action: a form and an Austral:Button with its picto (austral-picto/trash).');
+    self::assertCount(0, $crawler->filter('td.austral-list-actions button[id]'), 'No id generated on the buttons of the rows.');
+    self::assertCount(1, $crawler->filter('.austral-filter-form button.austral-filter-submit[type="submit"]'));
+    self::assertCount(1, $crawler->filter('header.headband[data-sticky-bandeau] h1'), 'The title of the list in the headband.');
+  }
+
   public function testCreate(): void
   {
     $crawler = $this->client->request('GET', '/austral-admin/pages/new');
     self::assertResponseIsSuccessful();
+    self::assertCount(1, $crawler->filter('fieldset.fieldset-general input[name="form[name]"]'), 'The fieldset of the form (Austral:Form:Fieldset) with its fields.');
 
     $form = $crawler->filter('form[name="form"]')->form([
       'form[name]' => 'Created',
@@ -108,7 +121,10 @@ final class EntityModuleTest extends AdminWebTestCase
     $crawler = $this->client->request('GET', "/austral-admin/pages/{$page->getId()}/edit");
     self::assertResponseIsSuccessful();
 
-    $form = $crawler->filter('form[name="form"]')->selectButton('Save and go back to the list')->form(['form[name]' => 'Renamed']);
+    self::assertCount(1, $crawler->filter('header.headband[data-sticky-bandeau] h1'), 'The title of the form in the headband.');
+    // The buttons are in the headband, out of the form: they send it by their attribute form
+    $form = $crawler->selectButton('Save and go back to the list')->form(['form[name]' => 'Renamed']);
+    self::assertSame('form', $form->getName());
     $this->client->submit($form);
 
     self::assertResponseRedirects('/austral-admin/pages?page=1', 302, 'Back to the last URL of the list.');

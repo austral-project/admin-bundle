@@ -11,6 +11,7 @@
 
 'list.count': '{0} Aucun élément|{1} 1 élément|]1,Inf[ %count% éléments'
 'list.empty': Rien à afficher
+'list.actions': Actions
 'list.pagination.title': Pagination
 'list.pagination.previous': Précédent
 'list.pagination.next': Suivant
@@ -38,11 +39,11 @@
 'actions.export': 'Exporter en %format%'
 'actions.save': Enregistrer
 'actions.save_back': Enregistrer et revenir à la liste
-'actions.back': Revenir à la liste
 
 'confirm.delete': Supprimer cet élément ?
 'confirm.duplicate': Dupliquer cet élément ?
 'confirm.truncate': Supprimer tous les éléments de cette liste ? Cette action est définitive.
+'confirm.title': Confirmer ?
 'confirm.yes': Confirmer
 'confirm.no': Annuler
 

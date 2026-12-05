@@ -3,19 +3,27 @@
  #
  # (c) Austral <support@austral.dev>
  #
- # List theme of the admin: the actions with data-method="post", the switches and the choices are forms with the
- # CSRF token of the admin (POST, never a link that changes data).
+ # For the full copyright and license information, please view the LICENSE
+ # file that was distributed with this source code.
  #}
-{%- extends '@AustralList/list/austral_list.html.twig' -%}
+{#
+ # List theme of the admin, on the theme of the design system: the actions with data-method="post", the switches and
+ # the choices are forms with the CSRF token of the admin (POST, never a link that changes data).
+ #}
+{%- extends '@AustralDesign/list/austral-list.html.twig' -%}
 
+{# A POST action: a form, the button of the design theme with type submit #}
 {%- block austral_list_action -%}
-  {%- if action.url and (action.attr['data-method'] ?? null) == 'post' -%}
+  {%- if not action.actions and action.url and (action.attr['data-method'] ?? null) == 'post' -%}
     {%- set label = action.label|trans(action.label_parameters, action.translation_domain ?? domain) -%}
     {%- set confirm = action.attr['data-confirm'] ?? null -%}
+    {%- set tag = 'button' -%}
+    {%- set type = 'submit' -%}
+    {%- set href = null -%}
     {%- set attr = action.attr|filter((value, name) => name not in ['data-method', 'data-confirm', 'data-url'])|merge({class: ['austral-list-action', 'austral-list-action--' ~ action.name|replace({'.': '-'}), action.class, action.attr.class ?? null]|filter(class => class)|join(' ')}) -%}
-    <form method="post" action="{{ action.url }}" class="austral-admin-inline"{% if confirm %} data-confirm="{{ confirm|trans({}, domain) }}" data-confirm-yes="{{ 'confirm.yes'|trans({}, 'austral') }}" data-confirm-no="{{ 'confirm.no'|trans({}, 'austral') }}"{% endif %}>
+    <form method="post" action="{{ action.url }}" class="austral-list-form"{% if confirm %} data-confirm="{{ confirm|trans({}, domain) }}" data-confirm-yes="{{ 'confirm.yes'|trans({}, 'austral') }}" data-confirm-no="{{ 'confirm.no'|trans({}, 'austral') }}"{% endif %}>
       <input type="hidden" name="_token" value="{{ austral_admin_csrf_token() }}">
-      <button type="submit"{{ block('austral_list_attributes') }}>{{ block('austral_list_action_label') }}</button>
+      {{- block('austral_list_action_button') -}}
     </form>
   {%- else -%}
     {{- parent() -}}
@@ -33,7 +41,7 @@
     style: cell.vars.style,
   } -%}
   {%- if url -%}
-    <form method="post" action="{{ url }}" class="austral-admin-inline">
+    <form method="post" action="{{ url }}" class="austral-list-form">
       <input type="hidden" name="_token" value="{{ austral_admin_csrf_token() }}">
       <button type="submit"{{ block('austral_list_attributes') }}>{{ block('austral_list_switch_label') }}</button>
     </form>
@@ -48,7 +56,7 @@
       {%- for choice in cell.vars.choices -%}
         <li class="{{ ['austral-list-choice', choice.current ? 'is-current', choice.class]|filter(class => class)|join(' ') }}"{% if choice.style %} style="{{ choice.style }}"{% endif %}>
           {%- if choice.url and not choice.current -%}
-            <form method="post" action="{{ choice.url }}" class="austral-admin-inline">
+            <form method="post" action="{{ choice.url }}" class="austral-list-form">
               <input type="hidden" name="_token" value="{{ austral_admin_csrf_token() }}">
               <button type="submit">{{ block('austral_list_choice_label') }}</button>
             </form>

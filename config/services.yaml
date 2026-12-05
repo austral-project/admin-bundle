@@ -275,7 +275,7 @@ services:
     tags:
       - { name: kernel.event_listener, event: 'austral.admin.configuration_check' }
 
-##### Admin class of the module of the bundle (Resources/config/austral_admin.yaml)
+##### Admin class of the module of the bundle (config/austral_admin.yaml)
   Austral\AdminBundle\Admin\ConfigurationAdmin:
     arguments:
       $dispatcher: '@Austral\AdminBundle\Event\AdminEventDispatcher'
@@ -289,3 +289,6 @@ services:
       $roles: '@Austral\SecurityBundle\EntityManager\RoleEntityManager'
     tags:
       - { name: console.command, command: 'austral:admin:roles' }
+
+#### Twig Components
+

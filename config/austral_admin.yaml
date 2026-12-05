@@ -10,7 +10,7 @@ austral_admin:
   modules:
     austral_admin_configuration_status:
       name:                       Configuration status
-      picto:                      austral-picto-sliders
+      picto:                      austral-picto/cog
       route:                      status-configuration
       class:                      Austral\AdminBundle\Admin\ConfigurationAdmin
       translate:                  female_c

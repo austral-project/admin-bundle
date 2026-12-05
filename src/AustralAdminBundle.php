@@ -32,4 +32,13 @@ class AustralAdminBundle extends Bundle
     parent::build($container);
     $container->addCompilerPass(new ModuleRegistryPass());
   }
+
+  /**
+   * {@inheritDoc}
+   */
+  public function getPath(): string
+  {
+    // Modern structure: config/, templates/, translations/, assets/ and public/ are at the root of the bundle
+    return \dirname(__DIR__);
+  }
 }
