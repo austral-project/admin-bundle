@@ -9,6 +9,8 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Austral\AdminBundle\Page;
 
 use Austral\AdminBundle\Event\AdminEventDispatcher;
@@ -228,41 +230,66 @@ final class EntityActions
   }
 
   /**
-   * New order of entities: the ids in the field "ids", the positions they had are given again in this order (the
-   * other entities keep theirs).
+   * New order of entities: the ids in the field "ids" (e.g. the rows of a page of the list). All the entities of the
+   * module (its query of sort: restrictions and variant) are renumbered 1, 2, 3... in their order by position, the
+   * entities given taking the places they had in this order, in the new order: the positions are distinct and
+   * follow each other (equal positions of entities never sorted included), and a page keeps its place among the
+   * others.
    *
    * @param Module  $module
    * @param Request $request
    *
    * @return Response
+   *
+   * @throws BadRequestHttpException when the module is not sortable or an id is not an entity of the module
    */
   public function sort(Module $module, Request $request): Response
   {
     $this->csrf->check($request);
     $field = $module->getDefinition()->getSortableField() ?? throw new BadRequestHttpException('The admin module is not sortable.');
     $ids = array_values(array_unique(array_filter(array_map(static fn (mixed $id): string => \is_scalar($id) ? (string) $id : '', $request->request->all('ids')), static fn (string $id): bool => '' !== $id)));
-    $objects = $this->query->findByIds($module, $request, $ids, QueryAdminEvent::CONTEXT_SORT);
     $identifier = $this->query->identifier($module);
+
+    // Every entity of the module, in its current order
+    $queryBuilder = $this->query->queryBuilder($module, $request, QueryAdminEvent::CONTEXT_SORT);
+    $queryBuilder->orderBy(EntityQuery::ROOT_ALIAS.".{$field}", 'ASC')->addOrderBy(EntityQuery::ROOT_ALIAS.".{$identifier}", 'ASC');
+    /** @var list<object> $objects */
+    $objects = $queryBuilder->getQuery()->getResult();
     $byId = [];
     foreach ($objects as $object)
     {
       $byId[(string) $this->propertyAccessor->getValue($object, $identifier)] = $object;
     }
-    if (\count($byId) !== \count($ids))
+    if (array_diff($ids, array_keys($byId)))
     {
       throw new BadRequestHttpException('Some entities of the new order do not exist.');
     }
-    $positions = array_map(fn (object $object): int => (int) $this->propertyAccessor->getValue($object, $field), array_values($byId));
-    sort($positions);
-    $ordered = [];
-    foreach ($ids as $index => $id)
+
+    // The entities given take the places they had, in the new order
+    $order = array_keys($byId);
+    $given = array_flip($ids);
+    $next = 0;
+    foreach ($order as $index => $id)
     {
-      $this->propertyAccessor->setValue($byId[$id], $field, $positions[$index] ?? $index);
-      $ordered[] = $byId[$id];
+      if (isset($given[$id]))
+      {
+        $order[$index] = $ids[$next++];
+      }
     }
-    $this->dispatcher->dispatch(new SortAdminEvent($module, $request, $ordered, $field), AdminEvents::SORT);
+
+    $changed = [];
+    foreach ($order as $index => $id)
+    {
+      $object = $byId[$id];
+      if ((int) $this->propertyAccessor->getValue($object, $field) !== $index + 1)
+      {
+        $this->propertyAccessor->setValue($object, $field, $index + 1);
+        $changed[] = $object;
+      }
+    }
+    $this->dispatcher->dispatch(new SortAdminEvent($module, $request, $changed, $field), AdminEvents::SORT);
     $entityManager = $module->getEntityManager();
-    foreach ($ordered as $object)
+    foreach ($changed as $object)
     {
       if ($object instanceof EntityInterface)
       {

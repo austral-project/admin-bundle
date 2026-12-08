@@ -228,7 +228,7 @@ The providers of several levels are ordered by the priority of their tag. The UR
 | `/{modulePath}/filter-delete/...` | the links of the active filters (filter-bundle) |
 | `/dashboard/{language}` | `/` (the language of the user) |
 | `.../{language}` | `.../{language}`, only with `languages.content` |
-| `/me`, `/me/change-value/{fieldname}/{value}` | `/me` (`austral_admin_my_account`), a form with the current password |
+| `/me`, `/me/change-value/{fieldname}/{value}` | `/me` (`austral_admin_my_account`), the form of the module `account` (bridge of security-bundle) with the current password |
 | `/translation-{_locale}.js`, `/popin-*`, `/deployment/push`, `/ping`, `/_guideline` | removed |
 
 The route names of the modules are generated (`austral_admin.module.<path>.<action>`): use
@@ -236,7 +236,10 @@ The route names of the modules are generated (`austral_admin.module.<path>.<acti
 
 ### Security
 
-- The login page and the account page come from security-bundle 3.1 and are now in this bundle.
+- The login page and the account page come from security-bundle 3.1 and are now in this bundle. The account page is
+  the form of the module `account` of the bridge of security-bundle (`AccountAdmin`), named `form`: change its
+  fields in an Admin class of your own (`austral_admin.modules.account.class`) or a listener of
+  `AdminEvents::FORM_CONFIGURE`, not in a template.
 - The modules of the users, administrators, groups and roles are in the bridge of security-bundle 4
   (`Austral\SecurityBundle\Bridge\Admin`), added when both bundles are enabled; see its UPGRADE-4.0.
 - `Listener\Security\AuthenticationListener` is removed: the login is handled by the firewall.

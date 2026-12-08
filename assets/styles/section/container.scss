@@ -17,6 +17,9 @@
   opacity: 1;
   position: relative;
   z-index: 100;
+  @media #{config.$media-desktop-max} {
+    @include flex.direction(column);
+  }
 }
 
 .austral-admin-container {

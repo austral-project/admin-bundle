@@ -4,7 +4,9 @@
  # (c) Austral <support@austral.dev>
  #
  # Form of an entity of a module. Variables: module, form, object, create, title, actions (name, url, method,
- # picto: given by FormPage, only when granted).
+ # picto: given by FormPage, only when granted), cancel_url (null: the list), save_back (the button "save and go back to
+ # the list"), and optional: heading (translation key of the title, e.g. my account), languages (false: no languages
+ # of the content).
  #
  # As in 3.1: the headband holds the title and the actions of the entity (the extra actions of the module, then the
  # pictos create, duplicate, delete); the fieldsets of position "right" and the buttons of the form (save, save and
@@ -16,7 +18,7 @@
 {%- trans_default_domain 'austral' -%}
 {%- form_theme form '@AustralDesign/form/austral-layout.html.twig' -%}
 {%- set module_name = ('pages.names.' ~ module.definition.translationKey ~ '.singular')|trans -%}
-{%- set heading = create ? 'pages.form.create'|trans({'%module_name%': module_name, '%module_gender%': module.definition.translate}) : title -%}
+{%- set heading = heading is defined and heading ? heading|trans : (create ? 'pages.form.create'|trans({'%module_name%': module_name, '%module_gender%': module.definition.translate}) : title) -%}
 
 {%- block title -%}{{ heading }} - {{ parent() }}{%- endblock -%}
 
@@ -39,8 +41,10 @@
       </div>
       <div class="austral-admin-aside-buttons">
         <twig:Austral:Button htmlTag="button" type="submit" name="_save" value="stay" entitled="{{ 'actions.save'|trans({}, 'austral') }}" size="md" full="{{ true }}"/>
-        <twig:Austral:Button htmlTag="button" type="submit" name="_save" value="back" entitled="{{ 'actions.save_back'|trans({}, 'austral') }}" theme="outline" size="md" full="{{ true }}"/>
-        <twig:Austral:Button href="{{ austral_admin_module_url(module) }}" entitled="{{ 'actions.cancel'|trans({}, 'austral') }}" theme="ghost" size="md" full="{{ true }}"/>
+        {%- if save_back ?? true -%}
+          <twig:Austral:Button htmlTag="button" type="submit" name="_save" value="back" entitled="{{ 'actions.save_back'|trans({}, 'austral') }}" theme="outline" size="md" full="{{ true }}"/>
+        {%- endif -%}
+        <twig:Austral:Button href="{{ cancel_url ?? austral_admin_module_url(module) }}" entitled="{{ 'actions.cancel'|trans({}, 'austral') }}" theme="ghost" size="md" full="{{ true }}"/>
       </div>
     </aside>
   {%- endset -%}
@@ -63,10 +67,11 @@
         <form method="post" action="{{ delete.url }}" class="austral-admin-delete-form">
           <input type="hidden" name="_token" value="{{ austral_admin_csrf_token() }}">
           <twig:Austral:Title htmlTag="h2" size="sm" value="{{ 'confirm.delete'|trans({}, 'austral') }}" id="{{ delete_modal_id }}-title"/>
+          <twig:Austral:Text value="{{ 'confirm.delete_text'|trans({}, 'austral') }}" class="modal-confirm-text"/>
           <twig:Austral:Buttons theme="right">
             <twig:block name="buttons">
               <twig:Austral:Button htmlTag="button" type="button" entitled="{{ 'confirm.no'|trans({}, 'austral') }}" theme="ghost" data-modal-close="" data-modal-autofocus=""/>
-              <twig:Austral:Button htmlTag="button" type="submit" entitled="{{ 'actions.delete'|trans({}, 'austral') }}" pictoLoad="{{ false }}">
+              <twig:Austral:Button htmlTag="button" type="submit" entitled="{{ 'actions.delete'|trans({}, 'austral') }}" color="tertiary" pictoLoad="{{ false }}">
                 <twig:block name="picto"><twig:Austral:Picto name="austral-picto/trash"/></twig:block>
               </twig:Austral:Button>
             </twig:block>
@@ -101,7 +106,9 @@
       {%- endfor -%}
     </twig:block>
     <twig:block name="bottom">
-      {{- include('@AustralAdmin/module/_languages.html.twig', {action: create ? 'create' : 'edit', parameters: create ? {} : {id: object.id}}) -}}
+      {%- if languages ?? true -%}
+        {{- include('@AustralAdmin/module/_languages.html.twig', {action: create ? 'create' : 'edit', parameters: create ? {} : {id: object.id}}) -}}
+      {%- endif -%}
     </twig:block>
   </twig:Austral:Headband>
   {#- The main column: the fieldsets that are not on the right -#}

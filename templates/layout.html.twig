@@ -29,7 +29,7 @@
   {% include 'AustralAdmin/Layout/head.html.twig' ignore missing %}
   {% if app.user %}<style nonce="{{ austral_csp_nonce() }}">:root { --color-user: {{ app.user.avatarColor ?? "#6FA8DC" }}; }</style>{% endif %}
 </head>
-<body class="austral-admin austral-admin--{{ page|default('page') }}"
+<body class="austral-admin austral-admin--{{ page|default('page') }} {{ app.user.interfaceTheme|default() }}"
   data-uri="{{ app.request.uri }}"
   data-lazy-loading=""
   {% if reloadTrigger.enabled %}data-reload-trigger-enabled="{{ reloadTrigger.options|json_encode }}"{% endif %}

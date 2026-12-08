@@ -23,10 +23,13 @@
     {%- set tag = 'button' -%}
     {%- set type = 'submit' -%}
     {%- set href = null -%}
-    {%- set attr = action.attr|filter((value, name) => name not in ['data-method', 'data-confirm', 'data-url'])|merge({class: ['austral-list-action', 'austral-list-action--' ~ action.name|replace({'.': '-'}), action.class, action.attr.class ?? null]|filter(class => class)|join(' ')}) -%}
+    {%- set attr = action.attr|filter((value, name) => name not in ['data-method', 'data-confirm', 'data-confirm-text', 'data-url'])|merge({class: ['austral-list-action', 'austral-list-action--' ~ action.name|replace({'.': '-'}), action.class, action.attr.class ?? null]|filter(class => class)|join(' ')}) -%}
     {%- if confirm -%}
       {%- set type = 'button' -%}
       {%- set attr = attr|merge({'data-confirm-url': action.url, 'data-confirm': confirm|trans({}, domain), 'data-confirm-yes': 'confirm.yes'|trans({}, 'austral'), 'data-confirm-no': 'confirm.no'|trans({}, 'austral')}) -%}
+      {%- if action.attr['data-confirm-text'] ?? null -%}
+        {%- set attr = attr|merge({'data-confirm-text': action.attr['data-confirm-text']|trans({}, domain)}) -%}
+      {%- endif -%}
       {{- block('austral_list_action_button') -}}
     {%- else -%}
       <form method="post" action="{{ action.url }}" data-reload-trigger="" class="austral-list-form">

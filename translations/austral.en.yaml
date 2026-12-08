@@ -25,6 +25,9 @@ list:
   count:                                        '{0} No entity|{1} 1 entity|]1,Inf[ %count% entities'
   empty:                                        Nothing to display
   actions:                                      Actions
+  sort:
+    entitled:                                   Order
+    handle:                                     Move to change the order
   pagination:
     title:                                      Pagination
     previous:                                   Previous
@@ -76,8 +79,11 @@ actions:
 
 confirm:
   delete:                                       Delete this element?
+  delete_text:                                  The element is deleted for good, this cannot be undone.
   duplicate:                                    Duplicate this element?
-  truncate:                                     Delete all the elements of this list? This cannot be undone.
+  duplicate_text:                               Are you sure you want to duplicate this item?
+  truncate:                                     Delete all the elements of this list?
+  truncate_text:                                All the elements of the list are deleted for good, this cannot be undone.
   title:                                        Confirm?
   'yes':                                        Confirm
   'no':                                         Cancel

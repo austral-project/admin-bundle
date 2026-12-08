@@ -25,6 +25,9 @@ list:
   count:                                        '{0} Aucun élément|{1} 1 élément|]1,Inf[ %count% éléments'
   empty:                                        Rien à afficher
   actions:                                      Actions
+  sort:
+    entitled:                                   Ordre
+    handle:                                     Déplacer pour changer l’ordre
   pagination:
     title:                                      Pagination
     previous:                                   Précédent
@@ -76,8 +79,11 @@ actions:
 
 confirm:
   delete:                                       Supprimer cet élément ?
+  delete_text:                                  L’élément est supprimé définitivement, cette action est irréversible.
   duplicate:                                    Dupliquer cet élément ?
-  truncate:                                     Supprimer tous les éléments de cette liste ? Cette action est définitive.
+  duplicate_text:                               Êtes vous sur de vouloir dupliquer cet élément ?
+  truncate:                                     Supprimer tous les éléments de cette liste ?
+  truncate_text:                                Tous les éléments de la liste sont supprimés définitivement, cette action est irréversible.
   title:                                        Confirmer ?
   'yes':                                        Confirmer
   'no':                                         Annuler

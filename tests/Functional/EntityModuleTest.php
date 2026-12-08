@@ -77,8 +77,17 @@ final class EntityModuleTest extends AdminWebTestCase
     self::assertNotSame('', (string) $delete->attr('data-confirm'), 'The question of the modal.');
     self::assertNotSame('', (string) $delete->attr('data-confirm-yes'));
     self::assertNotSame('', (string) $delete->attr('data-confirm-no'));
-    self::assertCount(1, $crawler->filter('button[type="button"][data-confirm-url$="/duplicate"]'));
-    self::assertCount(1, $crawler->filter('button[type="button"][data-confirm-url="/austral-admin/pages/delete-all"]'));
+    self::assertSame('tertiary', $delete->attr('data-confirm-color'), 'The confirm button of the modal in the danger color for a deletion.');
+    self::assertSame('The element is deleted for good, this cannot be undone.', $delete->attr('data-confirm-text'), 'The text after the question, translated.');
+    $duplicate = $crawler->filter('button[type="button"][data-confirm-url$="/duplicate"]');
+    self::assertCount(1, $duplicate);
+    self::assertNull($duplicate->attr('data-confirm-color'), 'The color of the template for a duplication.');
+    $truncate = $crawler->filter('button[type="button"][data-confirm-url="/austral-admin/pages/delete-all"]');
+    self::assertCount(1, $truncate);
+    self::assertSame('tertiary', $truncate->attr('data-confirm-color'));
+    self::assertSame('Delete all the elements of this list?', $truncate->attr('data-confirm'));
+    self::assertSame('All the elements of the list are deleted for good, this cannot be undone.', $truncate->attr('data-confirm-text'));
+    self::assertSame('Are you sure you want to duplicate this item?', $duplicate->attr('data-confirm-text'), 'The text after the question of a duplication (confirm.duplicate_text).');
     self::assertCount(0, $crawler->filter('form[action$="/delete"], form[action$="/duplicate"], form[action="/austral-admin/pages/delete-all"]'), 'No form of a POST action with a confirmation in the page.');
     self::assertCount(0, $crawler->filter('a[href$="/delete"]'), 'No link changes data.');
     self::assertCount(1, $crawler->filter('a[href="/austral-admin/pages/new"]'));
@@ -235,6 +244,33 @@ final class EntityModuleTest extends AdminWebTestCase
     self::assertFalse($page->getIsPublished());
   }
 
+  public function testTheListOfASortableModuleHasHandlesAndTheFormOfTheNewOrder(): void
+  {
+    $alpha = $this->page('Alpha', position: 1);
+    $beta = $this->page('Beta', position: 2);
+
+    $crawler = $this->client->request('GET', '/austral-admin/pages');
+    self::assertResponseIsSuccessful();
+    $tbody = $crawler->filter('tbody[data-sortable]');
+    self::assertCount(1, $tbody, 'The rows are sortable (body_attr of list-bundle, component sortable of design-bundle).');
+    self::assertSame('.austral-list-sort-handle', $tbody->attr('data-sortable-handle'));
+    self::assertSame('#austral-admin-sort', $tbody->attr('data-sortable-form'));
+    self::assertStringContainsString('austral-list-sort', (string) $crawler->filter('thead th')->first()->attr('class'), 'The column of the handles is the first one.');
+    self::assertSame('Order', trim($crawler->filter('thead th')->first()->text()));
+    self::assertSame(
+      [(string) $alpha->getId(), (string) $beta->getId()],
+      $crawler->filter('tbody tr > td:first-child .austral-list-sort-handle[data-reload-trigger-ignore]')->each(static fn ($handle): string => (string) $handle->attr('data-sortable-id')),
+      'A handle by row, with the id of its entity.',
+    );
+    $form = $crawler->filter('form#austral-admin-sort[method="post"][action="/austral-admin/pages/sort"][data-reload-trigger]');
+    self::assertCount(1, $form, 'The form of the new order, sent by the component sortable.');
+    self::assertCount(1, $form->filter('input[name="_token"]'));
+
+    $this->client->request('GET', '/austral-admin/pages/export.csv');
+    self::assertResponseIsSuccessful();
+    self::assertStringNotContainsString('Order', (string) $this->client->getInternalResponse()->getContent(), 'No column of the handles in the export.');
+  }
+
   public function testSortGivesThePositionsAgainInTheNewOrder(): void
   {
     $a = $this->page('A', position: 10);
@@ -244,13 +280,44 @@ final class EntityModuleTest extends AdminWebTestCase
 
     $this->client->request('POST', '/austral-admin/pages/sort', ['_token' => $this->csrfToken(), 'ids' => [$c->getId(), $a->getId(), $b->getId()]], [], ['HTTP_X-Requested-With' => 'XMLHttpRequest']);
     self::assertResponseIsSuccessful();
-    self::assertSame(10, $this->reload($c)?->getPosition());
-    self::assertSame(20, $this->reload($a)?->getPosition());
-    self::assertSame(30, $this->reload($b)?->getPosition());
+    self::assertSame(1, $this->reload($c)?->getPosition(), 'Renumbered 1, 2, 3 in the new order.');
+    self::assertSame(2, $this->reload($a)?->getPosition());
+    self::assertSame(3, $this->reload($b)?->getPosition());
 
     $this->client->request('POST', '/austral-admin/pages/sort', ['_token' => $this->csrfToken(), 'ids' => [$secret->getId(), $a->getId()]]);
     self::assertResponseStatusCodeSame(400, 'An entity outside the module cannot be sorted.');
     self::assertSame(40, $this->reload($secret)?->getPosition());
+  }
+
+  public function testSortMakesEqualPositionsDistinct(): void
+  {
+    // Created with the default position and never sorted: the same position
+    $a = $this->page('A', position: 1);
+    $b = $this->page('B', position: 1);
+    $c = $this->page('C', position: 1);
+
+    $this->client->request('POST', '/austral-admin/pages/sort', ['_token' => $this->csrfToken(), 'ids' => [$c->getId(), $a->getId(), $b->getId()]], [], ['HTTP_X-Requested-With' => 'XMLHttpRequest']);
+    self::assertResponseIsSuccessful();
+    self::assertSame(1, $this->reload($c)?->getPosition());
+    self::assertSame(2, $this->reload($a)?->getPosition());
+    self::assertSame(3, $this->reload($b)?->getPosition());
+  }
+
+  public function testSortOfAPartKeepsItsPlaceAndRenumbersEverything(): void
+  {
+    $a = $this->page('A', position: 1);
+    $b = $this->page('B', position: 2);
+    $c = $this->page('C', position: 2);
+    $d = $this->page('D', position: 7);
+
+    // The rows of one page: B and C, swapped
+    $this->client->request('POST', '/austral-admin/pages/sort', ['_token' => $this->csrfToken(), 'ids' => [$c->getId(), $b->getId()]], [], ['HTTP_X-Requested-With' => 'XMLHttpRequest']);
+    self::assertResponseIsSuccessful();
+    self::assertSame(
+      ['A' => 1, 'C' => 2, 'B' => 3, 'D' => 4],
+      ['A' => $this->reload($a)?->getPosition(), 'C' => $this->reload($c)?->getPosition(), 'B' => $this->reload($b)?->getPosition(), 'D' => $this->reload($d)?->getPosition()],
+      'C and B take the places of B and C, every position is distinct and follows the previous one.',
+    );
   }
 
   public function testTruncateDeletesTheEntitiesOfTheModuleOnly(): void

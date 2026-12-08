@@ -2,7 +2,7 @@
   <div class="header-top austral-admin-topbar">
     <a href="{{ path('austral_admin_index') }}" class="link-logo">
       {{ include('@AustralDesign/svg/logo.svg.twig') }}
-      <span class="entitled">{{ austral_admin.name }}</span>
+      <twig:Austral:Title htmlTag="span" size="md" value="{{ austral_admin.name }}"></twig:Austral:Title>
     </a>
   </div>
 
@@ -32,38 +32,36 @@
       </twig:Austral:Button>
 
       <div id="toast-account" class="toast-container" data-toast="" data-toast-position="right-bottom" data-toast-position-origin="#toast-account-trigger">
-        <ul class="list-item">
-          <li class="">
-            <div class="item">
-              <twig:Austral:Button
-                htmlTag="a"
-                entitled="{{ "account.title"|trans({}, 'austral') }}"
-                href="{{ path('austral_admin_my_account') }}"
-                theme="link"
-                color="primary"
-              >
-                <twig:block name="picto">
-                  <twig:Austral:Picto name="austral-picto/user" theme="fill"></twig:Austral:Picto>
-                </twig:block>
-              </twig:Austral:Button>
-            </div>
-          </li>
-          <li class="">
-            <div class="item">
-              <twig:Austral:Button
-                htmlTag="a"
-                entitled="{{ "links.logout"|trans({}, 'austral') }}"
-                href="{{ path('austral_admin_security_logout') }}"
-                theme="link"
-                color="primary"
-              >
-                <twig:block name="picto">
-                  <twig:Austral:Picto name="austral-picto/logout" theme="fill"></twig:Austral:Picto>
-                </twig:block>
-              </twig:Austral:Button>
-            </div>
-          </li>
-        </ul>
+        <twig:Austral:Buttons theme="full" direction="columns">
+          <twig:block name="buttons">
+            <twig:Austral:Button
+              htmlTag="a"
+              entitled="{{ "account.title"|trans({}, 'austral') }}"
+              href="{{ path('austral_admin_my_account') }}"
+              theme="link"
+              size="sm"
+              color="primary"
+              align="extended"
+            >
+              <twig:block name="picto">
+                <twig:Austral:Picto name="austral-picto/user" theme="fill"></twig:Austral:Picto>
+              </twig:block>
+            </twig:Austral:Button>
+            <twig:Austral:Button
+              htmlTag="a"
+              entitled="{{ "links.logout"|trans({}, 'austral') }}"
+              href="{{ path('austral_admin_security_logout') }}"
+              theme="link"
+              size="sm"
+              color="tertiary"
+              align="extended"
+            >
+              <twig:block name="picto">
+                <twig:Austral:Picto name="austral-picto/power" theme="fill"></twig:Austral:Picto>
+              </twig:block>
+            </twig:Austral:Button>
+          </twig:block>
+        </twig:Austral:Buttons>
       </div>
     </div>
   </div>

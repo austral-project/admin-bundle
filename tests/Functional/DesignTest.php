@@ -83,7 +83,9 @@ final class DesignTest extends AdminWebTestCase
     self::assertSame(0, $form->filter('[data-confirm]')->count() + $crawler->filter('form[action$="/delete"][data-confirm]')->count(), 'The modal is the confirmation.');
     self::assertSame(1, $form->filter('input[name="_token"]')->count());
     self::assertSame('Delete this element?', $crawler->filter('#austral-admin-delete-title')->text());
+    self::assertSame('The element is deleted for good, this cannot be undone.', trim($form->filter('.modal-confirm-text')->text()), 'The text after the title.');
     self::assertSame(1, $form->filter('button[type="submit"]')->count());
+    self::assertStringContainsString('color-tertiary', (string) $form->filter('button[type="submit"]')->attr('class'), 'The confirm button of the deletion in the danger color.');
     self::assertSame(0, $crawler->filter('form[name="form"] form')->count(), 'No form in the form of the entity.');
   }
 

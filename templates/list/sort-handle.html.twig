@@ -1,0 +1,18 @@
+{#
+ # This file is part of the Austral Admin Bundle package.
+ #
+ # (c) Austral <support@austral.dev>
+ #
+ # For the full copyright and license information, please view the LICENSE
+ # file that was distributed with this source code.
+ #}
+{#
+ # Cell of the column "sort" of a sortable module (ListConfigurator): the handle of the row. Its data-sortable-id (the
+ # identifier of the entity, value of the cell) is sent in the new order by the component sortable of design-bundle.
+ # A click on it does not open the row (data-reload-trigger-ignore). Variables: value, item, cell, row, list.
+ #}
+{%- set label = 'list.sort.handle'|trans({}, 'austral') -%}
+<span class="austral-list-sort-handle sortable-handle" data-sortable-id="{{ value }}" data-reload-trigger-ignore="" title="{{ label }}">
+  <twig:Austral:Picto name="austral-picto/arrange" size="sm"/>
+  <span class="visually-hidden">{{ label }}</span>
+</span>

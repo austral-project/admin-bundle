@@ -5,6 +5,9 @@
  #
  # List of an entity module. Variables: module, sections (name, label, list, total), filters (views by group),
  # actions (toolbar), sort (url, field) or null. The language of the content is module.language.
+ #
+ # Sortable module: the rows have a handle (first column, ListConfigurator); after a move, the component sortable of
+ # design-bundle writes the ids in the new order in the form #austral-admin-sort and sends it (POST + CSRF, ReloadTrigger).
  #}
 {%- extends '@AustralAdmin/layout.html.twig' -%}
 {%- trans_default_domain 'austral' -%}
@@ -30,7 +33,7 @@
     <twig:block name="actions">{{ actions_html }}</twig:block>
   </twig:Austral:Headband>
   {%- for section in sections -%}
-    <section class="austral-admin-section austral-admin-section--{{ section.name }}"{% if sort %} data-sort-url="{{ sort.url }}" data-sort-field="{{ sort.field }}" data-csrf-token="{{ austral_admin_csrf_token() }}"{% endif %}>
+    <section class="austral-admin-section austral-admin-section--{{ section.name }}">
       {%- if section.label -%}
         <h2>{{ section.label|trans }}</h2>
       {%- endif -%}
@@ -48,4 +51,10 @@
       {{- include('@AustralAdmin/list/austral-admin-list.html.twig', {list: section.list}) -}}
     </section>
   {%- endfor -%}
+  {%- if sort -%}
+    {#- The form of the new order: its fields ids[] are written by the component sortable before it sends it -#}
+    <form id="austral-admin-sort" method="post" action="{{ sort.url }}" data-reload-trigger="" hidden>
+      <input type="hidden" name="_token" value="{{ austral_admin_csrf_token() }}">
+    </form>
+  {%- endif -%}
 {%- endblock -%}

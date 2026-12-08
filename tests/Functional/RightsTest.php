@@ -48,6 +48,7 @@ final class RightsTest extends AdminWebTestCase
     self::assertCount(0, $crawler->filter('a[href$="/edit"]'));
     self::assertCount(1, $crawler->filter('form[action*="/toggle/isPublished"]'), 'ROLE_PAGES_CHANGE gives the switches.');
     self::assertNull($crawler->filter('tbody tr')->first()->attr('data-url'), 'No edit link on the row.');
+    self::assertCount(0, $crawler->filter('tbody[data-sortable], .austral-list-sort-handle, form#austral-admin-sort'), 'Sorting needs the right to edit.');
 
     $token = $this->csrfToken();
     $this->client->request('GET', '/austral-admin/pages/new');
@@ -80,6 +81,19 @@ final class RightsTest extends AdminWebTestCase
       $this->client->request('GET', $url);
       self::assertResponseStatusCodeSame(403, $url);
     }
+  }
+
+  public function testMyAccountNeedsNoRole(): void
+  {
+    $this->login('editor');
+    $crawler = $this->client->request('GET', '/austral-admin/me');
+    self::assertResponseIsSuccessful('Every user of the admin has his account.');
+    $editor = $this->findUser('editor');
+    self::assertSame('editor', $crawler->filter('[name="form[username]"]')->attr('value'));
+    $this->client->request('GET', '/austral-admin/account');
+    self::assertResponseStatusCodeSame(403, 'The routes of the module need its roles.');
+    $this->client->request('GET', "/austral-admin/account/{$editor->getId()}/edit");
+    self::assertResponseStatusCodeSame(403);
   }
 
   public function testRootOpensEverything(): void

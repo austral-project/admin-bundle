@@ -22,7 +22,6 @@ use Austral\AdminBundle\Export\Exporter;
 use Austral\AdminBundle\Handler\AdminHandler;
 use Austral\AdminBundle\Listener\ConfigurationCheckListener;
 use Austral\AdminBundle\Listener\SecurityMailListener;
-use Austral\AdminBundle\Page\AccountPage;
 use Austral\AdminBundle\Page\ListConfigurator;
 use Austral\AdminBundle\Routing\AdminRouteLoader;
 use Austral\AdminBundle\Twig\AdminExtension;
@@ -109,7 +108,6 @@ class AustralAdminExtension extends Extension implements PrependExtensionInterfa
     $container->getDefinition(SecurityController::class)
       ->setArgument('$passwordResetEnabled', $config['security']['password_reset'])
       ->setArgument('$loginLinkEnabled', $config['security']['login_link']);
-    $container->getDefinition(AccountPage::class)->setArgument('$languages', $interfaceLanguages);
     $container->getDefinition(HttpAdminEventSubscriber::class)
       ->setArgument('$interfaceLanguages', $interfaceLanguages)
       ->setArgument('$contentLanguages', $contentLanguages);

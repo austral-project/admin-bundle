@@ -9,6 +9,8 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Austral\AdminBundle\View;
 
 use Austral\AdminBundle\Module\ModuleAction;
@@ -26,9 +28,13 @@ use Symfony\Contracts\Service\ResetInterface;
  * The menu of the admin: the modules in navigation that the user can open, by position, built when a template
  * asks for it (austral_admin_navigation()), once by request.
  *
+ * Two states of an item: "current", the item of the page (the module of the page, or its nearest module in the
+ * navigation when the module of the page is not in it); "open", its sub menu is open (a child is current or open,
+ * or the item is current and has children). The parents of the current item are open, not current.
+ *
  * @author Matthieu Beurel <matthieu@austral.dev>
  *
- * @phpstan-type NavigationItem array{key: string, path: string, label: string, picto: ?string, picto_tile: ?string, url: string, active: bool, children: list<mixed>}
+ * @phpstan-type NavigationItem array{keyname: string, path: string, entitled: string, picto: ?string, picto_tile: ?string, url: string, current: bool, open: bool, children: list<mixed>}
  */
 final class Navigation implements ResetInterface
 {
@@ -66,7 +72,8 @@ final class Navigation implements ResetInterface
         'picto' => 'austral-picto/home',
         'picto_tile' => null,
         'url' => $this->urls->route(AdminRouteLoader::ROUTE_INDEX),
-        'active' => AdminRouteLoader::ROUTE_INDEX === $this->requestStack->getMainRequest()?->attributes->get('_route'),
+        'current' => AdminRouteLoader::ROUTE_INDEX === $this->requestStack->getMainRequest()?->attributes->get('_route'),
+        'open' => false,
         'children' => [],
       ], ...$this->items($this->registry->roots(), \is_string($current) ? $current : null)];
     }
@@ -112,6 +119,9 @@ final class Navigation implements ResetInterface
       }
       $children = $navigationOnly ? $this->items($this->registry->children($definition), $current) : [];
       $path = $definition->getPath();
+      $inside = null !== $current && ($current === $path || str_starts_with($current, $path.'/'));
+      $childInside = [] !== array_filter($children, static fn (array $child): bool => true === $child['current'] || true === $child['open']);
+      $isCurrent = $inside && !$childInside;
       $items[] = [
         'keyname' => $definition->getKey(),
         'path' => $path,
@@ -119,7 +129,8 @@ final class Navigation implements ResetInterface
         'picto' => $definition->getPicto(),
         'picto_tile' => $definition->getPictoTile(),
         'url' => $this->urls->definition($definition),
-        'active' => null !== $current && ($current === $path || str_starts_with($current, $path.'/')),
+        'current' => $isCurrent,
+        'open' => $childInside || ($isCurrent && [] !== $children),
         'children' => $children,
       ];
     }

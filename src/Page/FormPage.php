@@ -80,15 +80,18 @@ final class FormPage
    * handle
    * Saves the form and redirects (to the list or to the form), else the page of the form.
    *
-   * @param Module      $module
-   * @param Request     $request
-   * @param string|null $id      Null to create an entity
+   * @param Module                                   $module
+   * @param Request                                  $request
+   * @param string|null                              $id      Null to create an entity
+   * @param array{url?: string, cancel_url?: string} $options url: the page where the save redirects, without the
+   *                                                          button "save and go back" (my account); cancel_url:
+   *                                                          the button "cancel" (the list by default)
    *
    * @return Response|AdminView
    *
    * @throws \LogicException when the form of the module has no field
    */
-  public function handle(Module $module, Request $request, ?string $id = null): Response|AdminView
+  public function handle(Module $module, Request $request, ?string $id = null, array $options = []): Response|AdminView
   {
     $create = null === $id;
     $object = $create ? $this->newObject($module) : $this->query->find($module, $request, $id);
@@ -125,6 +128,10 @@ final class FormPage
     if ($result->isSaved())
     {
       self::flash($request, 'success', $create ? 'flash.created' : 'flash.saved');
+      if (isset($options['url']))
+      {
+        return new RedirectResponse($options['url']);
+      }
       $back = 'back' === $request->request->get(self::SAVE_PARAMETER) || !$module->isGranted(ModuleAction::EDIT);
 
       return new RedirectResponse($back ? $this->listUrls->get($module, $request) : $this->urls->object($module, ModuleAction::EDIT, $object));
@@ -140,6 +147,8 @@ final class FormPage
       'create' => $create,
       'title' => $create ? null : ListConfigurator::label($object),
       'actions' => $this->objectActions($module, $object, $create),
+      'cancel_url' => $options['cancel_url'] ?? null,
+      'save_back' => !isset($options['url']),
     ], FormResult::STATUS_INVALID === $result->getStatus() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK, $create ? 'breadcrumb.create' : ListConfigurator::label($object), $create);
   }
 

@@ -13,6 +13,9 @@ every page goes through http-bundle (`AdminHttpEvent`, `HttpAdminEventSubscriber
 
 ### Added
 
+- Sortable module (`sortable`): the list page has a first column with the handle of each row (`list.sort.*`), sortable rows (`body_attr` of list-bundle, component `sortable` of design-bundle) and the form `#austral-admin-sort` (POST + CSRF to the action `sort`), sent by the ReloadTrigger module after a move; not in the export nor for a list with children; needs the right to edit
+- The confirmation of a deletion, of a duplication and of the truncate has a text after the question (`confirm.delete_text`, `confirm.duplicate_text`, `confirm.truncate_text`), in the confirmation modal of the list (`data-confirm-text`, translated by the list theme) and in the modal of deletion of the form; the question of the truncate no longer holds this text
+- The confirm button of a deletion (row of the list, page of the form) and of the truncate is in the danger color (`tertiary`, `data-confirm-color` of the confirmation modal of design-bundle); an extra action can give its own with `'attr' => ['data-confirm-color' => …]`
 - Configuration page drawn as in 3.1: a section by category (its title, its description `configuration.descriptions.<category>`), a card by group (`Austral:Details` of design-bundle, on two columns when there are several), the statuses as badges (`Austral:Status`), the values in boxes; styles `assets/styles/section/configuration.scss`. `ConfigurationCheck`: `group` and `translateGroup` (the card of the line), `status` null for a line with a value only, `value` a string or a list of strings; `ConfigurationCheckEvent::getGroupsByCategory()`, the variable `categories` of the template (instead of `checks`).
 - Tiles (children of a container module, variants of a level, modules of the dashboard) drawn by `Austral:Tiles` of design-bundle, as in 3.1 (the color of the position, the illustration of the `pictoTile`); the tiles of the variants take the `pictoTile` of the module before its `picto`.
 - `security.login_link` (false by default), as `security.password_reset`: the page "login link" and its link on the login page; `LoginLinkPass` stops the compilation when the firewall `austral_admin` (`AustralAdminBundle::FIREWALL`) has no `login_link`. The configuration page shows a warning when the link is enabled without mail sender.
@@ -72,6 +75,8 @@ every page goes through http-bundle (`AdminHttpEvent`, `HttpAdminEventSubscriber
 
 ### Changed
 
+- **BREAKING** `Navigation`: an item has `current` (the module of the page, or its nearest module in the navigation) and `open` (a child is current or open, or the item is current and has children) instead of `active`; the parents of the current module are open, not current (`Austral:Navigation` of design-bundle)
+- **BREAKING** My account (`/me`) is the form of the module `account` of security-bundle (`AccountAdmin` of its bridge), drawn by `FormPage` and `module/form.html.twig` as any form of a module: the form is named `form` (no longer `account`), the template `security/account.html.twig` is removed. Every user of the admin opens it without a role of the module, every query of the module is restricted to his account; its fields are changed as for any module (the Admin class of the module, `AdminEvents::FORM_CONFIGURE`). `AccountPage` takes `FormPage` and `ModuleFactory` (no longer the form services nor `$languages`). `FormPage::handle()` takes `$options`: `url` (the page where the save redirects, no button "save and go back") and `cancel_url`; `module/form.html.twig` takes `heading` (translation key of the title), `cancel_url`, `save_back` and `languages`
 - List theme: a POST action with a confirmation (delete, duplicate, truncate) is a button `[data-confirm-url]` of the confirmation modal, no longer a form in each row; the form of the modal carries the CSRF token of the admin and is sent by ReloadTrigger (layout: `token`, `reloadTrigger` given to the modal). The POST actions without confirmation, the switches and the choices stay forms
 - **BREAKING** Structure recommended by Symfony: PHP sources in `src/`, resources at the root of the package
   (`assets/`, `config/`, `templates/`, `translations/`); `AustralAdminBundle::getPath()` returns the root of the
@@ -88,6 +93,7 @@ every page goes through http-bundle (`AdminHttpEvent`, `HttpAdminEventSubscriber
 
 ### Fixed
 
+- Sort: the positions given again were those of the entities sorted only, so equal positions (the default one, never sorted) could not change and could stay equal; every entity of the module (its query of sort) is now renumbered 1, 2, 3... in the order by position, the entities sent taking their places in the new order (`SortAdminEvent` receives the entities whose position changed)
 - Form of a module: the attributes of the form (`novalidate`, `FormMapper::setAttr()`, `data-reload-trigger` of the theme) were replaced by the `attr` given to `form_start()` (id and class); they are kept.
 - Translations `filter.period.*` (`PeriodFilter` of filter-bundle), missing.
 - `ConfigurationCheck::$translateLabel` (`true` by default): a label shown as it is (the entity and the field of an upload of entity-file-bundle were given to the translator).

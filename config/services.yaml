@@ -102,16 +102,14 @@ services:
       $navigation: '@Austral\AdminBundle\View\Navigation'
       $dispatcher: '@Austral\AdminBundle\Event\AdminEventDispatcher'
 
-  # $languages is set by the extension (languages of the interface)
+  # My account: the form of the module "account" (Admin bridge of security-bundle)
   Austral\AdminBundle\Page\AccountPage:
     arguments:
       $tokenStorage: '@security.token_storage'
       $users: '@Austral\SecurityBundle\EntityManager\Interfaces\UserEntityManagerInterface'
-      $mapperFactory: '@Austral\FormBundle\Mapper\FormMapperFactory'
-      $formFactory: '@form.factory'
-      $formHandler: '@Austral\FormBundle\Handler\FormHandler'
+      $formPage: '@Austral\AdminBundle\Page\FormPage'
+      $moduleFactory: '@Austral\AdminBundle\Module\ModuleFactory'
       $urls: '@Austral\AdminBundle\Routing\AdminUrlGenerator'
-      $languages: ['en', 'fr']
 
   Austral\AdminBundle\Page\EntityActions:
     arguments:

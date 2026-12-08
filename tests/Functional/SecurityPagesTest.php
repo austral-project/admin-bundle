@@ -147,10 +147,13 @@ final class SecurityPagesTest extends AdminWebTestCase
     $this->login('admin');
     $crawler = $this->client->request('GET', '/austral-admin/me');
     self::assertResponseIsSuccessful();
-    self::assertCount(0, $crawler->filter('[name="account[typeUser]"]'), 'The type is not in my account.');
-    self::assertCount(0, $crawler->filter('[name^="account[groups]"]'));
+    self::assertCount(0, $crawler->filter('[name="form[typeUser]"]'), 'The type is not in my account.');
+    self::assertCount(0, $crawler->filter('[name^="form[groups]"]'));
+    self::assertCount(1, $crawler->filter('.austral-admin-aside-buttons a[href="/austral-admin/"]'), 'Cancel goes to the dashboard.');
+    self::assertCount(0, $crawler->filter('button[name="_save"][value="back"]'), 'No list to go back to.');
+    self::assertCount(0, $crawler->filter('a[href^="/austral-admin/account"]'), 'No action of the module.');
 
-    $form = $crawler->filter('form[name="account"]')->form(['account[firstname]' => 'Jane', 'account[email]' => 'other@austral.dev', 'account[currentPassword]' => 'wrong']);
+    $form = $crawler->filter('form[name="form"]')->form(['form[firstname]' => 'Jane', 'form[email]' => 'other@austral.dev', 'form[currentPassword]' => 'wrong']);
     $this->client->submit($form);
     self::assertResponseStatusCodeSame(422);
     $this->doctrine()->clear();
@@ -158,7 +161,7 @@ final class SecurityPagesTest extends AdminWebTestCase
 
     $crawler = $this->client->request('GET', '/austral-admin/me');
     self::assertResponseIsSuccessful('The user of the session keeps his values.');
-    $form = $crawler->filter('form[name="account"]')->form(['account[firstname]' => 'Jane', 'account[currentPassword]' => 'secret']);
+    $form = $crawler->filter('form[name="form"]')->form(['form[firstname]' => 'Jane', 'form[currentPassword]' => 'secret']);
     $this->client->submit($form);
     self::assertResponseRedirects('/austral-admin/me');
     $this->client->followRedirect();

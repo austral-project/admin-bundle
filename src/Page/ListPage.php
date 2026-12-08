@@ -9,6 +9,8 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Austral\AdminBundle\Page;
 
 use Austral\AdminBundle\Event\QueryAdminEvent;
@@ -74,7 +76,7 @@ final class ListPage
    */
   public function build(Module $module, Request $request): AdminView
   {
-    $listEvent = $this->configurator->configureList($module, $request);
+    $listEvent = $this->configurator->configureList($module, $request, true);
     $mapper = $listEvent->getMapper();
     $sections = array_values($listEvent->getSections());
     $filterMapper = $this->configurator->configureFilters($module, $request, $sections);

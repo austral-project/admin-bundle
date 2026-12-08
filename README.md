@@ -89,6 +89,7 @@ security:
                 lifetime:             600
                 max_uses:             1
                 # the link opens a confirmation page, the login happens on its POST: mail scanners do not use it up
+                # (false: logged in when the link is opened, but a scanner that opens it uses it up, raise max_uses)
                 check_post_only:      true
                 login_path:           austral_admin_security_login
                 default_target_path:  austral_admin_index
@@ -253,7 +254,7 @@ austral_admin:
 | `entity` | from the entity manager | Entity class, when the entity manager does not give it (`$class` argument) |
 | `navigation` | `{ enabled: true, position: 0 }` | |
 | `translate` | `null` | Gender of the translations (`male_v`, `female_c`...), parameter `%module_gender%` |
-| `sortable` | `false` | `true` (field `position`) or the position field |
+| `sortable` | `false` | `true` (field `position`) or the position field: the list gets a column of handles and its rows are sorted by drag and drop (the new order is sent at each move; the entities of the module are renumbered 1, 2, 3..., a page keeping its place among the others; right to edit) |
 | `truncate` | `false` | |
 | `actions` | `[]` | Page module: action => method of the Admin, `index` for the page of the module |
 | `extendActions` | `[]` | Entity module: action on an entity => method of the Admin |
@@ -492,7 +493,22 @@ language.
   the new password at least 8 characters with a lowercase, an uppercase and a digit.
 - **Mails**: with symfony/mailer and `mail.from`, the links are sent by mail (templates `email/*.html.twig`).
   Without, listen to `SecurityEvents::PASSWORD_RESET_REQUESTED` and `LOGIN_LINK_REQUESTED`.
-- **My account** (`/me`): name, email, username, language, theme and password, the current password required.
+- **My account** (`/me`): name, email, username, language, theme and password, the current password required. It is
+  the form of the module `account` of the bridge of security-bundle (`AccountAdmin`), drawn by `FormPage` as any
+  form: every user of the admin opens it without a role (the roles of the module guard its own routes `/account`
+  only), every query of the module is restricted to his account. Change its fields with an Admin class of your own:
+
+  ```yaml
+  # config/packages/austral_admin.yaml
+  austral_admin:
+    modules:
+      account:
+        class: App\Admin\AccountAdmin   # extends Austral\SecurityBundle\Bridge\Admin\AccountAdmin
+  ```
+
+  `FormPage::handle()` takes the options `url` (where the save redirects) and `cancel_url`;
+  `module/form.html.twig` takes `heading` (translation key of the title), `cancel_url`, `save_back` (the button
+  "save and go back") and `languages` (false: no languages of the content).
 - **Modules** `security/admin-users`, `security/users`, `security/groups`, `security/roles`: in the bridge of
   security-bundle (`Austral\SecurityBundle\Bridge\Admin`), loaded with admin-bundle. The form of the groups uses
   `RoleTree` of this bundle (the roles of the modules, in navigation order).
@@ -599,7 +615,19 @@ The pages are `module/list`, `module/form`, `module/tiles`, `module/page`, `dash
 add them to the build of the project (`webpack.config.mjs`, after `configureAustralAdmin()`); a file of
 `assets/theme` in the project overrides the theme of design-bundle. The list theme `@AustralAdmin/list/austral-admin-list.html.twig` extends the list theme of design-bundle and renders the actions
 with `data-method="post"`, the switches and the choices as forms with the CSRF token. A form that changes data
-asks for a confirmation (`data-confirm`, component `confirm` of design-bundle). No template has inline style,
+asks for a confirmation (`data-confirm`, component `confirm` of design-bundle): the deletion and the truncate have
+a text after the question (`confirm.delete_text`, `confirm.truncate_text`) and their confirm button in the danger
+color (`tertiary`); an action of an Admin class does the same with its `attr`:
+
+```php
+$mapper->addRowAction(new Action('archive', [
+    'url' => fn (Page $page): string => $urls->object($module, 'archive', $page),
+    'attr' => ['data-method' => 'post', 'data-confirm' => 'confirm.archive', 'data-confirm-text' => 'confirm.archive_text', 'data-confirm-color' => 'tertiary'],
+]));
+```
+
+A link of an action is loaded by the ReloadTrigger module; `'is_internal' => false` or a `target` (`'_blank'`) make it
+a normal link (options of list-bundle). No template has inline style,
 script or `on*=` attribute, for a strict Content Security Policy: the only inline `<style>`, the color of the user,
 is signed with the nonce of http-bundle (`austral_csp_nonce()`). Override them in
 `templates/bundles/AustralAdminBundle/`. Globals: `austral_admin` (name, path, languages); functions: `austral_admin_navigation()`,

@@ -28,6 +28,7 @@
       @include flex.display();
       @include flex.align(center);
       @include flex.justify-content(flex-start);
+      gap: var(--margin-2xs);
     }
     .austral-logo-svg {
       height: 4rem;
@@ -39,5 +40,24 @@
     margin-top: auto;
     padding: 1rem 0.5rem 2rem;
   }
+
+
+  @media #{config.$media-desktop-max} {
+    @include flex.direction(row);
+    @include flex.justify-content(space-between);
+    width: 100%;
+    max-width: none;
+    height: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--content-border-color);
+    .header-container {
+      display: none;
+    }
+    .austral-admin-topbar {
+      border-bottom: 0;
+      margin: 0;
+    }
+  }
+
 
 }

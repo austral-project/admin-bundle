@@ -23,6 +23,7 @@ use Austral\AdminBundle\Routing\AdminUrlGenerator;
 use Austral\FilterBundle\Mapper\FilterMapper;
 use Austral\FilterBundle\Mapper\FilterMapperFactory;
 use Austral\ListBundle\Action\Action;
+use Austral\ListBundle\Column\TemplateColumn;
 use Austral\ListBundle\Column\ValueColumn;
 use Austral\ListBundle\Mapper\ListMapper;
 use Austral\ListBundle\Mapper\ListMapperFactory;
@@ -38,11 +39,17 @@ use Symfony\Component\HttpFoundation\Request;
  * An action with the attribute data-method="post" is rendered by the admin list theme as a form with the CSRF
  * token of the admin.
  *
+ * A sortable module (option sortable) whose user can sort gets a first column with the handle of each row and a
+ * sortable list (body_attr of list-bundle, component sortable of design-bundle): after a move, the new order is sent by
+ * the form #austral-admin-sort of the list page (POST + CSRF to the action sort, by the ReloadTrigger module).
+ *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
 final class ListConfigurator
 {
   public const string TRANSLATION_DOMAIN = 'austral';
+  public const string SORT_COLUMN = 'sort';
+  public const string SORT_FORM_ID = 'austral-admin-sort';
 
   /**
    * @param ListMapperFactory    $listMapperFactory
@@ -63,18 +70,23 @@ final class ListConfigurator
   /**
    * @param Module  $module
    * @param Request $request
+   * @param bool    $sortable The page of the list: the handles of a sortable module (not for the export nor the toggle)
    *
    * @return ListAdminEvent The event holds the mapper, the sections and the number by page
    */
-  public function configureList(Module $module, Request $request): ListAdminEvent
+  public function configureList(Module $module, Request $request, bool $sortable = false): ListAdminEvent
   {
     $event = null;
-    $this->listMapperFactory->create(self::name('list', $module), ['translation_domain' => self::TRANSLATION_DOMAIN], function (ListMapper $mapper) use ($module, $request, &$event): void {
+    $this->listMapperFactory->create(self::name('list', $module), ['translation_domain' => self::TRANSLATION_DOMAIN], function (ListMapper $mapper) use ($module, $request, $sortable, &$event): void {
       $this->addDefaultActions($mapper, $module);
       $event = $this->dispatcher->dispatch(new ListAdminEvent($module, $request, $mapper, $this->urls, $this->perPage), AdminEvents::LIST_CONFIGURE);
       if (!$mapper->getColumns())
       {
         $mapper->add(new ValueColumn('name', ['getter' => static fn (object $item): string => self::label($item)]));
+      }
+      if ($sortable)
+      {
+        $this->addSort($mapper, $module);
       }
     });
 
@@ -110,6 +122,46 @@ final class ListConfigurator
   }
 
   /**
+   * The column of the handles, first, and the sortable rows, when the module is sortable and the user can sort. Not
+   * for a list with children (a tree is not sorted by a flat list of ids).
+   *
+   * @param ListMapper $mapper
+   * @param Module     $module
+   *
+   * @return void
+   */
+  private function addSort(ListMapper $mapper, Module $module): void
+  {
+    if (null === $module->getDefinition()->getSortableField() || !$module->isGranted(ModuleAction::SORT) || null !== $mapper->getOption('children') || $mapper->has(self::SORT_COLUMN))
+    {
+      return;
+    }
+    $identifier = $module->getEntityManager()->getClassMetadata()?->getSingleIdentifierFieldName() ?? 'id';
+    $columns = $mapper->getColumns();
+    foreach (array_keys($columns) as $name)
+    {
+      $mapper->remove($name);
+    }
+    $mapper->add(new TemplateColumn(self::SORT_COLUMN, [
+      'label' => 'list.sort.entitled',
+      'property_path' => $identifier,
+      'template' => '@AustralAdmin/list/sort-handle.html.twig',
+      'class' => 'austral-list-sort',
+      'header_class' => 'austral-list-sort',
+    ]));
+    foreach ($columns as $column)
+    {
+      $mapper->add($column);
+    }
+    $bodyAttr = $mapper->getOption('body_attr');
+    $mapper->setOptions(['body_attr' => (\is_array($bodyAttr) ? $bodyAttr : []) + [
+      'data-sortable' => '',
+      'data-sortable-handle' => '.austral-list-sort-handle',
+      'data-sortable-form' => '#'.self::SORT_FORM_ID,
+    ]]);
+  }
+
+  /**
    * @param string $type
    * @param Module $module
    *
@@ -129,7 +181,11 @@ final class ListConfigurator
   private function addDefaultActions(ListMapper $mapper, Module $module): void
   {
     $urls = $this->urls;
-    $post = static fn (string $confirm): array => ['data-method' => 'post', 'data-confirm' => $confirm];
+    // A POST confirmed in the modal; $color: the color of its confirm button (tertiary: the danger color), $text: the
+    // translation key of the text after the question (translated by the list theme, as the question)
+    $post = static fn (string $confirm, ?string $color = null, ?string $text = null): array => ['data-method' => 'post', 'data-confirm' => $confirm]
+      + (null !== $color ? ['data-confirm-color' => $color] : [])
+      + (null !== $text ? ['data-confirm-text' => $text] : []);
 
     if ($module->isGranted(ModuleAction::CREATE))
     {
@@ -144,6 +200,8 @@ final class ListConfigurator
           'label_parameters' => ['%format%' => strtoupper($format)],
           'url' => $urls->module($module, ModuleAction::EXPORT, ['format' => $format]),
           'picto' => 'austral-picto/download',
+          'is_internal' => false,
+          'target' => '_blank',
         ]));
       }
     }
@@ -152,7 +210,7 @@ final class ListConfigurator
       $mapper->addAction(new Action(ModuleAction::TRUNCATE, [
         'url' => $urls->module($module, ModuleAction::TRUNCATE),
         'picto' => 'austral-picto/trash',
-        'attr' => $post('confirm.truncate'),
+        'attr' => $post('confirm.truncate', 'tertiary', 'confirm.truncate_text'),
         'color' => 'tertiary',
       ]));
     }
@@ -179,7 +237,7 @@ final class ListConfigurator
       $mapper->addRowAction(new Action(ModuleAction::DUPLICATE, [
         'url' => static fn (object $item): string => $urls->object($module, ModuleAction::DUPLICATE, $item),
         'picto' => 'austral-picto/copy',
-        'attr' => $post('confirm.duplicate'),
+        'attr' => $post('confirm.duplicate', null, 'confirm.duplicate_text'),
       ]));
     }
     if ($module->isGranted(ModuleAction::DELETE))
@@ -187,7 +245,7 @@ final class ListConfigurator
       $mapper->addRowAction(new Action(ModuleAction::DELETE, [
         'url' => static fn (object $item): string => $urls->object($module, ModuleAction::DELETE, $item),
         'picto' => 'austral-picto/trash',
-        'attr' => $post('confirm.delete'),
+        'attr' => $post('confirm.delete', 'tertiary', 'confirm.delete_text'),
         'color' => 'tertiary',
       ]));
     }
