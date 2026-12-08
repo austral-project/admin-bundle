@@ -65,6 +65,13 @@ every page goes through http-bundle (`AdminHttpEvent`, `HttpAdminEventSubscriber
   `configureAustralDesign()` of design-bundle and adds the entry `austral-admin`), npm package `@austral/admin`
   (`package.json`: the libraries of the components in `dependencies`, Encore, webpack, `sass` and `sass-loader` in
   `peerDependencies`); no compiled file in the bundle
+- Detection of the `encore.mjs` of the Austral bundles installed (`vendor/austral/*/encore.mjs` of the working
+  directory, admin-bundle and design-bundle excluded, in alphabetical order): `configureAustralAdmin()` calls each of
+  them after the design system and adds the files they return to the entry `austral-admin`, after `admin.js`.
+  Contract: `export default (Encore, {options}) => ({admin?: string[]})` (absolute paths; no entry of its own, no
+  top-level `await`, loaded with `require()`, Node.js 22.12 and higher). Option `bundles` of `configureAustralAdmin()`:
+  `true` (default, all), `false` (none) or a list of names of folders (`['graphic-items-bundle']`); named export
+  `australBundles` (the paths of the detected files by name of folder)
 - Twig functions `austral_admin_styles()` and `austral_admin_scripts()` (each file once per page, `kernel.reset`)
   and option `austral_admin.build` (`entrypoints.json` of the build, `%kernel.project_dir%/public/build/entrypoints.json`
   by default)

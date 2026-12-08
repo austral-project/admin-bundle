@@ -178,6 +178,45 @@ that is why Encore, webpack, Babel, `sass` and `sass-loader` are declared by the
 higher. A `webpack.config.js` is read before `webpack.config.mjs`: keep only one of them. Add the entries of the
 project to the same configuration, after `configureAustralAdmin()`.
 
+#### Scripts of the other Austral bundles
+
+The `encore.mjs` of admin-bundle detects the `encore.mjs` of the other Austral bundles installed in the project
+(`vendor/austral/<bundle>/encore.mjs` of the working directory, where Encore runs; admin-bundle and design-bundle
+excluded), in alphabetical order. `configureAustralAdmin()` calls each of them after the design system, and adds the
+files they return to the entry `austral-admin`, after `admin.js` of admin-bundle: a bundle that brings scripts or
+styles to the admin (the selector of graphic-items-bundle, for example) needs nothing in `webpack.config.mjs`.
+
+Contract of the `encore.mjs` of a bundle:
+
+```js
+// vendor/austral/<bundle>/encore.mjs
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+export default function (Encore, { options })  // options: the options given to configureAustralAdmin()
+{
+  return {
+    admin: [path.resolve(__dirname, "assets/admin.js")]  // absolute paths added to the entry of the admin
+  };
+}
+```
+
+The function returns `{admin?: string[]}` or nothing. It may configure Encore (aliases, plugins…), but adds no entry
+of its own and does not change the output of the build. The file is loaded with `require()` (Node.js 22.12 and
+higher, to keep `configureAustralAdmin()` synchronous): no top-level `await`.
+
+The option `bundles` of `configureAustralAdmin()` chooses the bundles whose `encore.mjs` is called: `true` (default,
+all of them), `false` (none) or a list of names of folders in `vendor/austral`:
+
+```js
+configureAustralAdmin(Encore, { bundles: ["graphic-items-bundle"] })
+```
+
+The named export `australBundles` gives the paths of the detected files by name of folder. The bundles are found in
+`vendor/austral` of the working directory: a Composer `vendor-dir` elsewhere is not seen.
+
 The layout includes the build with `austral_admin_styles()` and `austral_admin_scripts()`, which read the
 `entrypoints.json` of the option `austral_admin.build` (`%kernel.project_dir%/public/build/entrypoints.json` by
 default). Without build, the admin stops with "The build of the administration is missing".
