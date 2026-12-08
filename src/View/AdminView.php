@@ -27,11 +27,12 @@ final readonly class AdminView
   /**
    * __construct
    *
-   * @param string               $page     name of the page (class of the body, PageRenderEvent::getPage())
+   * @param string               $page          name of the page (class of the body, PageRenderEvent::getPage())
    * @param string               $template
    * @param array<string, mixed> $vars
-   * @param int                  $status   status code of the response
-   * @param string|null          $last     last item of the breadcrumb (label of the object)
+   * @param int                  $status        status code of the response
+   * @param string|null          $last          last item of the breadcrumb (label of the object)
+   * @param bool                 $lastTranslate the last item is a translation key (e.g. breadcrumb.create)
    *
    * @return void
    */
@@ -41,6 +42,7 @@ final readonly class AdminView
     public array $vars = [],
     public int $status = Response::HTTP_OK,
     public ?string $last = null,
+    public bool $lastTranslate = false,
   ) {
   }
 }

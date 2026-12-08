@@ -9,7 +9,12 @@
 {%- trans_default_domain 'austral' -%}
 
 {%- block content -%}
-  <h1>{{ 'breadcrumb.dashboard'|trans }}</h1>
+  <twig:Austral:Headband title="{{ ('breadcrumb.dashboard')|trans }}">
+    <twig:block name="bottom">
+      {{- include('@AustralAdmin/module/_languages.html.twig') -}}
+    </twig:block>
+  </twig:Austral:Headband>
+
   {%- for block in blocks -%}
     <section class="austral-admin-dashboard-block austral-admin-dashboard-block--{{ block.name }}">
       {{- include(block.template, block.vars) -}}

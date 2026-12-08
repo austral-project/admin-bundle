@@ -9,17 +9,20 @@
 {%- trans_default_domain 'austral' -%}
 
 {%- block security_content -%}
-  <h2>{{ 'authentication.login_link'|trans }}</h2>
+  <h2 class="austral-security-page-title">{{ 'authentication.login_link'|trans }}</h2>
   {%- if sent -%}
-    <p role="status">{{ 'authentication.login_link_sent'|trans }}</p>
+    <div class="austral-security-alert austral-security-alert--success" role="status">{{ 'authentication.login_link_sent'|trans }}</div>
   {%- endif -%}
-  <form method="post" action="{{ path('austral_admin_security_login_link') }}">
-    <p>
-      <label for="login">{{ 'authentication.login'|trans }}</label>
-      <input type="text" id="login" name="login" autocomplete="username" required>
-    </p>
+  <form class="austral-security-form" method="post" action="{{ path('austral_admin_security_login_link') }}">
+    <div class="austral-security-fields">
+      {{- include('@AustralAdmin/security/_field-row.html.twig', {field_id: 'login', field_name: 'login', field_label: 'authentication.login'|trans, field_autocomplete: 'username', field_autofocus: true}, with_context = false) -}}
+    </div>
     <input type="hidden" name="_token" value="{{ csrf_token(token_id) }}">
-    <button type="submit">{{ 'authentication.login_link_submit'|trans }}</button>
+    <twig:Austral:Buttons class="austral-security-actions" theme="full">
+      <twig:block name="buttons">
+        <twig:Austral:Button htmlTag="button" type="submit" entitled="{{ 'authentication.login_link_submit'|trans({}, 'austral') }}"/>
+        <twig:Austral:Button htmlTag="a" theme="outline" href="{{ path('austral_admin_security_login') }}" entitled="{{ 'authentication.back'|trans({}, 'austral') }}"/>
+      </twig:block>
+    </twig:Austral:Buttons>
   </form>
-  <p><a href="{{ path('austral_admin_security_login') }}">{{ 'authentication.back'|trans }}</a></p>
 {%- endblock -%}

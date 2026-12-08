@@ -42,6 +42,6 @@ final class ConfigurationAdmin extends Admin
   public function index(PageAdminEvent $event): void
   {
     $checks = $this->dispatcher->dispatchGlobal(new ConfigurationCheckEvent($event->getRequest()), AdminEvents::CONFIGURATION_CHECK);
-    $event->setTemplate(self::TEMPLATE)->addVars(['checks' => $checks->getChecksByCategory()]);
+    $event->setTemplate(self::TEMPLATE)->addVars(['categories' => $checks->getGroupsByCategory()]);
   }
 }

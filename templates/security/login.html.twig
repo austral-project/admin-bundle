@@ -4,31 +4,43 @@
  # (c) Austral <support@austral.dev>
  #
  # Login, checked by form_login of the firewall. Variables: last_username, error, login_link, password_reset.
+ # The box "remember me" (_remember_me) needs the option remember_me of the firewall (see the README).
  #}
 {%- extends '@AustralAdmin/security/layout.html.twig' -%}
 {%- trans_default_domain 'austral' -%}
 
 {%- block security_content -%}
   {%- if error -%}
-    <div class="austral-admin-flash austral-admin-flash--error" role="alert">{{ error.messageKey|trans(error.messageData, 'security') }}</div>
+    <div class="austral-security-alert austral-security-alert--error" role="alert">{{ error.messageKey|trans(error.messageData, 'security') }}</div>
   {%- endif -%}
-  <form method="post" action="{{ path('austral_admin_security_login') }}">
-    <p>
-      <label for="username">{{ 'authentication.login'|trans }}</label>
-      <input type="text" id="username" name="_username" value="{{ last_username }}" autocomplete="username" required autofocus>
-    </p>
-    <p>
-      <label for="password">{{ 'authentication.password'|trans }}</label>
-      <input type="password" id="password" name="_password" autocomplete="current-password" required>
-    </p>
-    <p>
-      <label><input type="checkbox" name="_remember_me" value="on"> {{ 'authentication.remember_me'|trans }}</label>
-    </p>
+  <form class="austral-security-form" method="post" action="{{ path('austral_admin_security_login') }}">
+    <div class="austral-security-fields">
+      {{- include('@AustralAdmin/security/_field-row.html.twig', {field_id: 'username', field_name: '_username', field_label: 'authentication.login'|trans, field_value: last_username, field_autocomplete: 'username', field_autofocus: true}, with_context = false) -}}
+      {{- include('@AustralAdmin/security/_field-row.html.twig', {field_id: 'password', field_name: '_password', field_type: 'password', field_label: 'authentication.password'|trans, field_autocomplete: 'current-password'}, with_context = false) -}}
+      <twig:Austral:Form:Row tag="div" name="_remember_me" typeField="checkbox" class="austral-security-field austral-security-remember">
+        <twig:block name="label_external">
+          <twig:Austral:Form:Label tag="label" for="remember-me" entitled="{{ 'authentication.remember_me'|trans({}, 'austral') }}"/>
+        </twig:block>
+        <twig:block name="field">
+          <twig:Austral:Form:Fields:Input type="checkbox" id="remember-me" name="_remember_me" value="on"/>
+        </twig:block>
+      </twig:Austral:Form:Row>
+    </div>
     <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
-    <button type="submit">{{ 'authentication.submit'|trans }}</button>
+    <twig:Austral:Buttons class="austral-security-actions" theme="full">
+      <twig:block name="buttons">
+        <twig:Austral:Button htmlTag="button" type="submit" entitled="{{ 'authentication.submit'|trans({}, 'austral') }}"/>
+        {%- if login_link -%}
+          <twig:Austral:Button htmlTag="a" theme="outline" href="{{ path('austral_admin_security_login_link') }}" entitled="{{ 'authentication.login_link'|trans({}, 'austral') }}"/>
+        {%- endif -%}
+      </twig:block>
+    </twig:Austral:Buttons>
   </form>
-  <ul class="austral-admin-security-links">
-    {%- if login_link -%}<li><a href="{{ path('austral_admin_security_login_link') }}">{{ 'authentication.login_link'|trans }}</a></li>{%- endif -%}
-    {%- if password_reset -%}<li><a href="{{ path('austral_admin_security_password_forgot') }}">{{ 'authentication.password_forgot'|trans }}</a></li>{%- endif -%}
-  </ul>
+  {%- if login_link or password_reset -%}
+    <ul class="austral-security-links">
+      {%- if password_reset -%}
+        <li><twig:Austral:Button htmlTag="a" size="sm" theme="link" href="{{ path('austral_admin_security_password_forgot') }}" entitled="{{ 'authentication.password_forgot_link'|trans({}, 'austral') }}"/></li>
+      {%- endif -%}
+    </ul>
+  {%- endif -%}
 {%- endblock -%}

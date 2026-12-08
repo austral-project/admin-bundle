@@ -1,0 +1,231 @@
+/*!
+ * This file is part of the Austral Admin Bundle package.
+ *
+ * (c) Austral <support@austral.dev>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+@use "@austral/design/styles/mixin/global" as global;
+@use "@austral/design/styles/mixin/flex" as flex;
+@use '@austral/design/styles/config/variables/austral' as austral;
+
+// -------------------------------------------------------------------
+// Pages of the firewall (templates/security): login, login link, password forgotten and reset, as in 3.1. A column of
+// 5/12 on the left (logo, form, links of the bottom), the background image on the right, hidden on small screens.
+// Colors of the theme only (variables of the section), for the light and dark modes.
+// -------------------------------------------------------------------
+$security-media-small: "screen and (max-width: #{austral.$breakpoints-lg})";
+
+@mixin security-font($size) {
+  @include global.font-generate(
+    var(--fonts-font-1-family),
+    var(--fonts-font-1-#{$size}-size),
+    var(--fonts-font-1-#{$size}-weight),
+    var(--fonts-font-1-#{$size}-line-height),
+    var(--fonts-font-1-#{$size}-letter-spacing)
+  );
+}
+
+@mixin security-focus() {
+  &:focus-visible {
+    outline: 0.2rem solid var(--content-border-color-active);
+    outline-offset: 0.2rem;
+  }
+}
+
+.austral-security {
+  --austral-security-column-width: calc(100% * 5 / 12);
+  --austral-security-column-padding: 0 12rem;
+  --austral-security-background-color: var(--color-2-10);
+  @include flex.display();
+  flex: 1;
+  min-height: 100vh;
+  min-height: 100dvh;
+  @media #{$security-media-small} {
+    --austral-security-column-width: 100%;
+    --austral-security-column-padding: 0 var(--margin-md);
+  }
+}
+
+// Left column
+.austral-security-column {
+  @include flex.display();
+  @include flex.direction(column);
+  @include flex.align-items(stretch);
+  flex: 0 0 var(--austral-security-column-width);
+  max-width: var(--austral-security-column-width);
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--austral-security-column-padding);
+  background: var(--section-background-color);
+  color: var(--content-text-color);
+}
+
+.austral-security-logo {
+  padding-top: 8rem;
+  .austral-security-logo-image {
+    display: block;
+    width: auto;
+    height: 3.2rem;
+  }
+  @media #{$security-media-small} {
+    padding-top: 4rem;
+  }
+}
+
+.austral-security-main {
+  width: 100%;
+  padding-top: 14rem;
+  @media #{$security-media-small} {
+    padding-top: 6rem;
+  }
+}
+
+.austral-security-title {
+  @include security-font(2xl);
+  margin: 0;
+  color: var(--content-title-color);
+}
+.austral-security-subtitle {
+  @include security-font(sm);
+  margin: 0;
+  text-transform: uppercase;
+  color: var(--content-description-color);
+}
+.austral-security-page-title {
+  @include security-font(lg);
+  margin: var(--margin-lg) 0 0;
+  color: var(--content-title-color);
+}
+
+// Messages (error of the login, link sent, flashes)
+.austral-security-alert {
+  @include security-font(md);
+  margin-top: var(--margin-md);
+  padding: var(--margin-xs) var(--margin-sm);
+  border-left: 0.3rem solid currentColor;
+  border-radius: var(--radius-sm);
+  background: var(--color-6-10);
+  color: var(--color-6-500);
+  &.austral-security-alert--error {
+    background: var(--color-5-10);
+    color: var(--color-5-500);
+  }
+  &.austral-security-alert--success {
+    background: var(--color-3-10);
+    color: var(--color-3-600);
+  }
+  &.austral-security-alert--warning {
+    background: var(--color-4-10);
+    color: var(--color-4-600);
+  }
+}
+
+// Form: the fields with a line below them, the button on half of the width
+.austral-security-form {
+  width: 100%;
+}
+.austral-security-fields {
+  padding-top: 3rem;
+  .austral-security-field {
+    margin: 1rem 0;
+    border-bottom: 0.1rem solid var(--content-border-color);
+    &:focus-within {
+      border-bottom-color: transparent;
+    }
+    &.austral-security-remember {
+      border-bottom: 0;
+    }
+  }
+  .password-toggle {
+    @include security-focus();
+  }
+}
+.austral-security-actions {
+  @include flex.display();
+  @include flex.align-items(center);
+  @include flex.justify-content(flex-start);
+  padding-top: 3rem;
+  .button {
+    width: 50%;
+    @include security-focus();
+    @media #{$security-media-small} {
+      width: 100%;
+    }
+  }
+}
+
+// Links below the form (login link, password forgotten, back to the login)
+.austral-security-links {
+  @include flex.display();
+  @include flex.direction(column);
+  gap: var(--margin-2xs);
+  margin: 0;
+  padding: var(--margin-md) 0 0;
+  list-style: none;
+}
+.austral-security-link {
+  @include security-font(md);
+  @include global.transition-default(color);
+  @include security-focus();
+  color: var(--content-link);
+  text-decoration: underline;
+  text-underline-offset: 0.3rem;
+  &:hover {
+    color: var(--content-link-hover);
+  }
+}
+
+// Bottom of the column: back to the website, credits
+.austral-security-footer {
+  @include security-font(xs);
+  width: 100%;
+  margin-top: auto;
+  padding: 2rem 0;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--content-description-color);
+  .austral-security-footer-line {
+    margin: 0;
+    & + .austral-security-footer-line {
+      padding-top: 2rem;
+    }
+  }
+  .austral-security-footer-link {
+    @include global.transition-default(color);
+    @include security-focus();
+    color: var(--content-title-color);
+    text-decoration: none;
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+// Right column: the image covers it, the color of the theme without image
+.austral-security-background {
+  position: relative;
+  flex: 1;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: var(--austral-security-background-color);
+  .austral-security-background-image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  @media #{$security-media-small} {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .austral-security-link,
+  .austral-security-footer-link {
+    transition: none;
+  }
+}

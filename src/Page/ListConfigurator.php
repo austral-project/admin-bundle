@@ -153,6 +153,7 @@ final class ListConfigurator
         'url' => $urls->module($module, ModuleAction::TRUNCATE),
         'picto' => 'austral-picto/trash',
         'attr' => $post('confirm.truncate'),
+        'color' => 'tertiary',
       ]));
     }
 
@@ -187,6 +188,7 @@ final class ListConfigurator
         'url' => static fn (object $item): string => $urls->object($module, ModuleAction::DELETE, $item),
         'picto' => 'austral-picto/trash',
         'attr' => $post('confirm.delete'),
+        'color' => 'tertiary',
       ]));
     }
   }

@@ -12,13 +12,11 @@
 @use "@austral/design/styles/config/font" as font;
 @use '@austral/design/styles/config/variables/austral' as austral;
 
-.headband-top {
+.austral-admin-topbar {
   @include flex.display();
   @include flex.align(center);
   height: 6rem;
   border-bottom: 1px solid var(--content-border-color);
-  padding: 0 10rem;
-  + * {
-    padding-top: 3rem;
-  }
+  padding: 0 4rem;
+  margin-bottom: 3rem;
 }

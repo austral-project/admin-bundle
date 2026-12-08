@@ -13,22 +13,39 @@
 {%- block title -%}{{ module_name }} - {{ parent() }}{%- endblock -%}
 
 {%- block content -%}
+  {#- The actions of the list (create, export...) next to the title, rendered by the list theme of the admin (POST
+   # actions in forms) before the headband: the blocks of a component do not see the blocks of the theme -#}
+  {%- set first_list = (sections|first).list ?? null -%}
+  {%- set actions_html -%}
+    {%- if actions and first_list -%}
+      {%- with {actions: actions, place: 'toolbar', list: first_list, domain: first_list.translation_domain ?? null} -%}
+        {{- block('austral_list_actions', '@AustralAdmin/list/austral-admin-list.html.twig') -}}
+      {%- endwith -%}
+    {%- endif -%}
+  {%- endset -%}
   <twig:Austral:Headband title="{{ module_name }}">
-    <twig:block name="bottom">{{- include('@AustralAdmin/module/_languages.html.twig') -}}</twig:block>
+    <twig:block name="bottom">
+      {{- include('@AustralAdmin/module/_languages.html.twig') -}}
+    </twig:block>
+    <twig:block name="actions">{{ actions_html }}</twig:block>
   </twig:Austral:Headband>
-  {%- for group, filter in filters -%}
-    <section class="austral-admin-filter" aria-label="{{ 'filter.title'|trans }}">
-      {{- include('@AustralDesign/filter/austral-filter.html.twig', {filter: filter}) -}}
-    </section>
-  {%- endfor -%}
   {%- for section in sections -%}
     <section class="austral-admin-section austral-admin-section--{{ section.name }}"{% if sort %} data-sort-url="{{ sort.url }}" data-sort-field="{{ sort.field }}" data-csrf-token="{{ austral_admin_csrf_token() }}"{% endif %}>
       {%- if section.label -%}
         <h2>{{ section.label|trans }}</h2>
       {%- endif -%}
-      <p class="austral-admin-count">{{ 'list.count'|trans({'%count%': section.total}) }}</p>
-      {%- set list = section.list|merge(loop.first ? {} : {actions: []}) -%}
-      {{- include('@AustralAdmin/list/austral-admin-list.html.twig', {list: list}) -}}
+      {#- Above the list: the number of elements, in front of the filters of the section (its group, or the default
+       # group on the first section). The actions of the list are in the headband. -#}
+      {%- set filter = filters[section.name] ?? (loop.first ? filters.default ?? null : null) -%}
+      <div class="austral-admin-section-bar">
+        <twig:Austral:Text size="sm" value="{{ 'list.count'|trans({'%count%': section.total})|e }}" class="austral-admin-count"/>
+        {%- if filter -%}
+          <section class="austral-admin-filter" aria-label="{{ 'filter.title'|trans }}">
+            {{- include('@AustralDesign/filter/austral-filter.html.twig', {filter: filter}) -}}
+          </section>
+        {%- endif -%}
+      </div>
+      {{- include('@AustralAdmin/list/austral-admin-list.html.twig', {list: section.list}) -}}
     </section>
   {%- endfor -%}
 {%- endblock -%}

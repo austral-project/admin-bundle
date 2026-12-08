@@ -3,15 +3,63 @@
  #
  # (c) Austral <support@austral.dev>
  #
- # Layout of the pages of the firewall (login, login link, password): no navigation.
+ # Layout of the pages of the firewall (login, login link, password): no navigation, two columns. On the left the
+ # logo, the name of the project, the content of the page (block security_content) and the links of the bottom
+ # (austral_admin.security.website_url and credits); on the right the background image
+ # (austral_admin.security.background), an <img> and not a style attribute, for a strict Content Security Policy.
  #}
 {%- extends '@AustralAdmin/layout.html.twig' -%}
 {%- trans_default_domain 'austral' -%}
 
+{#- No navigation nor confirmation modal on the pages of the firewall -#}
+{%- block header -%}{%- endblock -%}
+{%- block confirm_modal -%}{%- endblock -%}
+
+{%- block flashes -%}
+  {%- for type, messages in app.flashes -%}
+    {%- for message in messages -%}
+      <div class="austral-security-alert austral-security-alert--{{ type }}" role="{{ type == 'error' ? 'alert' : 'status' }}">{{ message|trans }}</div>
+    {%- endfor -%}
+  {%- endfor -%}
+{%- endblock -%}
+
 {%- block body -%}
-  <main class="austral-admin-security">
-    <h1>{{ austral_admin.name }}</h1>
-    {{- block('flashes') -}}
-    {%- block security_content -%}{%- endblock -%}
-  </main>
+  {%- set security = austral_admin.security ?? {} -%}
+  {%- set background = security.background ?? null -%}
+  {%- set website_url = security.website_url ?? null -%}
+  {%- set credits_label = security.credits.label ?? null -%}
+  {%- set credit_link_entitled = security.credits.link_entitled ?? null -%}
+  {%- set credits_link_url = security.credits.link_url ?? null -%}
+  <div class="austral-security">
+    <div class="austral-security-column">
+      <div class="austral-security-logo">
+        <img class="austral-security-logo-image" src="{{ asset('bundles/australdesign/images/logo-with-text.svg') }}" alt="Austral">
+      </div>
+      <main id="austral-admin-content" class="austral-security-main">
+        <div class="austral-security-heading">
+          <h1 class="austral-security-title">{{ austral_admin.name }}</h1>
+          <p class="austral-security-subtitle">{{ 'authentication.subtitle'|trans }}</p>
+        </div>
+        {{- block('flashes') -}}
+        {%- block security_content -%}{%- endblock -%}
+      </main>
+      {%- if website_url or credits_label -%}
+        <footer class="austral-security-footer">
+          {%- if website_url -%}
+            <p class="austral-security-footer-line">{{ 'authentication.lost'|trans }} <a class="austral-security-footer-link" href="{{ website_url }}">{{ 'authentication.back_to_website'|trans }}</a></p>
+          {%- endif -%}
+          {%- if credits_label -%}
+            <p class="austral-security-footer-line">
+              {{ credits_label }} {% if credits_link_url and credit_link_entitled %}<a class="austral-security-footer-link" href="{{ credits_link_url }}">{{ credit_link_entitled }}</a>{% endif %}
+            </p>
+          {%- endif -%}
+        </footer>
+      {%- endif -%}
+    </div>
+    <div class="austral-security-background">
+      {%- if background -%}
+        <img class="austral-security-background-image" src="{{ asset(background) }}" alt="">
+      {%- endif -%}
+    </div>
+  </div>
 {%- endblock -%}

@@ -1,0 +1,31 @@
+{#
+ # This file is part of the Austral Admin Bundle package.
+ #
+ # (c) Austral <support@austral.dev>
+ #
+ # A field of the pages of the firewall, with the components of design-bundle (Austral:Form:Row, Austral:Form:Label,
+ # Austral:Form:Fields:Input); a password has its button show / hide (password-toggle.js of design-bundle).
+ # Variables: field_id, field_name, field_label (translated), field_type (text by default), field_value,
+ # field_autocomplete, field_autofocus, field_required (true by default).
+ #}
+{%- set field_type = field_type|default('text') -%}
+{%- set field_required = field_required ?? true -%}
+{%- set field_datas = {autocomplete: field_autocomplete|default('off')}|merge(field_autofocus|default(false) ? {autofocus: 'autofocus'} : {}) -%}
+<twig:Austral:Form:Row tag="div" name="{{ field_name }}" typeField="{{ field_type }}" required="{{ field_required }}" class="austral-security-field">
+  <twig:block name="label_external">
+    <twig:Austral:Form:Label tag="label" for="{{ field_id }}" entitled="{{ field_label }}"/>
+  </twig:block>
+  <twig:block name="field">
+    <twig:Austral:Form:Fields:Input type="{{ field_type }}" id="{{ field_id }}" name="{{ field_name }}" value="{{ field_value|default('') }}" required="{{ field_required }}" datas="{{ field_datas }}"/>
+  </twig:block>
+  <twig:block name="after">
+    {%- if field_type == 'password' -%}
+      <twig:Austral:Button htmlTag="button" type="button" class="password-toggle" hideEntitled="{{ true }}" theme="ghost" entitled="{{ 'authentication.password_show'|trans({}, 'austral') }}" aria-label="{{ 'authentication.password_show'|trans({}, 'austral') }}" aria-controls="{{ field_id }}" data-password-toggle="#{{ field_id }}">
+        <twig:block name="picto">
+          <twig:Austral:Picto class="show" name="austral-picto/eye"></twig:Austral:Picto>
+          <twig:Austral:Picto class="hide" name="austral-picto/eyenot"></twig:Austral:Picto>
+        </twig:block>
+      </twig:Austral:Button>
+    {%- endif -%}
+  </twig:block>
+</twig:Austral:Form:Row>

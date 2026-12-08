@@ -40,7 +40,7 @@ final class PagesTest extends AdminWebTestCase
     $crawler = $this->client->request('GET', '/austral-admin/library');
 
     self::assertResponseIsSuccessful();
-    $tiles = $crawler->filter('.austral-admin-tiles a')->each(static fn ($link): string => (string) $link->attr('href'));
+    $tiles = $crawler->filter('.tiles-area a')->each(static fn ($link): string => (string) $link->attr('href'));
     self::assertSame(['/austral-admin/library/authors', '/austral-admin/library/books'], $tiles);
   }
 
@@ -59,7 +59,8 @@ final class PagesTest extends AdminWebTestCase
     $crawler = $this->client->request('GET', '/austral-admin/status-configuration');
 
     self::assertResponseIsSuccessful();
-    self::assertCount(1, $crawler->filter('.austral-admin-check--error'), 'No HTTPS in the tests.');
+    self::assertCount(1, $crawler->filter('.austral-admin-configuration-category .status-area.status-error'), 'No HTTPS in the tests.');
+    self::assertGreaterThan(0, $crawler->filter('.austral-admin-configuration-category .details-area')->count(), 'A card by group (Austral:Details).');
     self::assertStringContainsString('HTTPS', $crawler->filter('main')->text());
   }
 

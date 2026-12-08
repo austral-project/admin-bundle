@@ -68,7 +68,8 @@ The firewall keeps its route names (`austral_admin_security_login`, `austral_adm
 ```
 
 The route `/translation-{lang}.js` is removed (remove its access control rule). The README gives the whole
-firewall, with the login link (`austral_admin_security_login_link_check`, `check_post_only: true`).
+firewall, with the login link (`austral_admin_security_login_link_check`, `check_post_only: true`), enabled by
+`austral_admin.security.login_link: true` as the password reset by `security.password_reset: true`.
 
 ### Modules
 
@@ -258,6 +259,14 @@ The route names of the modules are generated (`austral_admin.module.<path>.<acti
 | `Skeleton`, `austral-service` | removed |
 
 ### Templates and translations
+
+- The configuration page receives `categories` (category → group → checks, `ConfigurationCheckEvent::getGroupsByCategory()`)
+  instead of `checks`. `ConfigurationCheck` has a `group` (one card by group), its `status` can be null and its `value` a
+  list.
+- The tiles of the dashboard and of the pages of tiles are the component `Austral:Tiles` of design-bundle
+  (`.tiles-area`, `.tile`); the templates `tiles` of the admin are removed. The picto of a tile is `pictoTile`, then `picto`.
+- The `<form>` of the edit pages has `data-reload-trigger` (sent in ajax), set `'data-reload-trigger' => false` with
+  `FormMapper::setAttr()` for a classic submit; `reload_trigger.enabled: false` disables the module.
 
 The templates are rewritten on design-bundle 4 (its build and its form theme, no inline style nor script): an
 override of a 3.1 template must be written again. The translations stay in the domain `austral`; the keys of the pages (`pages.names.*`) are

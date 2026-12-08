@@ -10,11 +10,16 @@
 {%- trans_default_domain 'austral' -%}
 
 {%- block security_content -%}
-  <h2>{{ 'authentication.login_link_check'|trans }}</h2>
-  <form method="post" action="{{ path('austral_admin_security_login_link_check') }}">
+  <h2 class="austral-security-page-title">{{ 'authentication.login_link_check'|trans }}</h2>
+  <form class="austral-security-form" method="post" action="{{ path('austral_admin_security_login_link_check') }}">
     {%- for name, value in parameters -%}
       <input type="hidden" name="{{ name }}" value="{{ value }}">
     {%- endfor -%}
-    <button type="submit">{{ 'authentication.login_link_continue'|trans }}</button>
+    <twig:Austral:Buttons class="austral-security-actions" theme="full">
+      <twig:block name="buttons">
+        <twig:Austral:Button htmlTag="button" type="submit" entitled="{{ 'authentication.login_link_continue'|trans({}, 'austral') }}"/>
+        <twig:Austral:Button htmlTag="a" theme="outline" href="{{ path('austral_admin_security_login') }}" entitled="{{ 'authentication.back'|trans({}, 'austral') }}"/>
+      </twig:block>
+    </twig:Austral:Buttons>
   </form>
 {%- endblock -%}

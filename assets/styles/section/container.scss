@@ -21,8 +21,62 @@
 
 .austral-admin-container {
   flex: 1;
+  // A flex item is never narrower than its content: without this, a long line (a <pre>, a table) widens the page
+  // instead of scrolling in its own block.
+  min-width: 0;
 }
 .austral-admin-main {
   flex: 1;
-  padding: 0 10rem;
+  padding: 0 4rem 5rem;
 }
+.austral-admin-section {
+  padding-top: 2rem;
+}
+
+// Above the list of a section: the number of elements on the left, the filters on the right
+.austral-admin-section-bar {
+  @include flex.display();
+  @include flex.align-items(flex-end);
+  @include flex.justify-content(space-between);
+  gap: var(--margin-md);
+  margin-bottom: var(--margin-md);
+}
+
+// Page of a form: the form wraps the page, its column on the right (fieldsets "right", buttons of the form) the height
+// of the screen, as in 3.1. Width: --austral-admin-aside-width.
+.austral-admin-form {
+  display: contents;
+}
+.austral-admin-aside {
+  --austral-admin-aside-width: 30rem;
+  @include flex.display();
+  @include flex.direction(column);
+  gap: var(--margin-lg);
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  flex-shrink: 0;
+  width: var(--austral-admin-aside-width);
+  height: 100vh;
+  padding: var(--margin-xl) var(--margin-md) var(--margin-md);
+  border-left: 1px solid var(--content-border-color);
+  overflow-y: auto;
+
+  // The fieldsets "right" without their box: the fields only
+  .austral-admin-aside-fields {
+    flex: 1;
+    .fieldset {
+      margin: 0;
+      .fieldset-content {
+        padding: 0;
+        background: none;
+      }
+    }
+  }
+  .austral-admin-aside-buttons {
+    @include flex.display();
+    @include flex.direction(column);
+    gap: var(--margin-2xs);
+  }
+}
+

@@ -9,6 +9,8 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Austral\AdminBundle\DependencyInjection;
 
 use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
@@ -65,6 +67,12 @@ final class Configuration implements ConfigurationInterface
             ->end()
           ->end()
         ->end()
+        ->arrayNode('reload_trigger')
+          ->addDefaultsIfNotSet()
+          ->children()
+            ->booleanNode('enabled')->defaultTrue()->info('Enable reload trigger interface')->end()
+          ->end()
+        ->end()
         ->arrayNode('list')
           ->addDefaultsIfNotSet()
           ->children()
@@ -89,6 +97,32 @@ final class Configuration implements ConfigurationInterface
           ->addDefaultsIfNotSet()
           ->children()
             ->booleanNode('password_reset')->defaultFalse()->info('Pages "password forgotten" and "reset", the mails need "mail.from"')->end()
+            ->booleanNode('login_link')->defaultFalse()->info('Page "login link", needs "login_link" in the firewall austral_admin of security.yaml, the mails need "mail.from"')->end()
+            ->scalarNode('background')
+              ->defaultValue('/bundles/australdesign/images/austral.jpg')
+              ->info('Image of the right column of the login pages (path or URL, given to asset()), null for no image')
+              ->validate()
+                ->ifTrue(static fn (mixed $value): bool => null !== $value && (!\is_string($value) || '' === trim($value)))
+                ->thenInvalid('The background must be a path or a URL, or null for no image, %s given.')
+              ->end()
+            ->end()
+            ->scalarNode('website_url')
+              ->defaultValue('/')
+              ->info('URL of the link "Back to the website" of the login pages, null to hide the link')
+              ->validate()
+                ->ifTrue(static fn (mixed $value): bool => null !== $value && (!\is_string($value) || '' === trim($value)))
+                ->thenInvalid('The website URL must be a URL, or null to hide the link, %s given.')
+              ->end()
+            ->end()
+            ->arrayNode('credits')
+              ->addDefaultsIfNotSet()
+              ->info('Credits line at the bottom of the login pages, hidden when the label is null')
+              ->children()
+                ->scalarNode('label')->defaultValue('Powered by')->info('Text of the credits')->end()
+                ->scalarNode('link_entitled')->defaultValue('Austral')->info('Link entitled of the credits')->end()
+                ->scalarNode('link_url')->defaultValue('https://austral.dev')->info('Link of the credits')->end()
+              ->end()
+            ->end()
           ->end()
         ->end()
         ->append($this->modulesNode('modules', 0))

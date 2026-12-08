@@ -41,6 +41,10 @@ final class ConfigurationTest extends TestCase
     self::assertSame(30, $config['list']['per_page']);
     self::assertNull($config['mail']['from']);
     self::assertFalse($config['security']['password_reset']);
+    self::assertFalse($config['security']['login_link']);
+    self::assertSame('/bundles/australdesign/images/austral.jpg', $config['security']['background']);
+    self::assertSame('/', $config['security']['website_url']);
+    self::assertSame(['label' => 'Powered by', 'link_entitled' => 'Austral', 'link_url' => 'https://austral.dev'], $config['security']['credits']);
     self::assertSame([], $config['modules']);
   }
 
@@ -74,6 +78,37 @@ final class ConfigurationTest extends TestCase
     $this->expectException(InvalidConfigurationException::class);
     $this->expectExceptionMessage('The build must be the path of an entrypoints.json file');
     self::process([['build' => ' ']]);
+  }
+
+  public function testTheLoginPagesHideTheImageAndTheLinks(): void
+  {
+    $security = self::process([['security' => ['background' => null, 'website_url' => null, 'credits' => ['label' => null]]]])['security'];
+
+    self::assertNull($security['background']);
+    self::assertNull($security['website_url']);
+    self::assertNull($security['credits']['label'], 'The credits line is hidden when its label is null.');
+  }
+
+  public function testTheLoginPagesHaveTheirCredits(): void
+  {
+    $security = self::process([['security' => ['background' => 'https://cdn.example.com/login.jpg', 'credits' => ['label' => 'Made with Austral', 'link_entitled' => 'https://austral.dev', 'link_url' => 'https://austral.dev']]]])['security'];
+
+    self::assertSame('https://cdn.example.com/login.jpg', $security['background']);
+    self::assertSame(['label' => 'Made with Austral', 'link_entitled' => 'https://austral.dev', 'link_url' => 'https://austral.dev'], $security['credits']);
+  }
+
+  public function testAnEmptyBackgroundIsRefused(): void
+  {
+    $this->expectException(InvalidConfigurationException::class);
+    $this->expectExceptionMessage('The background must be a path or a URL');
+    self::process([['security' => ['background' => ' ']]]);
+  }
+
+  public function testAnEmptyWebsiteUrlIsRefused(): void
+  {
+    $this->expectException(InvalidConfigurationException::class);
+    $this->expectExceptionMessage('The website URL must be a URL');
+    self::process([['security' => ['website_url' => '']]]);
   }
 
   public function testTheKeysOfThe31AreRefused(): void

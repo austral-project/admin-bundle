@@ -140,7 +140,7 @@ final class FormPage
       'create' => $create,
       'title' => $create ? null : ListConfigurator::label($object),
       'actions' => $this->objectActions($module, $object, $create),
-    ], FormResult::STATUS_INVALID === $result->getStatus() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK, $create ? null : ListConfigurator::label($object));
+    ], FormResult::STATUS_INVALID === $result->getStatus() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK, $create ? 'breadcrumb.create' : ListConfigurator::label($object), $create);
   }
 
   /**
@@ -183,13 +183,14 @@ final class FormPage
 
   /**
    * objectActions
-   * Actions of the page of an existing entity: duplicate and delete (POST), extra actions.
+   * Actions of the page of an existing entity, each one only when granted: the extra actions of the module (GET),
+   * then create (GET), duplicate and delete (POST), with their picto.
    *
    * @param Module $module
    * @param object $object
    * @param bool   $create
    *
-   * @return list<array{name: string, url: string, method: string}>
+   * @return list<array{name: string, url: string, method: string, picto: string|null}>
    */
   private function objectActions(Module $module, object $object, bool $create): array
   {
@@ -202,14 +203,18 @@ final class FormPage
     {
       if ($module->isGranted($action))
       {
-        $actions[] = ['name' => $action, 'url' => $this->urls->object($module, $action, $object), 'method' => 'get'];
+        $actions[] = ['name' => $action, 'url' => $this->urls->object($module, $action, $object), 'method' => 'get', 'picto' => null];
       }
     }
-    foreach ([ModuleAction::DUPLICATE, ModuleAction::DELETE] as $action)
+    if ($module->isGranted(ModuleAction::CREATE))
+    {
+      $actions[] = ['name' => ModuleAction::CREATE, 'url' => $this->urls->module($module, ModuleAction::CREATE), 'method' => 'get', 'picto' => 'austral-picto/plus'];
+    }
+    foreach ([ModuleAction::DUPLICATE => 'austral-picto/copy', ModuleAction::DELETE => 'austral-picto/trash'] as $action => $picto)
     {
       if ($module->isGranted($action))
       {
-        $actions[] = ['name' => $action, 'url' => $this->urls->object($module, $action, $object), 'method' => 'post'];
+        $actions[] = ['name' => $action, 'url' => $this->urls->object($module, $action, $object), 'method' => 'post', 'picto' => $picto];
       }
     }
 

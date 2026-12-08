@@ -65,6 +65,25 @@ final class ConfigurationCheckEvent extends Event
   }
 
   /**
+   * The cards of each category: the checks by group, in the order of their first check (null: the checks without
+   * group).
+   *
+   * @return array<string, list<array{group: string|null, translate: bool, checks: list<ConfigurationCheck>}>>
+   */
+  public function getGroupsByCategory(): array
+  {
+    $categories = [];
+    foreach ($this->checks as $check)
+    {
+      $group = $check->group ?? '';
+      $categories[$check->category][$group] ??= ['group' => $check->group, 'translate' => $check->translateGroup, 'checks' => []];
+      $categories[$check->category][$group]['checks'][] = $check;
+    }
+
+    return array_map(array_values(...), $categories);
+  }
+
+  /**
    * @return array<string, list<ConfigurationCheck>> By category
    */
   public function getChecksByCategory(): array

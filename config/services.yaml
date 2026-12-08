@@ -208,6 +208,7 @@ services:
       $urls: '@Austral\AdminBundle\Routing\AdminUrlGenerator'
       $listUrls: '@Austral\AdminBundle\Page\ListUrlStore'
       $csrf: '@Austral\AdminBundle\Security\CsrfGuard'
+      $reloadTrigger: { enabled: true }
     tags:
       - { name: kernel.reset, method: reset }
 
@@ -251,6 +252,7 @@ services:
       $csrf: '@Austral\AdminBundle\Security\CsrfGuard'
       $urls: '@Austral\AdminBundle\Routing\AdminUrlGenerator'
       $passwordResetEnabled: false
+      $loginLinkEnabled: false
     tags:
       - { name: controller.service_arguments }
 
@@ -271,7 +273,7 @@ services:
       $environment: '%kernel.environment%'
       $debug: '%kernel.debug%'
       $mailEnabled: false
-      $loginLinkRequester: '@?Austral\SecurityBundle\LoginLink\LoginLinkRequester'
+      $loginLinkEnabled: false
     tags:
       - { name: kernel.event_listener, event: 'austral.admin.configuration_check' }
 

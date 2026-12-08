@@ -3,27 +3,40 @@
  #
  # (c) Austral <support@austral.dev>
  #
- # Configuration status. Variables: module, checks (by category, ConfigurationCheck objects).
+ # Configuration status. Variables: module, categories (by category, the groups of ConfigurationCheckEvent::
+ # getGroupsByCategory(): group, translate, checks). A category: a section (its title and description,
+ # configuration.categories.<category> and configuration.descriptions.<category>), a card by group (Austral:Details),
+ # on two columns when there are several. Styles: assets/styles/section/configuration.scss.
  #}
 {%- extends '@AustralAdmin/module/page.html.twig' -%}
 {%- trans_default_domain 'austral' -%}
 
 {%- block content -%}
-  <h1>{{ ('pages.names.' ~ module.definition.translationKey ~ '.plural')|trans }}</h1>
-  {%- for category, items in checks -%}
-    <section class="austral-admin-configuration-category">
-      <h2>{{ ('configuration.categories.' ~ category)|trans }}</h2>
-      <table>
-        <tbody>
-          {%- for check in items -%}
-            <tr class="austral-admin-check austral-admin-check--{{ check.status }}">
-              <th scope="row">{{ check.label|trans }}</th>
-              <td>{{ ('configuration.status.' ~ check.status)|trans }}{% if check.value is not null %} ({{ check.value }}){% endif %}</td>
-              <td>{{ check.description ? check.description|trans }}</td>
-            </tr>
-          {%- endfor -%}
-        </tbody>
-      </table>
+  <twig:Austral:Headband title="{{ ('pages.names.' ~ module.definition.translationKey ~ '.plural')|trans }}">
+    <twig:block name="bottom">
+      {{- include('@AustralAdmin/module/_languages.html.twig') -}}
+    </twig:block>
+  </twig:Austral:Headband>
+
+  {%- for category, groups in categories -%}
+    {%- set description_key = 'configuration.descriptions.' ~ category -%}
+    {%- set description = description_key|trans -%}
+    <section class="austral-admin-configuration-category section-theme-secondary" aria-labelledby="austral-admin-configuration-{{ category }}">
+      <twig:Austral:Title id="austral-admin-configuration-{{ category }}" htmlTag="h2" size="md" value="{{ ('configuration.categories.' ~ category)|trans|e }}" text="{{ description != description_key ? description : '' }}"/>
+      <div class="austral-admin-configuration-groups{{ groups|length > 1 ? ' austral-admin-configuration-groups--columns' }}">
+        {%- for group in groups -%}
+          <twig:Austral:Details
+            title="{{ group.group is null ? null : (group.translate ? group.group|trans : group.group) }}"
+            items="{{ group.checks|map(check => {
+              label: check.translateLabel ? check.label|trans : check.label,
+              description: check.description ? check.description|trans : null,
+              status: check.status,
+              statusLabel: check.status ? ('configuration.status.' ~ check.status)|trans : null,
+              value: check.value,
+            }) }}"
+          />
+        {%- endfor -%}
+      </div>
     </section>
   {%- endfor -%}
 {%- endblock -%}

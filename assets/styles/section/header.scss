@@ -19,6 +19,8 @@
   width: 100%;
   border-right: 1px solid var(--content-border-color);
   height: 100dvh;
+  position:sticky;
+  top:0;
 
   .header-top {
     padding: 0 1.2rem;
@@ -35,6 +37,7 @@
 
   .header-bottom {
     margin-top: auto;
+    padding: 1rem 0.5rem 2rem;
   }
 
 }

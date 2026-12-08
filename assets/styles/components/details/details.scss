@@ -1,0 +1,275 @@
+/*!
+ * This file is part of the App package.
+ *
+ * (c) Yipikai <support@yipikai.studio>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+@use "@austral/design/styles/mixin/flex" as flex;
+@use "@austral/design/styles/mixin/declaration";
+@use '@austral/design/styles/config/variables/austral' as austral;
+
+// -------------------------------------------------------------------
+// Generic blocks of the "show" pages of the bundles (detail of an element, read only)
+// -------------------------------------------------------------------
+// Colors: variables of the section only (light and dark themes). Each block is declared with the variables of the
+// theme --<component>-<variant>-<property> (e.g. $admin-card-default-padding: var(--margin-lg);).
+
+// Single column for the details below this width
+$details-media-small: "screen and (max-width: #{austral.$breakpoints-md})";
+
+// -------------------------------------------------------------------
+// Card: a block of content of the main column, with an optional header (title and meta) and <details> inside
+// -------------------------------------------------------------------
+// gap: between the header and the content; spacing: between two successive cards; focus-color: outline of a summary
+// with the focus (contrasted on the background, light and dark).
+$admin-card: (
+  default: (
+    padding:              var(--margin-md),
+    gap:                  var(--margin-sm),
+    spacing:              var(--margin-md),
+    radius:               var(--radius-md),
+    background-color:     var(--section-neutral-light),
+    border-color:         var(--content-border-color),
+    title-color:          var(--content-title-color),
+    meta-color:           var(--content-description-color),
+    summary-color:        var(--content-text-color),
+    summary-color-hover:  var(--content-interactive-hover),
+    focus-color:          var(--content-border-color-active),
+    duration:             200ms,
+  ),
+);
+
+.austral-admin-card {
+  @include declaration.declaration(admin-card, $admin-card);
+  @include flex.display();
+  @include flex.direction(column);
+  gap: var(--admin-card-gap);
+  min-width: 0;
+  padding: var(--admin-card-padding);
+  border: 1px solid var(--admin-card-border-color);
+  border-radius: var(--admin-card-radius);
+  background: var(--admin-card-background-color);
+  color: var(--content-text-color);
+  margin: var(--admin-card-spacing) 0;
+  &:first-child {
+    margin-top: 0;
+  }
+
+  // Title on the left, meta (date, counter, status...) on the right
+  .austral-admin-card-header {
+    @include flex.display();
+    @include flex.wrap(wrap);
+    @include flex.align-items(baseline);
+    @include flex.justify-content(space-between);
+    gap: var(--margin-2xs) var(--margin-sm);
+  }
+  .austral-admin-card-title {
+    margin: 0;
+    min-width: 0;
+    color: var(--admin-card-title-color);
+    font-family: var(--fonts-font-1-family);
+    font-size: var(--fonts-font-1-lg-size);
+    font-weight: var(--fonts-font-1-weight-sb);
+    line-height: var(--fonts-font-1-md-line-height);
+    overflow-wrap: anywhere;
+  }
+  .austral-admin-card-meta {
+    color: var(--admin-card-meta-color);
+    font-size: var(--fonts-font-1-md-size);
+    line-height: var(--fonts-font-1-md-line-height);
+  }
+
+  // Native <details>: the summary is the button, its marker a chevron (rotated when open)
+  details {
+    min-width: 0;
+    + details {
+      padding-top: var(--margin-xs);
+      border-top: 1px solid var(--admin-card-border-color);
+    }
+    > summary {
+      @include flex.display();
+      @include flex.align-items(center);
+      gap: var(--margin-xs);
+      padding: var(--margin-3xs) 0;
+      border-radius: var(--radius-sm);
+      color: var(--admin-card-summary-color);
+      font-weight: var(--fonts-font-1-weight-md);
+      list-style: none;
+      cursor: pointer;
+      &::-webkit-details-marker {
+        display: none;
+      }
+      &::before {
+        content: "";
+        flex-shrink: 0;
+        width: .6rem;
+        height: .6rem;
+        margin: 0 .2rem;
+        border-right: 2px solid currentColor;
+        border-bottom: 2px solid currentColor;
+        transform: rotate(-45deg);
+        transition: transform var(--admin-card-duration) cubic-bezier(0.65, 0, 0.35, 1);
+      }
+      &:hover {
+        color: var(--admin-card-summary-color-hover);
+      }
+      &:focus-visible {
+        outline: var(--highlight-size, 3px) solid var(--admin-card-focus-color);
+        outline-offset: 2px;
+      }
+    }
+    &[open] > summary {
+      margin-bottom: var(--margin-xs);
+      &::before {
+        transform: rotate(45deg);
+      }
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    details > summary::before {
+      transition: none;
+    }
+  }
+}
+
+// -------------------------------------------------------------------
+// Details: a <dl> of labels (dt) and values (dd), two columns, one on a small screen
+// -------------------------------------------------------------------
+$admin-details: (
+  default: (
+    label-width:   minmax(12rem, 22rem),
+    label-color:   var(--content-description-color),
+    value-color:   var(--content-text-color),
+    border-color:  var(--content-border-color),
+    padding:       0 0 var(--margin-xs) 0,
+    margin:       0 0 var(--margin-xs) 0,
+    column-gap:    var(--margin-md),
+  ),
+);
+
+.austral-admin-details {
+  @include declaration.declaration(admin-details, $admin-details);
+  @include flex.display();
+  @include flex.direction(column);
+  gap: var(--margin-2xs);
+  margin: 0;
+  > dt,
+  > dd {
+    @include flex.display();
+    @include flex.align(center);
+    gap: 0.5rem;
+  }
+  > dt {
+    color: var(--admin-details-label-color);
+    font-size: var(--fonts-font-1-md-size);
+    font-weight: var(--fonts-font-1-weight-md);
+    line-height: var(--fonts-font-1-md-line-height);
+  }
+  > dd {
+    border-bottom: 1px solid var(--admin-details-border-color);
+    padding: var(--admin-details-padding);
+    margin: var(--admin-details-margin);
+    min-width: 0;
+    color: var(--admin-details-value-color);
+    line-height: var(--fonts-font-1-md-line-height);
+    overflow-wrap: anywhere;
+  }
+  @media #{$details-media-small} {
+    grid-template-columns: minmax(0, 1fr);
+    > dt {
+      padding-bottom: 0;
+    }
+    > dd {
+      padding-top: var(--margin-4xs, .2rem);
+      border-top: 0;
+    }
+  }
+}
+
+// -------------------------------------------------------------------
+// Code: inline (<code>) or a block (<pre>), and a list of lines of code (<ol>, e.g. a trace)
+// -------------------------------------------------------------------
+$admin-code: (
+  default: (
+    font-family:       (ui-monospace, SFMono-Regular, Menlo, Consolas, monospace),
+    background-color:  var(--base-50),
+    color:             var(--content-text-color),
+    radius:            var(--radius-sm),
+    block-radius:      var(--radius-md),
+    block-padding:     var(--margin-sm),
+    block-max-height:  40rem,
+    focus-color:       var(--content-border-color-active),
+  ),
+);
+
+.austral-admin-code {
+  @include declaration.declaration(admin-code, $admin-code);
+  padding: .1em .4em;
+  border-radius: var(--admin-code-radius);
+  background: var(--admin-code-background-color);
+  color: var(--admin-code-color);
+  font-family: var(--admin-code-font-family);
+  font-size: .9em;
+  overflow-wrap: anywhere;
+}
+// Block: scrolls in both directions (add tabindex="0" to reach it with the keyboard)
+pre.austral-admin-code {
+  display: block;
+  max-height: var(--admin-code-block-max-height);
+  margin: 0;
+  padding: var(--admin-code-block-padding);
+  border-radius: var(--admin-code-block-radius);
+  font-size: var(--fonts-font-1-md-size);
+  line-height: var(--fonts-font-1-md-line-height);
+  white-space: pre;
+  overflow-wrap: normal;
+  overflow: auto;
+  tab-size: 4;
+  &:focus-visible {
+    outline: var(--highlight-size, 3px) solid var(--admin-code-focus-color);
+    outline-offset: 2px;
+  }
+  // A <code> inside the block keeps the style of the block
+  code {
+    padding: 0;
+    background: none;
+    font: inherit;
+  }
+}
+
+.austral-admin-code-list {
+  @include declaration.declaration(admin-code, $admin-code);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--admin-code-font-family);
+  font-size: var(--fonts-font-1-md-size);
+  line-height: var(--fonts-font-1-md-line-height);
+  > li {
+    @include flex.display();
+    @include flex.wrap(wrap);
+    gap: var(--margin-2xs);
+    padding: var(--margin-xs) 0;
+    border-top: 1px solid var(--content-border-color);
+    color: var(--admin-code-color);
+    overflow-wrap: anywhere;
+    &:first-child {
+      border-top: 0;
+    }
+    // Number of the line (counter of the list: follows the start attribute of the <ol>)
+    &::before {
+      content: counter(list-item);
+      color: var(--content-description-color);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      user-select: none;
+    }
+    code {
+      &:last-child {
+        width: 100%;
+      }
+    }
+  }
+}

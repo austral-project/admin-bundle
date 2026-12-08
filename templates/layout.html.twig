@@ -32,7 +32,7 @@
 <body class="austral-admin austral-admin--{{ page|default('page') }}"
   data-uri="{{ app.request.uri }}"
   data-lazy-loading=""
-  {% if false %}data-reload-trigger-enabled="{{ reloadTriggerOptions|json_encode }}"{% endif %}
+  {% if reloadTrigger.enabled %}data-reload-trigger-enabled="{{ reloadTrigger.options|json_encode }}"{% endif %}
   {% if mercure is defined -%}data-mercure="{{ mercure|json_encode }}"{% endif %}
 >
 
@@ -44,7 +44,7 @@
 {%- endif -%}
 {%- block body -%}
   <div class="austral-admin-container">
-    <div class="headband-top">
+    <div class="austral-admin-topbar">
       <twig:Austral:Breadcrumb items="{{ breadcrumb }}"></twig:Austral:Breadcrumb>
     </div>
     <main id="austral-admin-content" class="austral-admin-main">
@@ -60,9 +60,9 @@
   </div>
 {%- endblock -%}
 </div>
-{#- Confirmation modal of the forms [data-confirm] (delete, duplicate, truncate) -#}
+{#- Confirmation modal of the forms [data-confirm] and of the buttons [data-confirm-url] (delete, duplicate, truncate): the form of the modal carries the CSRF token of the admin -#}
 {%- block confirm_modal -%}
-  {{ include('@AustralDesign/components/modal/confirm.html.twig', {title: 'confirm.title'|trans({}, 'austral'), yes: 'confirm.yes'|trans({}, 'austral'), no: 'confirm.no'|trans({}, 'austral')}) }}
+  {{ include('@AustralDesign/components/modal/confirm.html.twig', {title: 'confirm.title'|trans({}, 'austral'), yes: 'confirm.yes'|trans({}, 'austral'), no: 'confirm.no'|trans({}, 'austral'), token: austral_admin_csrf_token(), reloadTrigger: true}) }}
 {%- endblock -%}
 {%- block javascripts -%}
   {{ austral_admin_scripts() }}

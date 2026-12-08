@@ -1,120 +1,196 @@
-# Traductions d'admin-bundle (domaine austral), clés à plat.
-'breadcrumb.dashboard': Tableau de bord
-'breadcrumb.title': Fil d'Ariane
-'navigation.title': Navigation
-'header.user': Menu utilisateur
-'links.logout': Déconnexion
+# Traductions d'admin-bundle (domaine austral).
+breadcrumb:
+  dashboard:                                    Tableau de bord
+  create:                                       Création
+  title:                                        Fil d'Ariane
 
-'pages.names.statusConfiguration.singular': État de la configuration
-'pages.names.statusConfiguration.plural': État de la configuration
-'pages.form.create': 'Création : %module_name%'
+navigation:
+  title:                                        Navigation
 
-'list.count': '{0} Aucun élément|{1} 1 élément|]1,Inf[ %count% éléments'
-'list.empty': Rien à afficher
-'list.actions': Actions
-'list.pagination.title': Pagination
-'list.pagination.previous': Précédent
-'list.pagination.next': Suivant
+header:
+  user:                                         Menu utilisateur
 
-'switch.value.0': Désactivé
-'switch.value.1': Activé
+links:
+  logout:                                       Déconnexion
 
-'filter.title': Filtres
-'filter.search': Rechercher
-'filter.search.entitled': Recherche
-'filter.clear': Effacer les filtres
-'filter.remove': Retirer ce filtre
-'filter.all': Tous
-'filter.boolean.yes': Oui
-'filter.boolean.no': Non
-'filter.boolean.empty': Vide
-'filter.exists.yes': Renseigné
-'filter.exists.no': Non renseigné
+pages:
+  names:
+    statusConfiguration:
+      singular:                                 État de la configuration
+      plural:                                   État de la configuration
+  form:
+    create:                                     'Création : %module_name%'
 
-'actions.create': Ajouter
-'actions.edit': Modifier
-'actions.duplicate': Dupliquer
-'actions.delete': Supprimer
-'actions.truncate': Tout supprimer
-'actions.export': 'Exporter en %format%'
-'actions.save': Enregistrer
-'actions.save_back': Enregistrer et revenir à la liste
+list:
+  count:                                        '{0} Aucun élément|{1} 1 élément|]1,Inf[ %count% éléments'
+  empty:                                        Rien à afficher
+  actions:                                      Actions
+  pagination:
+    title:                                      Pagination
+    previous:                                   Précédent
+    next:                                       Suivant
 
-'confirm.delete': Supprimer cet élément ?
-'confirm.duplicate': Dupliquer cet élément ?
-'confirm.truncate': Supprimer tous les éléments de cette liste ? Cette action est définitive.
-'confirm.title': Confirmer ?
-'confirm.yes': Confirmer
-'confirm.no': Annuler
+switch:
+  value:
+    '0':                                        Désactivé
+    '1':                                        Activé
 
-'flash.created': L'élément est créé.
-'flash.saved': Les modifications sont enregistrées.
-'flash.invalid': Le formulaire contient des erreurs.
-'flash.deleted': L'élément est supprimé.
-'flash.duplicated': L'élément est dupliqué.
-'flash.truncated': Les éléments sont supprimés.
-'flash.password_reset': Votre mot de passe est modifié, vous pouvez vous connecter.
+filter:
+  title:                                        Filtres
+  submit:                                       Rechercher
+  search:
+    entitled:                                   Recherche
+  clear:                                        Effacer les filtres
+  remove:                                       Retirer ce filtre
+  all:                                          Tous
+  boolean:
+    'yes':                                      Oui
+    'no':                                       Non
+    empty:                                      Vide
+  exists:
+    'yes':                                      Renseigné
+    'no':                                       Non renseigné
+  period:
+    today:                                      "Aujourd'hui"
+    yesterday:                                  Hier
+    last_7_days:                                7 derniers jours
+    last_30_days:                               30 derniers jours
+    this_week:                                  Cette semaine
+    last_week:                                  La semaine dernière
+    this_month:                                 Ce mois-ci
+    last_month:                                 Le mois dernier
+    this_year:                                  Cette année
+    last_year:                                  "L'année dernière"
 
-'languages.title': Langues du contenu
-'choices.language.en': Anglais
-'choices.language.fr': Français
-'choices.interfaceTheme.auto': Automatique
-'choices.interfaceTheme.light': Clair
-'choices.interfaceTheme.dark': Sombre
+actions:
+  create:                                       Ajouter
+  edit:                                         Modifier
+  duplicate:                                    Dupliquer
+  delete:                                       Supprimer
+  truncate:                                     Tout supprimer
+  export:                                       'Exporter en %format%'
+  save:                                         Enregistrer
+  save_back:                                    Enregistrer et revenir à la liste
+  cancel:                                       Annuler
+  back:                                         Retour
 
-'fieldset.account': Mon compte
-'fieldset.password': Mot de passe
-'fieldset.generalInformation': Informations générales
+confirm:
+  delete:                                       Supprimer cet élément ?
+  duplicate:                                    Dupliquer cet élément ?
+  truncate:                                     Supprimer tous les éléments de cette liste ? Cette action est définitive.
+  title:                                        Confirmer ?
+  'yes':                                        Confirmer
+  'no':                                         Annuler
 
-'fields.name.entitled': Nom
-'fields.username.entitled': Identifiant
-'fields.email.entitled': Email
-'fields.language.entitled': Langue
-'fields.interfaceTheme.entitled': Thème
-'fields.currentPassword.entitled': Mot de passe actuel
+flash:
+  created:                                      L'élément est créé.
+  saved:                                        Les modifications sont enregistrées.
+  invalid:                                      Le formulaire contient des erreurs.
+  deleted:                                      L'élément est supprimé.
+  duplicated:                                   L'élément est dupliqué.
+  truncated:                                    Les éléments sont supprimés.
+  password_reset:                               Votre mot de passe est modifié, vous pouvez vous connecter.
 
-'helpers.plainPassword.keep': Laisser vide pour garder le mot de passe actuel.
+languages:
+  title:                                        Langues du contenu
 
-'errors.currentPassword.invalid': Le mot de passe actuel n'est pas valide.
+choices:
+  language:
+    en:                                         Anglais
+    fr:                                         Français
+  interfaceTheme:
+    auto:                                       Automatique
+    light:                                      Clair
+    dark:                                       Sombre
 
-'authentication.remember_me': Se souvenir de moi
-'authentication.submit': Se connecter
-'authentication.login_link': Recevoir un lien de connexion
-'authentication.login_link_sent': Si un compte correspond, un lien de connexion a été envoyé.
-'authentication.login_link_submit': Envoyer le lien
-'authentication.login_link_check': Connexion
-'authentication.login_link_continue': Continuer
-'authentication.password_forgot': Mot de passe oublié
-'authentication.password_forgot_sent': Si un compte correspond, un lien pour changer le mot de passe a été envoyé.
-'authentication.password_forgot_submit': Envoyer le lien
-'authentication.password_reset': Nouveau mot de passe
-'authentication.password_reset_invalid': Ce lien n'est pas valide ou a expiré.
-'authentication.new_password': Nouveau mot de passe
-'authentication.new_password_confirmation': Confirmation du nouveau mot de passe
-'authentication.password_reset_submit': Changer le mot de passe
-'authentication.back': Revenir à la connexion
+fieldset:
+  account:                                      Mon compte
+  password:                                     Mot de passe
+  generalInformation:                           Informations générales
 
-'account.title': Mon compte
+fields:
+  name:
+    entitled:                                   Nom
+  username:
+    entitled:                                   Identifiant
+  email:
+    entitled:                                   Email
+  language:
+    entitled:                                   Langue
+  interfaceTheme:
+    entitled:                                   Thème
+  currentPassword:
+    entitled:                                   Mot de passe actuel
 
-'email.password_reset.subject': Changez votre mot de passe
-'email.password_reset.body': 'Bonjour %name%, ouvrez ce lien pour choisir un nouveau mot de passe :'
-'email.login_link.subject': Votre lien de connexion
-'email.login_link.body': 'Bonjour %name%, ouvrez ce lien pour vous connecter :'
-'email.expires': 'Le lien expire le %date%.'
+helpers:
+  plainPassword:
+    keep:                                       Laisser vide pour garder le mot de passe actuel.
 
-'configuration.categories.security': Sécurité
-'configuration.categories.environment': Environnement
-'configuration.status.success': OK
-'configuration.status.warning': Attention
-'configuration.status.error': Erreur
-'configuration.status.info': Information
-'configuration.https.entitled': HTTPS
-'configuration.https.description': Le protocole HTTPS sécurise les échanges avec l'administration.
-'configuration.env.entitled': Environnement
-'configuration.env.description': Un site en production fonctionne dans l'environnement « prod ».
-'configuration.debug.entitled': Debug
-'configuration.debug.description': Le mode debug est désactivé en production.
-'configuration.mail.entitled': Emails
-'configuration.mail.description': 'Les emails de l''administration ont besoin de symfony/mailer et de « austral_admin.mail.from ».'
-'configuration.login_link.entitled': Lien de connexion
-'configuration.login_link.description': 'Activé avec « login_link » dans le firewall et « austral_security.login_link.firewall ».'
+errors:
+  currentPassword:
+    invalid:                                    Le mot de passe actuel n'est pas valide.
+
+authentication:
+  remember_me:                                  Se souvenir de moi
+  submit:                                       Se connecter
+  login_link:                                   Recevoir un lien de connexion
+  login_link_sent:                              Si un compte correspond, un lien de connexion a été envoyé.
+  login_link_submit:                            Envoyer le lien
+  login_link_check:                             Connexion
+  login_link_continue:                          Continuer
+  password_forgot:                              Mot de passe oublié
+  password_forgot_sent:                         Si un compte correspond, un lien pour changer le mot de passe a été envoyé.
+  password_forgot_submit:                       Envoyer le lien
+  password_reset:                               Nouveau mot de passe
+  password_reset_invalid:                       Ce lien n'est pas valide ou a expiré.
+  new_password:                                 Nouveau mot de passe
+  new_password_confirmation:                    Confirmation du nouveau mot de passe
+  password_reset_submit:                        Changer le mot de passe
+  back:                                         Revenir à la connexion
+  login:                                        Identifiant
+  password:                                     Mot de passe
+  subtitle:                                     "Espace d'administration"
+  password_show:                                Afficher le mot de passe
+  password_forgot_link:                         "Mot de passe oublié ?"
+  lost:                                         "Vous êtes perdu ?"
+  back_to_website:                              Retour au site
+
+account:
+  title:                                        Mon compte
+
+email:
+  password_reset:
+    subject:                                    Changez votre mot de passe
+    body:                                       'Bonjour %name%, ouvrez ce lien pour choisir un nouveau mot de passe :'
+  login_link:
+    subject:                                    Votre lien de connexion
+    body:                                       'Bonjour %name%, ouvrez ce lien pour vous connecter :'
+  expires:                                      'Le lien expire le %date%.'
+
+configuration:
+  descriptions:
+    security:                                   "Les protections de l'administration et l'envoi des emails."
+    environment:                                "L'environnement et le mode du site."
+  categories:
+    security:                                   Sécurité
+    environment:                                Environnement
+  status:
+    success:                                    OK
+    warning:                                    Attention
+    error:                                      Erreur
+    info:                                       Information
+  https:
+    entitled:                                   HTTPS
+    description:                                Le protocole HTTPS sécurise les échanges avec l'administration.
+  env:
+    entitled:                                   Environnement
+    description:                                Un site en production fonctionne dans l'environnement « prod ».
+  debug:
+    entitled:                                   Debug
+    description:                                Le mode debug est désactivé en production.
+  mail:
+    entitled:                                   Emails
+    description:                                'Les emails de l''administration ont besoin de symfony/mailer et de « austral_admin.mail.from ».'
+  login_link:
+    entitled:                                   Lien de connexion
+    description:                                'Activé avec « login_link » dans le firewall et « austral_security.login_link.firewall ».'

@@ -136,7 +136,6 @@ final class AdminKernel extends Kernel
       ]);
       $container->loadFromExtension('austral_security', [
         'entities' => ['user' => User::class, 'role' => Role::class, 'group' => Group::class],
-        'login_link' => ['firewall' => 'austral_admin'],
       ]);
       $container->loadFromExtension('security', [
         'role_hierarchy' => ['ROLE_ROOT' => ['ROLE_ADMIN_ACCESS', 'ROLE_USER_ACCESS']],
@@ -172,7 +171,7 @@ final class AdminKernel extends Kernel
       ]);
       $container->loadFromExtension('austral_admin', array_replace_recursive([
         'build' => __DIR__.'/build/entrypoints.json',
-        'security' => ['password_reset' => true],
+        'security' => ['password_reset' => true, 'login_link' => true],
         'languages' => ['content' => []],
         'modules' => [
           'pages' => [

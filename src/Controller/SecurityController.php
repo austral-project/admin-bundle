@@ -9,8 +9,11 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Austral\AdminBundle\Controller;
 
+use Austral\AdminBundle\AustralAdminBundle;
 use Austral\AdminBundle\Page\FormPage;
 use Austral\AdminBundle\Routing\AdminRouteLoader;
 use Austral\AdminBundle\Routing\AdminUrlGenerator;
@@ -58,6 +61,7 @@ final class SecurityController extends AbstractAdminController
    * @param CsrfGuard                     $csrf
    * @param AdminUrlGenerator             $urls
    * @param bool                          $passwordResetEnabled
+   * @param bool                          $loginLinkEnabled     austral_admin.security.login_link
    * @param string                        $passwordPattern      Regular expression of a new password
    *
    * @return void
@@ -72,6 +76,7 @@ final class SecurityController extends AbstractAdminController
     private readonly CsrfGuard $csrf,
     private readonly AdminUrlGenerator $urls,
     private readonly bool $passwordResetEnabled = false,
+    private readonly bool $loginLinkEnabled = false,
     private readonly string $passwordPattern = PasswordField::MATCH_DEFAULT,
   ) {
     parent::__construct($router, $twig);
@@ -95,7 +100,7 @@ final class SecurityController extends AbstractAdminController
     return $this->renderPage(new AdminView('login', '@AustralAdmin/security/login.html.twig', [
       'last_username' => $this->authenticationUtils->getLastUsername(),
       'error' => $this->authenticationUtils->getLastAuthenticationError(),
-      'login_link' => $this->loginLinkRequester->isEnabled(),
+      'login_link' => $this->loginLinkEnabled,
       'password_reset' => $this->passwordResetEnabled,
     ]));
   }
@@ -123,7 +128,7 @@ final class SecurityController extends AbstractAdminController
    */
   public function loginLink(Request $request): Response
   {
-    if (!$this->loginLinkRequester->isEnabled())
+    if (!$this->loginLinkEnabled)
     {
       throw new NotFoundHttpException('The login link is not enabled.');
     }
@@ -134,7 +139,7 @@ final class SecurityController extends AbstractAdminController
       $login = $request->request->get('login');
       if (\is_string($login) && '' !== trim($login))
       {
-        $this->loginLinkRequester->request($login, $request);
+        $this->loginLinkRequester->request(AustralAdminBundle::FIREWALL, $login, $request);
       }
       $sent = true;
     }
@@ -158,7 +163,7 @@ final class SecurityController extends AbstractAdminController
    */
   public function loginLinkCheck(Request $request): Response
   {
-    if (!$this->loginLinkRequester->isEnabled())
+    if (!$this->loginLinkEnabled)
     {
       throw new NotFoundHttpException('The login link is not enabled.');
     }

@@ -44,7 +44,7 @@ final class RightsTest extends AdminWebTestCase
     $crawler = $this->client->request('GET', '/austral-admin/pages');
     self::assertResponseIsSuccessful();
     self::assertCount(0, $crawler->filter('a[href="/austral-admin/pages/new"]'));
-    self::assertCount(0, $crawler->filter('form[action$="/delete"]'));
+    self::assertCount(0, $crawler->filter('form[action$="/delete"], [data-confirm-url$="/delete"]'));
     self::assertCount(0, $crawler->filter('a[href$="/edit"]'));
     self::assertCount(1, $crawler->filter('form[action*="/toggle/isPublished"]'), 'ROLE_PAGES_CHANGE gives the switches.');
     self::assertNull($crawler->filter('tbody tr')->first()->attr('data-url'), 'No edit link on the row.');

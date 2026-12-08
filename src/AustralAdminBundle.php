@@ -9,8 +9,11 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Austral\AdminBundle;
 
+use Austral\AdminBundle\DependencyInjection\Compiler\LoginLinkPass;
 use Austral\AdminBundle\DependencyInjection\Compiler\ModuleRegistryPass;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\HttpKernel\Bundle\Bundle;
@@ -23,6 +26,11 @@ use Symfony\Component\HttpKernel\Bundle\Bundle;
 class AustralAdminBundle extends Bundle
 {
   /**
+   * Name of the firewall of the admin in security.yaml (session key "_security_austral_admin", login link).
+   */
+  public const string FIREWALL = 'austral_admin';
+
+  /**
    * @param ContainerBuilder $container
    *
    * @return void
@@ -31,6 +39,7 @@ class AustralAdminBundle extends Bundle
   {
     parent::build($container);
     $container->addCompilerPass(new ModuleRegistryPass());
+    $container->addCompilerPass(new LoginLinkPass());
   }
 
   /**

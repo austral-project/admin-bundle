@@ -9,13 +9,17 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Austral\AdminBundle\DependencyInjection;
 
 use Austral\AdminBundle\Admin\Admin;
 use Austral\AdminBundle\Controller\SecurityController;
+use Austral\AdminBundle\DependencyInjection\Compiler\LoginLinkPass;
 use Austral\AdminBundle\DependencyInjection\Compiler\ModuleRegistryPass;
 use Austral\AdminBundle\EventSubscriber\HttpAdminEventSubscriber;
 use Austral\AdminBundle\Export\Exporter;
+use Austral\AdminBundle\Handler\AdminHandler;
 use Austral\AdminBundle\Listener\ConfigurationCheckListener;
 use Austral\AdminBundle\Listener\SecurityMailListener;
 use Austral\AdminBundle\Page\AccountPage;
@@ -92,6 +96,7 @@ class AustralAdminExtension extends Extension implements PrependExtensionInterfa
     // The configurations are merged again with the attributes AsAdminModule by ModuleRegistryPass (the YAML wins).
     $container->setParameter(self::PARAMETER_MODULES, array_values(array_filter(array_map(static fn (mixed $config): mixed => \is_array($config) ? ($config['modules'] ?? null) : null, $configs), 'is_array')));
     $container->setParameter(ModuleRegistryPass::PARAMETER_ROUTES_HASH, '');
+    $container->setParameter(LoginLinkPass::PARAMETER, $config['security']['login_link']);
 
     $loader = new YamlFileLoader($container, new FileLocator(\dirname(__DIR__, 2).'/config'));
     $loader->load('services.yaml');
@@ -101,7 +106,9 @@ class AustralAdminExtension extends Extension implements PrependExtensionInterfa
       ->setArgument('$languages', $contentLanguages);
     $container->getDefinition(ListConfigurator::class)->setArgument('$perPage', $config['list']['per_page']);
     $container->getDefinition(Exporter::class)->setArgument('$csvDelimiter', $config['export']['csv_delimiter']);
-    $container->getDefinition(SecurityController::class)->setArgument('$passwordResetEnabled', $config['security']['password_reset']);
+    $container->getDefinition(SecurityController::class)
+      ->setArgument('$passwordResetEnabled', $config['security']['password_reset'])
+      ->setArgument('$loginLinkEnabled', $config['security']['login_link']);
     $container->getDefinition(AccountPage::class)->setArgument('$languages', $interfaceLanguages);
     $container->getDefinition(HttpAdminEventSubscriber::class)
       ->setArgument('$interfaceLanguages', $interfaceLanguages)
@@ -111,7 +118,15 @@ class AustralAdminExtension extends Extension implements PrependExtensionInterfa
       'path' => $path,
       'languages' => ['interface' => $interfaceLanguages, 'content' => $contentLanguages],
       'password_reset' => $config['security']['password_reset'],
+      // Left and right columns of the login pages (templates/security/layout.html.twig)
+      'security' => [
+        'background' => $config['security']['background'],
+        'website_url' => $config['security']['website_url'],
+        'credits' => $config['security']['credits'],
+      ],
     ]);
+    $container->getDefinition(AdminHandler::class)
+      ->setArgument('$reloadTrigger', $config['reload_trigger']);
     $container->getDefinition(BuildExtension::class)->setArgument('$entrypointsPath', $config['build']);
 
     $mailEnabled = null !== $config['mail']['from'] && interface_exists(MailerInterface::class);
@@ -125,7 +140,9 @@ class AustralAdminExtension extends Extension implements PrependExtensionInterfa
     {
       $container->removeDefinition(SecurityMailListener::class);
     }
-    $container->getDefinition(ConfigurationCheckListener::class)->setArgument('$mailEnabled', $mailEnabled);
+    $container->getDefinition(ConfigurationCheckListener::class)
+      ->setArgument('$mailEnabled', $mailEnabled)
+      ->setArgument('$loginLinkEnabled', $config['security']['login_link']);
 
     $container->registerForAutoconfiguration(Admin::class)->addTag(self::TAG_ADMIN);
     $container->registerForAutoconfiguration(ModuleVariantProviderInterface::class)->addTag(self::TAG_VARIANT_PROVIDER);

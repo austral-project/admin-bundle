@@ -21,7 +21,8 @@ use Austral\AdminBundle\Security\ModuleAccess;
 /**
  * Austral Breadcrumb.
  *
- * Items: the dashboard, the parents of the module, the module, its variants and the current entity.
+ * Items: the dashboard, the parents of the module, the module, its variants and the current entity (or the page of
+ * the creation).
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  *
@@ -43,13 +44,14 @@ final class Breadcrumb
 
   /**
    * @param Module|null $module
-   * @param string|null $last   Label of the last item (an entity), not translated
+   * @param string|null $last          Label of the last item: an entity (not translated), or a translation key
+   * @param bool        $lastTranslate The last item is a translation key (e.g. breadcrumb.create)
    *
    * @return list<array<string, mixed>>
    *
    * @phpstan-return list<BreadcrumbItem>
    */
-  public function build(?Module $module = null, ?string $last = null): array
+  public function build(?Module $module = null, ?string $last = null, bool $lastTranslate = false): array
   {
     $items = [self::item('breadcrumb.dashboard', true, $this->urls->route(AdminRouteLoader::ROUTE_INDEX))];
     if (null !== $module)
@@ -69,7 +71,7 @@ final class Breadcrumb
     }
     if (null !== $last)
     {
-      $items[] = self::item($last, false, null);
+      $items[] = self::item($last, $lastTranslate, null);
     }
     // The current page is not a link.
     $current = array_pop($items);

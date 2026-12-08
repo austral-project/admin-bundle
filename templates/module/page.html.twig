@@ -13,6 +13,10 @@
 {%- block title -%}{{ module_name }} - {{ parent() }}{%- endblock -%}
 
 {%- block content -%}
-  <h1>{{ module_name }}</h1>
+  <twig:Austral:Headband title="{{ module_name }}">
+    <twig:block name="bottom">
+      {{- include('@AustralAdmin/module/_languages.html.twig') -}}
+    </twig:block>
+  </twig:Austral:Headband>
   {%- if content is defined -%}<div class="austral-admin-page-content">{{ content }}</div>{%- endif -%}
 {%- endblock -%}

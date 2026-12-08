@@ -13,6 +13,11 @@ every page goes through http-bundle (`AdminHttpEvent`, `HttpAdminEventSubscriber
 
 ### Added
 
+- Configuration page drawn as in 3.1: a section by category (its title, its description `configuration.descriptions.<category>`), a card by group (`Austral:Details` of design-bundle, on two columns when there are several), the statuses as badges (`Austral:Status`), the values in boxes; styles `assets/styles/section/configuration.scss`. `ConfigurationCheck`: `group` and `translateGroup` (the card of the line), `status` null for a line with a value only, `value` a string or a list of strings; `ConfigurationCheckEvent::getGroupsByCategory()`, the variable `categories` of the template (instead of `checks`).
+- Tiles (children of a container module, variants of a level, modules of the dashboard) drawn by `Austral:Tiles` of design-bundle, as in 3.1 (the color of the position, the illustration of the `pictoTile`); the tiles of the variants take the `pictoTile` of the module before its `picto`.
+- `security.login_link` (false by default), as `security.password_reset`: the page "login link" and its link on the login page; `LoginLinkPass` stops the compilation when the firewall `austral_admin` (`AustralAdminBundle::FIREWALL`) has no `login_link`. The configuration page shows a warning when the link is enabled without mail sender.
+- Login pages: `security.background` (image of the right column, null for none), `security.website_url` (link "Back to the website", null to hide it) and `security.credits` (`label`, `link_entitled`, `link_url`) as in 3.1, given to Twig in the global `austral_admin.security`; translations `authentication.*` of the pages.
+- `reload_trigger.enabled` (true by default): the forms of the edit pages and the rows of the lists are sent by the ReloadTrigger module of design-bundle; `FormMapper::setAttr()` changes the attributes of the `<form>` (`'data-reload-trigger' => false`).
 - Configuration `austral_admin` (path, name, languages, list, export, mail, security, modules) checked by a
   configuration tree; `AdminModulesPrepender` for the modules of the other bundles
 - `ModuleRegistryPass`: the modules are read and checked once, at the compilation of the container (Admin
@@ -48,8 +53,11 @@ every page goes through http-bundle (`AdminHttpEvent`, `HttpAdminEventSubscriber
 - Templates on design-bundle 4 (form theme `@AustralDesign/form/austral-layout.html.twig`), without inline style
   nor script; an admin list theme on the list theme of design-bundle (POST forms with the CSRF token, class
   `austral-list-form`), the filters with the filter theme of design-bundle; the title of the list and of the form in an
-  `Austral:Headband` (sticky), with the buttons of the form (attribute `form`); confirmation of the forms
-  that change data (`data-confirm`, component `confirm` of design-bundle)
+  `Austral:Headband` (sticky), with the actions of the entity as pictos (duplicate, delete, which opens the form of
+  the deletion in an `Austral:Modal`, create); as in 3.1, the fieldsets of position `right` and the buttons of the
+  form (save, save and go back to the list, cancel) in a column on the right of the page, the height of the screen
+  (`.austral-admin-aside`); confirmation of the other forms that change data (`data-confirm`, component `confirm` of
+  design-bundle)
 - Build of the administration by the project: `encore.mjs` (`configureAustralAdmin()`, which calls
   `configureAustralDesign()` of design-bundle and adds the entry `austral-admin`), npm package `@austral/admin`
   (`package.json`: the libraries of the components in `dependencies`, Encore, webpack, `sass` and `sass-loader` in
@@ -59,10 +67,12 @@ every page goes through http-bundle (`AdminHttpEvent`, `HttpAdminEventSubscriber
   by default)
 - Color of the user (`User::$avatarColor`) in a `<style>` signed with the nonce of the Content Security Policy
   (`austral_csp_nonce()` of http-bundle)
+- Generic classes for the show pages of the bundles (`assets/styles/components/details.scss`): `.austral-admin-card` (block of the main column, optional header `.austral-admin-card-header` with `.austral-admin-card-title` and `.austral-admin-card-meta`, `<details>` inside), `.austral-admin-details` (`<dl>` of labels and values), `.austral-admin-code` (inline `<code>` or `<pre>` block) and `.austral-admin-code-list` (`<ol>` of lines of code, e.g. a trace); variables of the theme `$admin-card-default-*`, `$admin-details-default-*`, `$admin-code-default-*`
 - Unit and functional tests (test application on SQLite)
 
 ### Changed
 
+- List theme: a POST action with a confirmation (delete, duplicate, truncate) is a button `[data-confirm-url]` of the confirmation modal, no longer a form in each row; the form of the modal carries the CSRF token of the admin and is sent by ReloadTrigger (layout: `token`, `reloadTrigger` given to the modal). The POST actions without confirmation, the switches and the choices stay forms
 - **BREAKING** Structure recommended by Symfony: PHP sources in `src/`, resources at the root of the package
   (`assets/`, `config/`, `templates/`, `translations/`); `AustralAdminBundle::getPath()` returns the root of the
   package. The Twig namespace `@AustralAdmin` does not change
@@ -78,6 +88,9 @@ every page goes through http-bundle (`AdminHttpEvent`, `HttpAdminEventSubscriber
 
 ### Fixed
 
+- Form of a module: the attributes of the form (`novalidate`, `FormMapper::setAttr()`, `data-reload-trigger` of the theme) were replaced by the `attr` given to `form_start()` (id and class); they are kept.
+- Translations `filter.period.*` (`PeriodFilter` of filter-bundle), missing.
+- `ConfigurationCheck::$translateLabel` (`true` by default): a label shown as it is (the entity and the field of an upload of entity-file-bundle were given to the translator).
 - The change of a value from the list accepted any field and value (`/change-value/typeUser/root`): only a
   column declared as a switch or choices, with its values, and the rights of the entity
 - Delete, duplicate, truncate and change were GET requests without CSRF token

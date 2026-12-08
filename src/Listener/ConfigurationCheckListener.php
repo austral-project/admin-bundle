@@ -9,11 +9,12 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace Austral\AdminBundle\Listener;
 
 use Austral\AdminBundle\Configuration\ConfigurationCheck;
 use Austral\AdminBundle\Event\ConfigurationCheckEvent;
-use Austral\SecurityBundle\LoginLink\LoginLinkRequester;
 
 /**
  * Austral Configuration Check Listener.
@@ -25,16 +26,16 @@ use Austral\SecurityBundle\LoginLink\LoginLinkRequester;
 final class ConfigurationCheckListener
 {
   /**
-   * @param string                  $environment
-   * @param bool                    $debug
-   * @param bool                    $mailEnabled        A mail sender is configured
-   * @param LoginLinkRequester|null $loginLinkRequester
+   * @param string $environment
+   * @param bool   $debug
+   * @param bool   $mailEnabled      A mail sender is configured
+   * @param bool   $loginLinkEnabled austral_admin.security.login_link
    */
   public function __construct(
     private readonly string $environment,
     private readonly bool $debug,
     private readonly bool $mailEnabled,
-    private readonly ?LoginLinkRequester $loginLinkRequester = null,
+    private readonly bool $loginLinkEnabled = false,
   ) {
   }
 
@@ -49,6 +50,19 @@ final class ConfigurationCheckListener
       ->add(new ConfigurationCheck('environment', 'env', 'prod' === $this->environment ? ConfigurationCheck::STATUS_SUCCESS : ConfigurationCheck::STATUS_WARNING, 'configuration.env.entitled', 'configuration.env.description', $this->environment))
       ->add(ConfigurationCheck::check('environment', 'debug', !$this->debug, 'configuration.debug.entitled', 'configuration.debug.description'))
       ->add(ConfigurationCheck::check('security', 'mail', $this->mailEnabled, 'configuration.mail.entitled', 'configuration.mail.description'))
-      ->add(new ConfigurationCheck('security', 'login_link', $this->loginLinkRequester?->isEnabled() ? ConfigurationCheck::STATUS_SUCCESS : ConfigurationCheck::STATUS_INFO, 'configuration.login_link.entitled', 'configuration.login_link.description'));
+      ->add(new ConfigurationCheck('security', 'login_link', $this->loginLinkStatus(), 'configuration.login_link.entitled', 'configuration.login_link.description'));
+  }
+
+  /**
+   * @return string Success when enabled with a mail sender, warning when the link cannot be sent, info when disabled
+   */
+  private function loginLinkStatus(): string
+  {
+    if (!$this->loginLinkEnabled)
+    {
+      return ConfigurationCheck::STATUS_INFO;
+    }
+
+    return $this->mailEnabled ? ConfigurationCheck::STATUS_SUCCESS : ConfigurationCheck::STATUS_WARNING;
   }
 }

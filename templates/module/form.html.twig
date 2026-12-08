@@ -3,7 +3,14 @@
  #
  # (c) Austral <support@austral.dev>
  #
- # Form of an entity of a module. Variables: module, form, object, create, title, actions (name, url, method). The headband holds the buttons of the form.
+ # Form of an entity of a module. Variables: module, form, object, create, title, actions (name, url, method,
+ # picto: given by FormPage, only when granted).
+ #
+ # As in 3.1: the headband holds the title and the actions of the entity (the extra actions of the module, then the
+ # pictos create, duplicate, delete); the fieldsets of position "right" and the buttons of the form (save, save and
+ # go back to the list, cancel) are in a column on the right of the page, the height of the screen
+ # (.austral-admin-aside). The form wraps the page (block body) so that the column is in it; the forms of the POST
+ # actions (duplicate, delete) are after it: a form is never in a form.
  #}
 {%- extends '@AustralAdmin/layout.html.twig' -%}
 {%- trans_default_domain 'austral' -%}
@@ -13,36 +20,90 @@
 
 {%- block title -%}{{ heading }} - {{ parent() }}{%- endblock -%}
 
+{%- set form_id = 'austral-admin-form' -%}
+{%- set delete = actions|filter(action => action.name == 'delete')|first -%}
+{%- set delete_modal_id = 'austral-admin-delete' -%}
+
+{%- block body -%}
+  {%- import '@AustralDesign/form/austral-layout.html.twig' as austral_form -%}
+  {#- The column on the right first: its fields are then rendered, the form of the main column (and its form_rest)
+   # skips them -#}
+  {%- set aside_html -%}
+    <aside class="austral-admin-aside">
+      <div class="austral-admin-aside-fields">
+        {%- for node in form.vars.austral_layout ?? [] -%}
+          {%- if node.type == 'fieldset' and node.position == 'right' -%}
+            {{- austral_form.node(node, form) -}}
+          {%- endif -%}
+        {%- endfor -%}
+      </div>
+      <div class="austral-admin-aside-buttons">
+        <twig:Austral:Button htmlTag="button" type="submit" name="_save" value="stay" entitled="{{ 'actions.save'|trans({}, 'austral') }}" size="md" full="{{ true }}"/>
+        <twig:Austral:Button htmlTag="button" type="submit" name="_save" value="back" entitled="{{ 'actions.save_back'|trans({}, 'austral') }}" theme="outline" size="md" full="{{ true }}"/>
+        <twig:Austral:Button href="{{ austral_admin_module_url(module) }}" entitled="{{ 'actions.cancel'|trans({}, 'austral') }}" theme="ghost" size="md" full="{{ true }}"/>
+      </div>
+    </aside>
+  {%- endset -%}
+  {#- The attributes of the form (mapper: setAttr(), setHtml5Validate()) are kept: the attr given to form_start replaces them -#}
+  {{- form_start(form, {attr: form.vars.attr|merge({id: form_id, class: ('austral-admin-form ' ~ (form.vars.attr.class ?? ''))|trim})}) -}}
+    {{- parent() -}}
+    {{- aside_html -}}
+  {{- form_end(form) -}}
+
+  {#- The forms of the actions of the entity, outside of the form of the entity -#}
+  {%- for action in actions|filter(action => action.method == 'post' and action.name != 'delete') -%}
+    <form id="austral-admin-action-{{ action.name }}" method="post" action="{{ action.url }}" hidden data-confirm="{{ ('confirm.' ~ action.name)|trans }}" data-confirm-yes="{{ 'confirm.yes'|trans }}" data-confirm-no="{{ 'confirm.no'|trans }}">
+      <input type="hidden" name="_token" value="{{ austral_admin_csrf_token() }}">
+    </form>
+  {%- endfor -%}
+  {%- if delete -%}
+    {#- The form of the deletion (POST, CSRF token) in a modal: the modal is the confirmation -#}
+    <twig:Austral:Modal modalId="{{ delete_modal_id }}" theme="center" classValue="austral-admin-delete-modal" hasLoader="{{ false }}" aria-labelledby="{{ delete_modal_id }}-title">
+      <twig:block name="content">
+        <form method="post" action="{{ delete.url }}" class="austral-admin-delete-form">
+          <input type="hidden" name="_token" value="{{ austral_admin_csrf_token() }}">
+          <twig:Austral:Title htmlTag="h2" size="sm" value="{{ 'confirm.delete'|trans({}, 'austral') }}" id="{{ delete_modal_id }}-title"/>
+          <twig:Austral:Buttons theme="right">
+            <twig:block name="buttons">
+              <twig:Austral:Button htmlTag="button" type="button" entitled="{{ 'confirm.no'|trans({}, 'austral') }}" theme="ghost" data-modal-close="" data-modal-autofocus=""/>
+              <twig:Austral:Button htmlTag="button" type="submit" entitled="{{ 'actions.delete'|trans({}, 'austral') }}" pictoLoad="{{ false }}">
+                <twig:block name="picto"><twig:Austral:Picto name="austral-picto/trash"/></twig:block>
+              </twig:Austral:Button>
+            </twig:block>
+          </twig:Austral:Buttons>
+        </form>
+      </twig:block>
+    </twig:Austral:Modal>
+  {%- endif -%}
+{%- endblock -%}
+
 {%- block content -%}
-  {#- The buttons of the headband send the form by their attribute form (outside of it). In the blocks of a
-   # component, trans_default_domain does not apply: the domain is given -#}
-  {%- set form_id = 'austral-admin-form' -%}
+  {#- In the blocks of a component, trans_default_domain does not apply: the domain is given -#}
   <twig:Austral:Headband title="{{ heading }}">
     <twig:block name="actions">
-      <twig:Austral:Button htmlTag="button" type="submit" name="_save" value="back" form="{{ form_id }}" entitled="{{ 'actions.save_back'|trans({}, 'austral') }}" theme="outline" size="md"/>
-      <twig:Austral:Button htmlTag="button" type="submit" name="_save" value="stay" form="{{ form_id }}" entitled="{{ 'actions.save'|trans({}, 'austral') }}" size="md"/>
+      {#- The actions of the entity, given by FormPage only when granted: extra actions, create, duplicate, delete.
+       # With a picto: the picto only (the label for the screen readers and in the title) -#}
+      {%- for action in actions -%}
+        {%- set label = ('actions.' ~ action.name)|trans({}, 'austral') -%}
+        {%- if action.name == 'delete' -%}
+          <twig:Austral:Button htmlTag="button" type="button" entitled="{{ label }}" title="{{ label }}" theme="ghost" color="tertiary" size="sm" hideEntitled="{{ action.picto is not null }}" class="austral-admin-action austral-admin-delete" pictoLoad="{{ false }}" data-modal-open="{{ delete_modal_id }}" aria-haspopup="dialog" aria-controls="{{ delete_modal_id }}">
+            <twig:block name="picto">{% if action.picto %}<twig:Austral:Picto name="{{ action.picto }}"/>{% endif %}</twig:block>
+          </twig:Austral:Button>
+        {%- elseif action.method == 'post' -%}
+          <twig:Austral:Button htmlTag="button" type="submit" form="austral-admin-action-{{ action.name }}" entitled="{{ label }}" title="{{ label }}" theme="ghost" size="sm" hideEntitled="{{ action.picto is not null }}" pictoLoad="{{ false }}" class="austral-admin-action austral-admin-{{ action.name }}">
+            <twig:block name="picto">{% if action.picto %}<twig:Austral:Picto name="{{ action.picto }}"/>{% endif %}</twig:block>
+          </twig:Austral:Button>
+        {%- else -%}
+          <twig:Austral:Button href="{{ action.url }}" entitled="{{ label }}" title="{{ label }}" theme="ghost" size="sm" hideEntitled="{{ action.picto is not null }}" class="austral-admin-action austral-admin-{{ action.name }}">
+            <twig:block name="picto">{% if action.picto %}<twig:Austral:Picto name="{{ action.picto }}"/>{% endif %}</twig:block>
+          </twig:Austral:Button>
+        {%- endif -%}
+      {%- endfor -%}
     </twig:block>
     <twig:block name="bottom">
       {{- include('@AustralAdmin/module/_languages.html.twig', {action: create ? 'create' : 'edit', parameters: create ? {} : {id: object.id}}) -}}
     </twig:block>
   </twig:Austral:Headband>
-  {{- form_start(form, {attr: {id: form_id}}) -}}
-    {{- form_widget(form) -}}
-  {{- form_end(form) -}}
-  {%- if actions -%}
-    <ul class="austral-admin-object-actions">
-      {%- for action in actions -%}
-        <li>
-          {%- if action.method == 'post' -%}
-            <form method="post" action="{{ action.url }}" class="austral-admin-inline" data-confirm="{{ ('confirm.' ~ action.name)|trans }}" data-confirm-yes="{{ 'confirm.yes'|trans }}" data-confirm-no="{{ 'confirm.no'|trans }}">
-              <input type="hidden" name="_token" value="{{ austral_admin_csrf_token() }}">
-              <button type="submit">{{ ('actions.' ~ action.name)|trans }}</button>
-            </form>
-          {%- else -%}
-            <a href="{{ action.url }}">{{ ('actions.' ~ action.name)|trans }}</a>
-          {%- endif -%}
-        </li>
-      {%- endfor -%}
-    </ul>
-  {%- endif -%}
+  {#- The main column: the fieldsets that are not on the right -#}
+  {{- form_widget(form, {austral_part: 'main'}) -}}
 {%- endblock -%}

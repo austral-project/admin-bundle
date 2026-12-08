@@ -1,120 +1,196 @@
-# Translations of admin-bundle (domain austral), flat keys.
-'breadcrumb.dashboard': Dashboard
-'breadcrumb.title': Breadcrumb
-'navigation.title': Navigation
-'header.user': User menu
-'links.logout': Logout
+# Translations of admin-bundle (domain austral).
+breadcrumb:
+  dashboard:                                    Dashboard
+  create:                                       New
+  title:                                        Breadcrumb
 
-'pages.names.statusConfiguration.singular': Configuration status
-'pages.names.statusConfiguration.plural': Configuration status
-'pages.form.create': 'New: %module_name%'
+navigation:
+  title:                                        Navigation
 
-'list.count': '{0} No entity|{1} 1 entity|]1,Inf[ %count% entities'
-'list.empty': Nothing to display
-'list.actions': Actions
-'list.pagination.title': Pagination
-'list.pagination.previous': Previous
-'list.pagination.next': Next
+header:
+  user:                                         User menu
 
-'switch.value.0': Disabled
-'switch.value.1': Enabled
+links:
+  logout:                                       Logout
 
-'filter.title': Filters
-'filter.search': Search
-'filter.search.entitled': Search
-'filter.clear': Clear the filters
-'filter.remove': Remove this filter
-'filter.all': All
-'filter.boolean.yes': Yes
-'filter.boolean.no': No
-'filter.boolean.empty': Empty
-'filter.exists.yes': Set
-'filter.exists.no': Not set
+pages:
+  names:
+    statusConfiguration:
+      singular:                                 Configuration status
+      plural:                                   Configuration status
+  form:
+    create:                                     'New: %module_name%'
 
-'actions.create': Add
-'actions.edit': Edit
-'actions.duplicate': Duplicate
-'actions.delete': Delete
-'actions.truncate': Delete all
-'actions.export': 'Export %format%'
-'actions.save': Save
-'actions.save_back': Save and go back to the list
+list:
+  count:                                        '{0} No entity|{1} 1 entity|]1,Inf[ %count% entities'
+  empty:                                        Nothing to display
+  actions:                                      Actions
+  pagination:
+    title:                                      Pagination
+    previous:                                   Previous
+    next:                                       Next
 
-'confirm.delete': Delete this element?
-'confirm.duplicate': Duplicate this element?
-'confirm.truncate': Delete all the elements of this list? This cannot be undone.
-'confirm.title': Confirm?
-'confirm.yes': Confirm
-'confirm.no': Cancel
+switch:
+  value:
+    '0':                                        Disabled
+    '1':                                        Enabled
 
-'flash.created': The element is created.
-'flash.saved': The changes are saved.
-'flash.invalid': The form has errors.
-'flash.deleted': The element is deleted.
-'flash.duplicated': The element is duplicated.
-'flash.truncated': The elements are deleted.
-'flash.password_reset': Your password is changed, you can log in.
+filter:
+  title:                                        Filters
+  submit:                                       Search
+  search:
+    entitled:                                   Search
+  clear:                                        Clear the filters
+  remove:                                       Remove this filter
+  all:                                          All
+  boolean:
+    'yes':                                      Yes
+    'no':                                       No
+    empty:                                      Empty
+  exists:
+    'yes':                                      Set
+    'no':                                       Not set
+  period:
+    today:                                      Today
+    yesterday:                                  Yesterday
+    last_7_days:                                Last 7 days
+    last_30_days:                               Last 30 days
+    this_week:                                  This week
+    last_week:                                  Last week
+    this_month:                                 This month
+    last_month:                                 Last month
+    this_year:                                  This year
+    last_year:                                  Last year
 
-'languages.title': Languages of the content
-'choices.language.en': English
-'choices.language.fr': French
-'choices.interfaceTheme.auto': Automatic
-'choices.interfaceTheme.light': Light
-'choices.interfaceTheme.dark': Dark
+actions:
+  create:                                       Add
+  edit:                                         Edit
+  duplicate:                                    Duplicate
+  delete:                                       Delete
+  truncate:                                     Delete all
+  export:                                       'Export %format%'
+  save:                                         Save
+  save_back:                                    Save and go back to the list
+  cancel:                                       Cancel
+  back:                                         Back
 
-'fieldset.account': My account
-'fieldset.password': Password
-'fieldset.generalInformation': General information
+confirm:
+  delete:                                       Delete this element?
+  duplicate:                                    Duplicate this element?
+  truncate:                                     Delete all the elements of this list? This cannot be undone.
+  title:                                        Confirm?
+  'yes':                                        Confirm
+  'no':                                         Cancel
 
-'fields.name.entitled': Name
-'fields.username.entitled': Username
-'fields.email.entitled': Email
-'fields.language.entitled': Language
-'fields.interfaceTheme.entitled': Theme
-'fields.currentPassword.entitled': Current password
+flash:
+  created:                                      The element is created.
+  saved:                                        The changes are saved.
+  invalid:                                      The form has errors.
+  deleted:                                      The element is deleted.
+  duplicated:                                   The element is duplicated.
+  truncated:                                    The elements are deleted.
+  password_reset:                               Your password is changed, you can log in.
 
-'helpers.plainPassword.keep': Leave empty to keep the current password.
+languages:
+  title:                                        Languages of the content
 
-'errors.currentPassword.invalid': The current password is not valid.
+choices:
+  language:
+    en:                                         English
+    fr:                                         French
+  interfaceTheme:
+    auto:                                       Automatic
+    light:                                      Light
+    dark:                                       Dark
 
-'authentication.remember_me': Remember me
-'authentication.submit': Log in
-'authentication.login_link': Receive a login link
-'authentication.login_link_sent': If an account matches, a login link has been sent.
-'authentication.login_link_submit': Send the link
-'authentication.login_link_check': Log in
-'authentication.login_link_continue': Continue
-'authentication.password_forgot': Forgotten password
-'authentication.password_forgot_sent': If an account matches, a link to change the password has been sent.
-'authentication.password_forgot_submit': Send the link
-'authentication.password_reset': New password
-'authentication.password_reset_invalid': This link is not valid or has expired.
-'authentication.new_password': New password
-'authentication.new_password_confirmation': New password again
-'authentication.password_reset_submit': Change the password
-'authentication.back': Back to the login
+fieldset:
+  account:                                      My account
+  password:                                     Password
+  generalInformation:                           General information
 
-'account.title': My account
+fields:
+  name:
+    entitled:                                   Name
+  username:
+    entitled:                                   Username
+  email:
+    entitled:                                   Email
+  language:
+    entitled:                                   Language
+  interfaceTheme:
+    entitled:                                   Theme
+  currentPassword:
+    entitled:                                   Current password
 
-'email.password_reset.subject': Change your password
-'email.password_reset.body': 'Hello %name%, open this link to choose a new password:'
-'email.login_link.subject': Your login link
-'email.login_link.body': 'Hello %name%, open this link to log in:'
-'email.expires': 'The link expires on %date%.'
+helpers:
+  plainPassword:
+    keep:                                       Leave empty to keep the current password.
 
-'configuration.categories.security': Security
-'configuration.categories.environment': Environment
-'configuration.status.success': OK
-'configuration.status.warning': Warning
-'configuration.status.error': Error
-'configuration.status.info': Information
-'configuration.https.entitled': HTTPS
-'configuration.https.description': The HTTPS protocol secures the exchanges with the admin.
-'configuration.env.entitled': Environment
-'configuration.env.description': A production site runs in the "prod" environment.
-'configuration.debug.entitled': Debug
-'configuration.debug.description': The debug mode is disabled in production.
-'configuration.mail.entitled': Mails
-'configuration.mail.description': 'The mails of the admin need symfony/mailer and "austral_admin.mail.from".'
-'configuration.login_link.entitled': Login link
-'configuration.login_link.description': 'Enabled with "login_link" in the firewall and "austral_security.login_link.firewall".'
+errors:
+  currentPassword:
+    invalid:                                    The current password is not valid.
+
+authentication:
+  remember_me:                                  Remember me
+  submit:                                       Log in
+  login_link:                                   Receive a login link
+  login_link_sent:                              If an account matches, a login link has been sent.
+  login_link_submit:                            Send the link
+  login_link_check:                             Log in
+  login_link_continue:                          Continue
+  password_forgot:                              Forgotten password
+  password_forgot_sent:                         If an account matches, a link to change the password has been sent.
+  password_forgot_submit:                       Send the link
+  password_reset:                               New password
+  password_reset_invalid:                       This link is not valid or has expired.
+  new_password:                                 New password
+  new_password_confirmation:                    New password again
+  password_reset_submit:                        Change the password
+  back:                                         Back to the login
+  login:                                        Login
+  password:                                     Password
+  subtitle:                                     Administration area
+  password_show:                                Show the password
+  password_forgot_link:                         "Forgotten password?"
+  lost:                                         "Are you lost?"
+  back_to_website:                              Back to the website
+
+account:
+  title:                                        My account
+
+email:
+  password_reset:
+    subject:                                    Change your password
+    body:                                       'Hello %name%, open this link to choose a new password:'
+  login_link:
+    subject:                                    Your login link
+    body:                                       'Hello %name%, open this link to log in:'
+  expires:                                      'The link expires on %date%.'
+
+configuration:
+  descriptions:
+    security:                                   The protections of the administration and the sending of the emails.
+    environment:                                The environment and the mode of the site.
+  categories:
+    security:                                   Security
+    environment:                                Environment
+  status:
+    success:                                    OK
+    warning:                                    Warning
+    error:                                      Error
+    info:                                       Information
+  https:
+    entitled:                                   HTTPS
+    description:                                The HTTPS protocol secures the exchanges with the admin.
+  env:
+    entitled:                                   Environment
+    description:                                A production site runs in the "prod" environment.
+  debug:
+    entitled:                                   Debug
+    description:                                The debug mode is disabled in production.
+  mail:
+    entitled:                                   Mails
+    description:                                'The mails of the admin need symfony/mailer and "austral_admin.mail.from".'
+  login_link:
+    entitled:                                   Login link
+    description:                                'Enabled with "login_link" in the firewall and "austral_security.login_link.firewall".'

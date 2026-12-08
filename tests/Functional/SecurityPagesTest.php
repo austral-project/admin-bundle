@@ -42,6 +42,38 @@ final class SecurityPagesTest extends AdminWebTestCase
     self::assertResponseRedirects('/austral-admin/', 302, 'A logged in user goes to the index.');
   }
 
+  public function testTheLoginPageHasTheLayoutOfTheFirewall(): void
+  {
+    $crawler = $this->client->request('GET', '/austral-admin/login');
+    self::assertResponseIsSuccessful();
+
+    self::assertCount(1, $crawler->filter('main.austral-security-main h1'));
+    self::assertCount(0, $crawler->filter('#austral-admin-header'), 'No navigation.');
+    self::assertCount(0, $crawler->filter('#modal-confirm'), 'No confirmation modal.');
+    self::assertCount(1, $crawler->filter('label[for="username"]'));
+    self::assertCount(1, $crawler->filter('input#username[autocomplete="username"]'));
+    self::assertCount(1, $crawler->filter('label[for="password"]'));
+    self::assertCount(1, $crawler->filter('input#password[type="password"][autocomplete="current-password"]'));
+    self::assertCount(1, $crawler->filter('button[data-password-toggle="#password"]'));
+    self::assertCount(1, $crawler->filter('input[type="checkbox"][name="_remember_me"]'));
+    self::assertCount(1, $crawler->filter('img.austral-security-background-image[alt=""][src$="/bundles/australdesign/images/austral.jpg"]'));
+    self::assertCount(1, $crawler->filter('.austral-security-footer a[href="/"]'), 'The link back to the website.');
+    self::assertCount(2, $crawler->filter('.austral-security-footer-line'), 'The link back to the website and the credits.');
+    self::assertCount(1, $crawler->filter('.austral-security-footer a[href="https://austral.dev"]'), 'Credits by default: "Powered by Austral".');
+    self::assertCount(0, $crawler->filter('[style]'), 'No style attribute (Content Security Policy).');
+  }
+
+  public function testThePagesOfTheFirewallGoBackToTheLogin(): void
+  {
+    foreach (['/austral-admin/login/link', '/austral-admin/password/forgot'] as $url)
+    {
+      $crawler = $this->client->request('GET', $url);
+      self::assertResponseIsSuccessful($url);
+      self::assertCount(1, $crawler->filter('main a[href="/austral-admin/login"]'), $url);
+      self::assertCount(1, $crawler->filter('input#login[autocomplete="username"]'), $url);
+    }
+  }
+
   public function testLoginLinkWithAConfirmationPage(): void
   {
     $crawler = $this->client->request('GET', '/austral-admin/login/link');

@@ -97,6 +97,7 @@ final class AdminHandler extends HttpHandler
    * @param AdminUrlGenerator        $urls
    * @param ListUrlStore             $listUrls
    * @param CsrfGuard                $csrf
+   * @param array{enabled: bool}     $reloadTrigger   austral_admin.reload_trigger
    *
    * @return void
    */
@@ -121,6 +122,7 @@ final class AdminHandler extends HttpHandler
     private readonly AdminUrlGenerator $urls,
     private readonly ListUrlStore $listUrls,
     private readonly CsrfGuard $csrf,
+    private readonly array $reloadTrigger = ['enabled' => true],
   ) {
     parent::__construct($dispatcher, $translator, $router, $requestStack, $environment, $debug);
   }
@@ -201,13 +203,16 @@ final class AdminHandler extends HttpHandler
     $vars = $view->vars + [
       'module' => $this->module,
       'page' => $view->page,
-      'breadcrumb' => $this->breadcrumb->build($this->module, $view->last),
+      'breadcrumb' => $this->breadcrumb->build($this->module, $view->last, $view->lastTranslate),
       'navigation' => $this->navigation->build(),
-      'reloadTriggerOptions' => [
-        'refresh' => [
-          'all' => ['body'],
-          'container' => ['#body-container'],
-          'default' => ['#body-container'],
+      'reloadTrigger' => [
+        'enabled' => $this->reloadTrigger['enabled'],
+        'options' => [
+          'refresh' => [
+            'all' => ['body'],
+            'default' => ['#austral-body-container'],
+            'container' => ['#austral-body-container'],
+          ],
         ],
       ],
     ];
@@ -278,7 +283,8 @@ final class AdminHandler extends HttpHandler
         'keyname' => $variant->key,
         'entitled' => $variant->name,
         'translate' => false,
-        'picto' => $variant->picto ?? $module->getDefinition()->getPicto(),
+        // The illustration of the tile (pictoTile of the module), else the picto of the module
+        'picto' => $variant->picto ?? $module->getDefinition()->getPictoTile() ?? $module->getDefinition()->getPicto(),
         'image' => $variant->image,
         'url' => $this->urls->module($module->withVariants([...$module->getVariants(), $variant])),
         'attributes' => $variant->attributes,

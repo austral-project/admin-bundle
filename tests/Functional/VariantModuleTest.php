@@ -101,7 +101,7 @@ final class VariantModuleTest extends AdminWebTestCase
     $this->client->request('POST', "/austral-admin/articles/news/{$news->getId()}/toggle/isPublished?value=1", ['_token' => $token]);
     self::assertResponseStatusCodeSame(404);
     $crawler = $this->client->request('GET', '/austral-admin/articles/news');
-    self::assertCount(0, $crawler->filter('form[action$="/duplicate"]'));
+    self::assertCount(0, $crawler->filter('form[action$="/duplicate"], [data-confirm-url$="/duplicate"]'));
     self::assertCount(0, $crawler->filter('form[action*="/toggle/"]'), 'The switches are not changed from the list.');
   }
 }

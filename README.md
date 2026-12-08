@@ -82,7 +82,7 @@ security:
                 default_target_path:  austral_admin_index
                 use_referer:          true
                 enable_csrf:          true
-            # optional: the login link (austral_security.login_link.firewall: austral_admin)
+            # optional: the login link (with austral_admin.security.login_link: true)
             login_link:
                 check_route:          austral_admin_security_login_link_check
                 signature_properties: [ id, email, password, isActive ]
@@ -192,6 +192,8 @@ austral_admin:
     languages:
         interface:          [ en, fr ]       # languages of the interface, the first by default
         content:            [ ]              # languages of the content: the URLs of the forms end with /{language}
+    reload_trigger:
+        enabled:            true             # forms and rows sent in ajax by the ReloadTrigger module
     list:
         per_page:           30               # 0 for no pagination
     export:
@@ -201,6 +203,13 @@ austral_admin:
         from_name:          ~
     security:
         password_reset:     false            # pages "password forgotten" and "reset"
+        login_link:         false            # page "login link", needs login_link in the firewall austral_admin
+        background:         /bundles/australdesign/images/austral.jpg   # image of the login pages, null for none
+        website_url:        /                # link "Back to the website", null to hide it
+        credits:                             # line at the bottom of the login pages, hidden when label is null
+            label:          Powered by
+            link_entitled:  Austral
+            link_url:       https://austral.dev
     modules:                                 # see below
 ```
 
@@ -476,7 +485,8 @@ language.
 
 - **Login** with `form_login` (CSRF id `authenticate`), links to the login link and the password reset when they
   are enabled.
-- **Login link**: the request page answers the same way whether the account exists or not; the link opens a
+- **Login link** (`security.login_link: true`, with `login_link` in the firewall `austral_admin`, the container
+  does not compile without it): the request page answers the same way whether the account exists or not; the link opens a
   confirmation page whose POST logs in (`check_post_only`).
 - **Password forgotten / reset** (`security.password_reset: true`): `PasswordResetManager` of security-bundle,
   the new password at least 8 characters with a lowercase, an uppercase and a digit.
@@ -492,7 +502,23 @@ language.
 The dashboard shows the blocks of `AdminEvents::DASHBOARD` (`DashboardEvent::addBlock(name, template, vars,
 position)`), the tiles of the modules first. The page module `status-configuration` shows the checks of
 `AdminEvents::CONFIGURATION_CHECK` (`ConfigurationCheck`: HTTPS, environment, debug, mails, login link, and the
-checks of the other bundles).
+checks of the other bundles). The checks are shown by category, then by group: a group is a card
+(`Austral:Details` of design-bundle), each check a line with its value (a text or a list) and its status
+(`success`, `warning`, `error`, `info`, or none).
+
+```php
+$event->add(new ConfigurationCheck(
+    category: 'uploads',
+    key: 'image.max_size',
+    status: ConfigurationCheck::STATUS_SUCCESS,
+    label: 'configuration.checks.max_size',
+    value: '5M',
+    group: 'Page.image',          // checks of the same group share a card
+    translateGroup: false,
+));
+```
+
+The template receives `categories` (`ConfigurationCheckEvent::getGroupsByCategory()`).
 
 ## Events
 

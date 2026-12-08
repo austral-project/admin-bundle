@@ -62,14 +62,24 @@ final class EntityModuleTest extends AdminWebTestCase
     self::assertStringContainsString('Alpha', $crawler->filter('tbody')->text());
   }
 
-  public function testListRendersThePostActionsAsForms(): void
+  public function testListRendersThePostActionsWithAConfirmationAsButtonsOfTheConfirmationModal(): void
   {
     $this->page('Alpha');
     $crawler = $this->client->request('GET', '/austral-admin/pages');
 
-    self::assertCount(1, $crawler->filter('form[action$="/delete"][method="post"] input[name="_token"]'));
-    self::assertCount(1, $crawler->filter('form[action$="/duplicate"][method="post"]'));
-    self::assertCount(1, $crawler->filter('form[action="/austral-admin/pages/delete-all"][method="post"]'));
+    // One form for all the rows: the form of the confirmation modal, with the CSRF token of the admin, sent by ReloadTrigger
+    self::assertCount(1, $crawler->filter('#modal-confirm form[data-confirm-form][method="post"][data-reload-trigger] input[name="_token"]'));
+    self::assertNull($crawler->filter('#modal-confirm form[data-confirm-form]')->attr('action'), 'The action is written by confirm.js at the opening.');
+    self::assertCount(1, $crawler->filter('#modal-confirm form[data-confirm-form] button[type="submit"][data-confirm-yes]'));
+    // The rows: a button that fills the modal, no form
+    $delete = $crawler->filter('button[type="button"][data-confirm-url$="/delete"]');
+    self::assertCount(1, $delete);
+    self::assertNotSame('', (string) $delete->attr('data-confirm'), 'The question of the modal.');
+    self::assertNotSame('', (string) $delete->attr('data-confirm-yes'));
+    self::assertNotSame('', (string) $delete->attr('data-confirm-no'));
+    self::assertCount(1, $crawler->filter('button[type="button"][data-confirm-url$="/duplicate"]'));
+    self::assertCount(1, $crawler->filter('button[type="button"][data-confirm-url="/austral-admin/pages/delete-all"]'));
+    self::assertCount(0, $crawler->filter('form[action$="/delete"], form[action$="/duplicate"], form[action="/austral-admin/pages/delete-all"]'), 'No form of a POST action with a confirmation in the page.');
     self::assertCount(0, $crawler->filter('a[href$="/delete"]'), 'No link changes data.');
     self::assertCount(1, $crawler->filter('a[href="/austral-admin/pages/new"]'));
     self::assertCount(3, $crawler->filter('a[href^="/austral-admin/pages/export."]'));
@@ -80,11 +90,18 @@ final class EntityModuleTest extends AdminWebTestCase
     $this->page('Alpha');
     $crawler = $this->client->request('GET', '/austral-admin/pages');
 
-    self::assertCount(1, $crawler->filter('.austral-list-toolbar a.button[href="/austral-admin/pages/new"] .picto svg'), 'The toolbar action is an Austral:Button with its picto (austral-picto/plus).');
-    self::assertCount(1, $crawler->filter('form.austral-list-form[action$="/delete"] button.button[type="submit"] .picto svg'), 'A POST row action: a form and an Austral:Button with its picto (austral-picto/trash).');
+    self::assertCount(1, $crawler->filter('header.headband .headband-actions a.button[href="/austral-admin/pages/new"] .picto svg'), 'The action of the list, next to the title: an Austral:Button with its picto (austral-picto/plus).');
+    self::assertCount(0, $crawler->filter('.austral-list a.button[href="/austral-admin/pages/new"]'), 'Not in the list.');
+    self::assertCount(1, $crawler->filter('.austral-admin-section > .austral-admin-section-bar .austral-filter button.austral-filter-open'), 'The filters above the list, in front of the number of elements.');
+    self::assertCount(1, $crawler->filter('td.austral-list-actions button.button[type="button"][data-confirm-url$="/delete"] .picto svg'), 'A POST row action with a confirmation: an Austral:Button with its picto (austral-picto/trash), which opens the confirmation modal.');
     self::assertCount(0, $crawler->filter('td.austral-list-actions button[id]'), 'No id generated on the buttons of the rows.');
+    self::assertCount(1, $crawler->filter('td.austral-list-actions > .buttons-area > .buttons-content > .austral-list-action-group'), 'The actions of a row are in a toast.');
+    self::assertCount(1, $crawler->filter('.austral-list-action-menu a[href$="/edit"]'), 'The edition in the toast.');
     self::assertCount(1, $crawler->filter('.austral-filter-form button.austral-filter-submit[type="submit"]'));
+    self::assertCount(1, $crawler->filter('.austral-filter-form .field-row input[name="filters[default][search]"]'), 'The field of the filter is a field of the design system (Austral:Form:Row).');
     self::assertCount(1, $crawler->filter('header.headband[data-sticky-bandeau] h1'), 'The title of the list in the headband.');
+    self::assertCount(1, $crawler->filter('.austral-admin-section > .austral-admin-section-bar > .austral-admin-count'), 'The number of elements above the list.');
+    self::assertCount(0, $crawler->filter('.austral-list .austral-admin-count, .austral-list .austral-filter'), 'The list theme renders the list only.');
   }
 
   public function testCreate(): void
@@ -92,6 +109,9 @@ final class EntityModuleTest extends AdminWebTestCase
     $crawler = $this->client->request('GET', '/austral-admin/pages/new');
     self::assertResponseIsSuccessful();
     self::assertCount(1, $crawler->filter('fieldset.fieldset-general input[name="form[name]"]'), 'The fieldset of the form (Austral:Form:Fieldset) with its fields.');
+    $breadcrumb = $crawler->filter('nav.breadcrumb-container .item-content');
+    self::assertSame('New', trim($breadcrumb->last()->text()), 'The last level of the breadcrumb: the creation.');
+    self::assertSame(1, $breadcrumb->eq($breadcrumb->count() - 2)->filter('a[href="/austral-admin/pages"]')->count(), 'The module before it, a link to the list.');
 
     $form = $crawler->filter('form[name="form"]')->form([
       'form[name]' => 'Created',
