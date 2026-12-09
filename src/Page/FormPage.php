@@ -51,12 +51,24 @@ use Symfony\Component\HttpFoundation\Response;
  * $module->isGranted('send')]). An ActionGroup is not a menu in the headband: its actions are rendered one after the
  * other (actionViews()).
  *
+ * Translated entity (TranslateMasterInterface): the form is in the language of the module (the language of the URL),
+ * else in the language of the interface when the entity has a translation in it, else in the language of its
+ * reference translation. An entity opened in a language without translation has no form (entity-translate-bundle
+ * would give the form a copy of the reference translation in memory, never saved): the page says so and offers to
+ * create the translation (ModuleAction::TRANSLATE, POST), when granted. save() refuses to save an entity whose
+ * current translation is not one of its translations.
+ *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
 final class FormPage
 {
   public const string TEMPLATE = '@AustralAdmin/module/form.html.twig';
   public const string FORM_NAME = 'form';
+
+  /**
+   * Page of an entity opened in a language without translation.
+   */
+  public const string TEMPLATE_TRANSLATION = '@AustralAdmin/module/translation.html.twig';
 
   /**
    * Name of the submit buttons, "back" goes back to the list after the save.
@@ -89,7 +101,8 @@ final class FormPage
 
   /**
    * handle
-   * Saves the form and redirects (to the list or to the form), else the page of the form.
+   * Saves the form and redirects (to the list or to the form), else the page of the form; for a translated entity
+   * in a language without translation, the page that offers to create it (missingTranslation()).
    *
    * @param Module                                   $module
    * @param Request                                  $request
@@ -104,6 +117,16 @@ final class FormPage
   {
     $create = null === $id;
     $object = $create ? $this->newObject($module) : $this->query->find($module, $request, $id);
+    if (!$create && $object instanceof TranslateMasterInterface)
+    {
+      $language = $module->getLanguage() ?? self::defaultLanguage($object, $request);
+      if (null !== $object->getTranslateReferent() && null === $object->getTranslateByLanguage($language))
+      {
+        return $this->missingTranslation($module, $request, $object, $language);
+      }
+      // Without language in the URL, createForm() keeps the language set here
+      $object->setCurrentLanguage($language);
+    }
     $form = $this->createForm($module, $request, $object, $create);
     $result = $this->formHandler->process($form, $request, function (FormInterface $form) use ($module, $request, $object, $create): void {
       $this->save($module, $request, $form, $object, $create);
@@ -187,6 +210,11 @@ final class FormPage
    * and flush), then AdminEvents::FORM_SAVE_AFTER. Validation is the job of the caller (FormHandler::process()
    * calls its callback only for a valid form).
    *
+   * A translated entity is saved only when its current translation is one of its translations: in a language
+   * without translation, entity-translate-bundle gives a copy of the reference translation made in memory, never
+   * saved; the values written into it would be lost while the save says it is done. Nothing is saved then, and no
+   * event is dispatched: the translation is created first (ModuleAction::TRANSLATE, EntityActions::translate()).
+   *
    * @param Module               $module
    * @param Request              $request Request given to the events of the admin
    * @param FormInterface<mixed> $form    Form built by createForm()
@@ -195,7 +223,8 @@ final class FormPage
    *
    * @return void
    *
-   * @throws \LogicException when the form was not built by createForm() (no mapper)
+   * @throws \LogicException when the form was not built by createForm() (no mapper), or the current translation of a
+   *                         translated entity is not one of its translations
    */
   public function save(Module $module, Request $request, FormInterface $form, object $object, bool $create = false): void
   {
@@ -203,6 +232,10 @@ final class FormPage
     if (!$mapper instanceof FormMapper)
     {
       throw new \LogicException(\sprintf('The form "%s" was not built by %s::createForm() (option "mapper").', $form->getName(), self::class));
+    }
+    if ($object instanceof TranslateMasterInterface)
+    {
+      self::assertTranslation($object);
     }
     $this->dispatcher->dispatch(new FormAdminEvent($module, $request, $mapper, $object, $create, $form), AdminEvents::FORM_SAVE_BEFORE);
     $entityManager = $module->getEntityManager();
@@ -216,6 +249,48 @@ final class FormPage
       $entityManager->flush();
     }
     $this->dispatcher->dispatch(new FormAdminEvent($module, $request, $mapper, $object, $create, $form), AdminEvents::FORM_SAVE_AFTER);
+  }
+
+  /**
+   * assertTranslation
+   * Checks that the values of a translated entity are written into one of its translations: its current
+   * translation (none when it has no translated value yet) must be in getTranslates().
+   *
+   * @param TranslateMasterInterface<object> $object
+   *
+   * @return void
+   *
+   * @throws \LogicException when the current translation is not one of the translations of the entity
+   */
+  public static function assertTranslation(TranslateMasterInterface $object): void
+  {
+    $translate = $object->getTranslateCurrent();
+    if (null !== $translate && !$object->getTranslates()->contains($translate))
+    {
+      throw new \LogicException(\sprintf('The entity "%s" has no translation in the language "%s": its values would be written into a translation that is never saved. Create the translation first (action "%s" of the admin).', $object::class, $object->getLanguageCurrent() ?? '', ModuleAction::TRANSLATE));
+    }
+  }
+
+  /**
+   * defaultLanguage
+   * The language of the form of a translated entity without language in the URL: the language of the interface (the
+   * locale of the request, set by the admin from the language of the user) when the entity has a translation in it,
+   * else the language of its reference translation.
+   *
+   * @param TranslateMasterInterface<object> $object
+   * @param Request                          $request
+   *
+   * @return string
+   */
+  public static function defaultLanguage(TranslateMasterInterface $object, Request $request): string
+  {
+    $language = $request->getLocale();
+    if (null !== $object->getTranslateByLanguage($language))
+    {
+      return $language;
+    }
+
+    return $object->getTranslateReferent()?->getLanguage() ?? $language;
   }
 
   /**
@@ -254,6 +329,36 @@ final class FormPage
     {
       $session->getFlashBag()->add($type, $message);
     }
+  }
+
+  /**
+   * missingTranslation
+   * Page of an entity opened in a language without translation: no form, a message and the button that creates the
+   * translation (POST with the CSRF token of the admin) when the action is granted. A form sent in this language
+   * (POST) is refused: nothing is saved, an error message (HTTP 409).
+   *
+   * @param Module                           $module
+   * @param Request                          $request
+   * @param TranslateMasterInterface<object> $object
+   * @param string                           $language
+   *
+   * @return AdminView
+   */
+  private function missingTranslation(Module $module, Request $request, TranslateMasterInterface $object, string $language): AdminView
+  {
+    $post = $request->isMethod('POST');
+    if ($post)
+    {
+      self::flash($request, 'error', 'flash.translation_missing');
+    }
+    $title = ListConfigurator::label($object);
+
+    return new AdminView('translation', self::TEMPLATE_TRANSLATION, [
+      'object' => $object,
+      'title' => $title,
+      'language' => $language,
+      'translate_url' => $module->isGranted(ModuleAction::TRANSLATE) ? $this->urls->object($module->withLanguage($language), ModuleAction::TRANSLATE, $object) : null,
+    ], $post ? Response::HTTP_CONFLICT : Response::HTTP_OK, $title);
   }
 
   /**

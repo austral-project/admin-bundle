@@ -308,11 +308,19 @@ The providers of several levels are ordered by the priority of their tag. The UR
 | `/{modulePath}/filter-delete/...` | the links of the active filters (filter-bundle) |
 | `/dashboard/{language}` | `/` (the language of the user) |
 | `.../{language}` | `.../{language}`, only with `languages.content` |
+| `/{modulePath}/{id}/form/{language}` without translation in the language (GET created it) | the page says so; the button "Create the translation" sends `/pages/{id}/translate/{language}` (POST + CSRF, right of the edition) |
 | `/me`, `/me/change-value/{fieldname}/{value}` | `/me` (`austral_admin_my_account`), the form of the module `account` (bridge of security-bundle) with the current password |
 | `/translation-{_locale}.js`, `/popin-*`, `/deployment/push`, `/ping`, `/_guideline` | removed |
 
 The route names of the modules are generated (`austral_admin.module.<path>.<action>`): use
 `AdminUrlGenerator` instead of `Module::generateUrl()`.
+
+A translated entity opened in a language where it has no translation is no longer translated by the GET (the 3.1
+duplicated the reference translation when the form was opened): the page shows a message and the button "Create the
+translation" (action `translate`, POST + CSRF, role `_EDIT` of the module). `translate` is a name of the admin: an
+extra action (`extendActions`) cannot be named so. A form of a translated entity sent in a language without
+translation is refused (nothing is saved), and `FormPage::save()` throws a `\LogicException` in this case (a caller
+of `save()` creates the translation first).
 
 ### Security
 

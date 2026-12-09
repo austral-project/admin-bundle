@@ -76,6 +76,7 @@ actions:
   save_back:                                    Save and go back to the list
   cancel:                                       Cancel
   back:                                         Back
+  translate:                                    Create the translation
 
 confirm:
   delete:                                       Delete this element?
@@ -96,6 +97,13 @@ flash:
   duplicated:                                   The element is duplicated.
   truncated:                                    The elements are deleted.
   password_reset:                               Your password is changed, you can log in.
+  translated:                                   The translation is created.
+  translation_missing:                          'This element has no translation in this language: create it first, nothing is saved.'
+
+translation:
+  missing:
+    title:                                      'No translation in %language%'
+    text:                                       'This element has no translation in %language% yet. Create it from the reference translation, then edit it.'
 
 languages:
   title:                                        Languages of the content

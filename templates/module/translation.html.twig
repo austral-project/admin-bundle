@@ -1,0 +1,41 @@
+{#
+ # This file is part of the Austral Admin Bundle package.
+ #
+ # (c) Austral <support@austral.dev>
+ #
+ # Page of a translated entity opened in a language of the content where it has no translation (FormPage): no form,
+ # a message and the button that creates the translation from the reference translation (POST with the CSRF token of
+ # the admin, ModuleAction::TRANSLATE), then opens the form in this language. Variables: module, object, title,
+ # language, translate_url (null when the creation of the translation is not granted).
+ #}
+{%- extends '@AustralAdmin/layout.html.twig' -%}
+{%- trans_default_domain 'austral' -%}
+{%- set language_key = 'choices.language.' ~ language -%}
+{%- set language_name = language_key|trans != language_key ? language_key|trans : language -%}
+
+{%- block title -%}{{ title }} - {{ parent() }}{%- endblock -%}
+
+{%- block content -%}
+  {#- In the blocks of a component, trans_default_domain does not apply: the domain is given -#}
+  <twig:Austral:Headband title="{{ title }}">
+    <twig:block name="bottom">
+      {{- include('@AustralAdmin/module/_languages.html.twig', {action: 'edit', parameters: {id: object.id}}) -}}
+    </twig:block>
+  </twig:Austral:Headband>
+  <div class="austral-admin-page-content austral-admin-translation-missing">
+    <twig:Austral:Title htmlTag="h2" size="sm" value="{{ 'translation.missing.title'|trans({'%language%': language_name}, 'austral')|e }}"/>
+    <twig:Austral:Text value="{{ 'translation.missing.text'|trans({'%language%': language_name}, 'austral')|e }}"/>
+    {%- if translate_url -%}
+      <form method="post" action="{{ translate_url }}" class="austral-admin-translation-form">
+        <input type="hidden" name="_token" value="{{ austral_admin_csrf_token() }}">
+        <twig:Austral:Buttons>
+          <twig:block name="buttons">
+            <twig:Austral:Button htmlTag="button" type="submit" entitled="{{ 'actions.translate'|trans({}, 'austral') }}" size="md" pictoLoad="{{ false }}">
+              <twig:block name="picto"><twig:Austral:Picto name="austral-picto/plus"/></twig:block>
+            </twig:Austral:Button>
+          </twig:block>
+        </twig:Austral:Buttons>
+      </form>
+    {%- endif -%}
+  </div>
+{%- endblock -%}

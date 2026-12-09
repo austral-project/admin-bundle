@@ -34,6 +34,12 @@ final class ModuleAction
   public const string EXPORT = 'export';
 
   /**
+   * Creates the translation of an entity in a language of the content (POST), from its reference translation; the
+   * right of the edition (role "_EDIT").
+   */
+  public const string TRANSLATE = 'translate';
+
+  /**
    * Actions of an entity module.
    */
   public const array ENTITY = [
@@ -46,10 +52,11 @@ final class ModuleAction
     self::TOGGLE,
     self::SORT,
     self::EXPORT,
+    self::TRANSLATE,
   ];
 
   /**
-   * Actions whose URL can end with the language of the content.
+   * Actions whose URL can end with the language of the content (always for "translate").
    */
   public const array WITH_LANGUAGE = [
     self::LIST,
@@ -57,6 +64,7 @@ final class ModuleAction
     self::EDIT,
     self::DUPLICATE,
     self::DELETE,
+    self::TRANSLATE,
   ];
 
   /**
@@ -82,6 +90,7 @@ final class ModuleAction
     self::TOGGLE => 'CHANGE',
     self::SORT => 'EDIT',
     self::EXPORT => 'DOWNLOAD',
+    self::TRANSLATE => 'EDIT',
   ];
 
   /**

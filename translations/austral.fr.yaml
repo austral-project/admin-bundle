@@ -76,6 +76,7 @@ actions:
   save_back:                                    Enregistrer et revenir à la liste
   cancel:                                       Annuler
   back:                                         Retour
+  translate:                                    Créer la traduction
 
 confirm:
   delete:                                       Supprimer cet élément ?
@@ -96,6 +97,13 @@ flash:
   duplicated:                                   L'élément est dupliqué.
   truncated:                                    Les éléments sont supprimés.
   password_reset:                               Votre mot de passe est modifié, vous pouvez vous connecter.
+  translated:                                   La traduction est créée.
+  translation_missing:                          'Cet élément n’a pas de traduction dans cette langue : créez-la d’abord, rien n’est enregistré.'
+
+translation:
+  missing:
+    title:                                      'Aucune traduction en %language%'
+    text:                                       'Cet élément n’a pas encore de traduction en %language%. Créez-la à partir de la traduction de référence, puis modifiez-la.'
 
 languages:
   title:                                        Langues du contenu

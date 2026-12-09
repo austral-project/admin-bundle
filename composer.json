@@ -64,6 +64,7 @@
   },
   "require-dev": {
     "austral/entity-file-bundle": "^4.0",
+    "austral/entity-translate-bundle": "^4.0",
     "doctrine/doctrine-bundle": "^2.15 || ^3.0",
     "friendsofphp/php-cs-fixer": "^3.64",
     "phpoffice/phpspreadsheet": "^3.9 || ^4.0 || ^5.0",

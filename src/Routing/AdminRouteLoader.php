@@ -39,6 +39,10 @@ use Symfony\Component\Routing\RouteCollection;
  * prefix is "austral_admin.path". Every route has the AdminHttpEvent (_austral_http_event): http-bundle dispatches
  * its events, and HttpAdminEventSubscriber prepares the AdminHandler of the controller.
  *
+ * With languages of the content, the URLs of the actions of ModuleAction::WITH_LANGUAGE end with an optional
+ * language ({language}, one of the languages of the content). "translate" (POST /{id}/translate/{language}) exists
+ * only with languages of the content, and its language is required.
+ *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
 final class AdminRouteLoader extends Loader
@@ -187,14 +191,20 @@ final class AdminRouteLoader extends Loader
         ModuleAction::DUPLICATE => ['/{id}/duplicate', 'duplicate', ['POST']],
         ModuleAction::DELETE => ['/{id}/delete', 'delete', ['POST']],
         ModuleAction::TOGGLE => ['/{id}/toggle/{field}', 'toggle', ['POST']],
+        ModuleAction::TRANSLATE => ['/{id}/translate', 'translate', ['POST']],
       ];
       foreach ($actions as $action => [$path, $method, $methods])
       {
-        if (!ModuleAccess::isAvailable($definition, $action))
+        // "translate" needs the languages of the content: its URL ends with the language
+        if (!ModuleAccess::isAvailable($definition, $action) || (ModuleAction::TRANSLATE === $action && !$this->languages))
         {
           continue;
         }
         $route = $this->route($definition, $action, $base.$path, $method, $methods);
+        if (ModuleAction::TRANSLATE === $action)
+        {
+          $route->setDefaults(array_diff_key($route->getDefaults(), ['language' => true]));
+        }
         if (ModuleAction::EXPORT === $action)
         {
           $route->setRequirement('format', implode('|', array_map(static fn (string $format): string => preg_quote($format, '#'), $definition->getDownloadFormats())));

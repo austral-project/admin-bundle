@@ -108,6 +108,7 @@ final class ModuleAccess
       ModuleAction::TRUNCATE => $definition->isTruncateEnabled(),
       ModuleAction::SORT => null !== $definition->getSortableField(),
       ModuleAction::EXPORT => [] !== $definition->getDownloadFormats(),
+      ModuleAction::TRANSLATE => !$definition->isDisabled(ModuleAction::EDIT),
       default => \array_key_exists($action, $definition->getExtendActions()),
     };
   }

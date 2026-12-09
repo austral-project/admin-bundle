@@ -13,6 +13,8 @@ every page goes through http-bundle (`AdminHttpEvent`, `HttpAdminEventSubscriber
 
 ### Added
 
+- Action `translate` of the entity modules (`ModuleAction::TRANSLATE`, right of the edition, role `_EDIT`; route `POST /{id}/translate/{language}` with the CSRF token of the admin, only with `languages.content`): creates the translation of a translated entity (`TranslateMasterInterface`) in a language of the content, a copy of its reference translation by the entity manager of the module (its event of duplication), then opens the form in this language (`flash.translated`); a translation that exists is not created again. The page of an entity opened in a language without translation shows a message and the button "Create the translation" (template `@AustralAdmin/module/translation.html.twig`, translations `translation.missing.*`, `actions.translate`) instead of the form
+- `FormPage::assertTranslation()` and `FormPage::defaultLanguage()`; without language in the URL, the form of a translated entity is in the language of the interface (of the user) when the entity has a translation in it, else in the language of its reference translation
 - `Security\ActionSanitizer` (service, used by the Twig function `austral_admin_is_local_url(url)` and the filter `austral_admin_action_attr`): URL of the site and allow list of the attributes of an action
 - Headband of the form: two actions with the same name (a child of an `ActionGroup` named as another action) throw a `\LogicException`
 
@@ -118,6 +120,7 @@ every page goes through http-bundle (`AdminHttpEvent`, `HttpAdminEventSubscriber
 
 ### Fixed
 
+- Translated entity opened in a language without translation: the form wrote into a copy of the reference translation made in memory by entity-translate-bundle (never added to the entity nor saved) and said "The changes are saved." while nothing was saved. The page now offers to create the translation; a form sent in this language is refused (HTTP 409, `flash.translation_missing`); `FormPage::save()` throws a `\LogicException` when the current translation of the entity is not one of its translations (nothing saved, no event)
 - Sort: the positions given again were those of the entities sorted only, so equal positions (the default one, never sorted) could not change and could stay equal; every entity of the module (its query of sort) is now renumbered 1, 2, 3... in the order by position, the entities sent taking their places in the new order (`SortAdminEvent` receives the entities whose position changed)
 - Form of a module: the attributes of the form (`novalidate`, `FormMapper::setAttr()`, `data-reload-trigger` of the theme) were replaced by the `attr` given to `form_start()` (id and class); they are kept.
 - Translations `filter.period.*` (`PeriodFilter` of filter-bundle), missing.

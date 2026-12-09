@@ -356,6 +356,17 @@ final class AdminHandler extends HttpHandler
   }
 
   /**
+   * translate
+   * Creates the translation of an entity in the language of the URL, then the form in this language.
+   *
+   * @return void
+   */
+  public function translate(): void
+  {
+    $this->setResponse($this->entityActions->translate($this->getModule(), $this->request(), $this->id()));
+  }
+
+  /**
    * truncate
    *
    * @return void

@@ -15,9 +15,11 @@ namespace Austral\AdminBundle\Tests\Fixtures;
 
 use Austral\AdminBundle\AustralAdminBundle;
 use Austral\AdminBundle\Tests\Fixtures\Admin\PageAdmin;
+use Austral\AdminBundle\Tests\Fixtures\Admin\PostAdmin;
 use Austral\AdminBundle\Tests\Fixtures\Admin\ReportAdmin;
 use Austral\AdminBundle\Tests\Fixtures\Entity\Group;
 use Austral\AdminBundle\Tests\Fixtures\Entity\Page;
+use Austral\AdminBundle\Tests\Fixtures\Entity\Post;
 use Austral\AdminBundle\Tests\Fixtures\Entity\Role;
 use Austral\AdminBundle\Tests\Fixtures\Entity\User;
 use Austral\AdminBundle\Tests\Fixtures\Variant\CategoryVariantProvider;
@@ -25,6 +27,7 @@ use Austral\DesignBundle\AustralDesignBundle;
 use Austral\EntityBundle\AustralEntityBundle;
 use Austral\EntityBundle\EntityManager\EntityManager;
 use Austral\EntityFileBundle\AustralEntityFileBundle;
+use Austral\EntityTranslateBundle\AustralEntityTranslateBundle;
 use Austral\FilterBundle\AustralFilterBundle;
 use Austral\FormBundle\AustralFormBundle;
 use Austral\HttpBundle\AustralHttpBundle;
@@ -52,7 +55,8 @@ use Symfony\UX\TwigComponent\TwigComponentBundle;
 /**
  * Application of the functional tests: the admin on SQLite, the modules "pages" (with restriction, toggle,
  * sort, export, extra action), "articles" (variants by category), the container "library" and "report"
- * (attribute).
+ * (attribute); the module "posts" of the translated entity Post (entity-translate-bundle) is added by the tests
+ * that need it (TranslationTest), its entity manager and its Admin are always registered.
  */
 final class AdminKernel extends Kernel
 {
@@ -78,6 +82,7 @@ final class AdminKernel extends Kernel
     yield new AustralEntityBundle();
     yield new AustralHttpBundle();
     yield new AustralEntityFileBundle();
+    yield new AustralEntityTranslateBundle();
     yield new AustralFormBundle();
     yield new AustralListBundle();
     yield new AustralFilterBundle();
@@ -209,6 +214,10 @@ final class AdminKernel extends Kernel
         ->setArguments([new Reference('doctrine.orm.entity_manager'), new Reference('event_dispatcher'), Page::class])
         ->setPublic(true);
       $container->register(PageAdmin::class, PageAdmin::class)->addTag('austral.admin')->setPublic(true);
+      $container->register('test.entity_manager.post', EntityManager::class)
+        ->setArguments([new Reference('doctrine.orm.entity_manager'), new Reference('event_dispatcher'), Post::class])
+        ->setPublic(true);
+      $container->register(PostAdmin::class, PostAdmin::class)->addTag('austral.admin')->setPublic(true);
       $container->register(ReportAdmin::class, ReportAdmin::class)->setAutoconfigured(true);
       $container->register(MailCollector::class, MailCollector::class)->setPublic(true)
         ->addTag('kernel.event_listener', ['event' => 'austral.security.password_reset.requested', 'method' => 'onPasswordReset'])

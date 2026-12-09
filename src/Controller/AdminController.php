@@ -137,6 +137,19 @@ final class AdminController extends AbstractAdminController
   }
 
   /**
+   * translate
+   * Creates the translation of an entity in the language of the URL (POST).
+   *
+   * @return Response
+   */
+  public function translate(): Response
+  {
+    $this->handler()->translate();
+
+    return $this->respond();
+  }
+
+  /**
    * truncate
    *
    * @return Response
