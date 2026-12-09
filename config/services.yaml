@@ -153,6 +153,7 @@ services:
       $navigation: '@Austral\AdminBundle\View\Navigation'
       $urls: '@Austral\AdminBundle\Routing\AdminUrlGenerator'
       $csrf: '@Austral\AdminBundle\Security\CsrfGuard'
+      $actionSanitizer: '@Austral\AdminBundle\Security\ActionSanitizer'
       $config: []
     tags:
       - { name: twig.extension }
@@ -170,6 +171,10 @@ services:
   Austral\AdminBundle\Security\CsrfGuard:
     arguments:
       $tokenManager: '@security.csrf.token_manager'
+
+  Austral\AdminBundle\Security\ActionSanitizer:
+    arguments:
+      $requestStack: '@request_stack'
 
   Austral\AdminBundle\Security\RoleTree:
     arguments:

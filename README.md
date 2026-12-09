@@ -274,6 +274,15 @@ austral_admin:
             downloadFormats:    [ csv, json, xlsx ]              # xlsx needs phpoffice/phpspreadsheet
             extendActions:
                 publish:        publish                          # action on an entity => method of the Admin
+                preview:                                         # long form: the buttons of the action
+                    method:     preview
+                    picto:      austral-picto/eye
+                    target:     _blank                           # a new tab, never loaded by the ReloadTrigger module
+                archive:
+                    method:     archive
+                    picto:      austral-picto/trash
+                    post:       true                             # a form in POST with the CSRF token of the admin
+                    confirm:    confirm.archive                  # question of the confirmation modal
             disabledActions:    [ duplicate ]
             navigation:
                 position:       10
@@ -296,7 +305,7 @@ austral_admin:
 | `sortable` | `false` | `true` (field `position`) or the position field: the list gets a column of handles and its rows are sorted by drag and drop (the new order is sent at each move; the entities of the module are renumbered 1, 2, 3..., a page keeping its place among the others; right to edit) |
 | `truncate` | `false` | |
 | `actions` | `[]` | Page module: action => method of the Admin, `index` for the page of the module |
-| `extendActions` | `[]` | Entity module: action on an entity => method of the Admin |
+| `extendActions` | `[]` | Entity module: action on an entity => method of the Admin, or its long form (see below) |
 | `disabledActions` | `[]` | `create`, `edit`, `duplicate`, `delete`, `truncate`, `toggle` (`change`), `sort`, `export` (`download`), an extra action |
 | `downloadFormats` | `[]` | `csv`, `json`, `xlsx`: no export without format |
 | `security_key` | the path | Base of the roles |
@@ -310,6 +319,27 @@ Three kinds of modules:
 
 The configuration is read once, when the container is compiled: an unknown entity manager, a missing Admin, an
 unknown action or format fails there.
+
+### Extra actions
+
+An extra action (`extendActions`) is a method of the Admin, with a route `/{id}/<action>` and a role (see Rights). The admin adds its buttons to the rows of the list and to the headband of the form of an
+existing entity, when the user has its role; its label is `actions.<action>` (domain `austral`). The short form
+`name: method` gives the default buttons; the long form gives their options:
+
+| Key | Default | |
+|---|---|---|
+| `method` | — | Method of the Admin, required |
+| `picto` | `null` | Picto of the buttons (`austral-picto/eye`) |
+| `target` | `null` | `_self`, `_blank`, `_parent` or `_top`; `_blank` opens a new tab and is never loaded by the ReloadTrigger module (`is_internal` false) |
+| `is_internal` | `true` | `false`: a normal link, not loaded by the ReloadTrigger module |
+| `post` | `false` | `true`: a button sending a form in POST with the CSRF token of the admin, not a link (no `target`) |
+| `confirm` | `null` | Translation key of the question of the confirmation modal (domain `austral`); needs `post: true` |
+
+The compilation of the container fails for `post: true` with a `target` (a POST action is the button of a form, not
+a link), for `confirm` without `post: true` (the confirmation modal sends a form in POST), and for an unknown key or a
+wrong type, also in `#[AsAdminModule]`. Only `_blank` makes an action external: an action to another site with
+another target needs `is_internal: false`. `ModuleDefinition::getExtendActionOptions()` gives these options by
+action (`picto`, `target`, `is_internal`, `post`, `confirm`); `getExtendActions()` gives the methods.
 
 ### Modules declared by attribute
 
@@ -325,7 +355,8 @@ final class CategoryAdmin extends Admin
 ```
 
 - The arguments are the keys of the YAML (`entityManager` for `entity_manager`, `securityKey` for
-  `security_key`), checked the same way; `class` is the service of the Admin.
+  `security_key`), checked the same way; `class` is the service of the Admin. An extra action in its long form:
+  `extendActions: ['preview' => ['method' => 'preview', 'picto' => 'austral-picto/eye', 'target' => '_blank']]`.
 - `key` defaults to the class name without `Admin`, in kebab case (`ProductCategoryAdmin`: `product-category`).
 - `parent` gives the keys of the parent module joined by `/` (`catalog`, `security`, `catalog/products`): it must
   be a module of the YAML or of another attribute. Without `parent`, the module is at the root.
@@ -422,9 +453,66 @@ other events: `event => method`, `[method, priority]` or a list of them; protect
 - **Filters** (`FilterAdminEvent`): the filter mapper of filter-bundle; the group of a section's name filters the
   section, the group `default` the other ones.
 - **Form** (`FormAdminEvent`): the form mapper of form-bundle, the entity and `isCreate()`. The form is handled
-  by the FormHandler of form-bundle and saved by the entity manager.
+  by the FormHandler of form-bundle and saved by the entity manager. For an existing entity, the actions of the
+  headband are already in the mapper (see below).
 - **Query** (`QueryAdminEvent`): root alias `root`, `getContext()` tells which query (`list`, `object`, `export`,
   `truncate`, `sort`).
+
+### Actions of the form
+
+The headband of the form of an existing entity shows actions of the `FormMapper` of form-bundle. Before
+`AdminEvents::FORM_CONFIGURE`, the admin adds a `FormAction` (`Austral\AdminBundle\Page\FormAction`) for each action
+granted to the user: the extra actions with the options of their configuration, `create` (GET), `duplicate` (POST,
+confirmed) and `delete` (POST, its modal). The page of a new entity has none. `configureFormMapper()` (and the
+listeners) can then remove, replace or add actions: the PHP wins over the defaults.
+
+```php
+use Austral\AdminBundle\Page\FormAction;
+use Austral\AdminBundle\Routing\AdminUrlGenerator;
+use Austral\Contracts\Action\Action;
+
+public function __construct(private readonly AdminUrlGenerator $urls)
+{
+}
+
+public function configureFormMapper(FormAdminEvent $event): void
+{
+    $mapper = $event->getMapper();
+    $mapper->addFieldset('general')->add(Field\TextField::create('name'));
+    if ($event->isCreate()) {
+        return;
+    }
+    $module = $event->getModule();
+    $page = $event->getObject();
+    $mapper
+        ->removeAction('duplicate')
+        // replaces the default action "publish" (the same name), here sent in POST and confirmed
+        ->addAction(new FormAction('publish', [
+            'url' => $this->urls->object($module, 'publish', $page),
+            'method' => FormAction::METHOD_POST,
+            'picto' => 'austral-picto/check',
+            'attr' => ['data-confirm' => 'confirm.publish'],
+            'granted' => $module->isGranted('publish'),
+        ]))
+        // adds a link to another site, after the others
+        ->addAction(new Action('website', [
+            'url' => 'https://example.com/pages/'.$page->getId(),
+            'picto' => 'austral-picto/eye',
+            'target' => '_blank',
+        ]), 10);
+}
+```
+
+- The mapper checks no right: an action added in PHP is shown whenever its option `granted` is true (the default).
+  Give it the right of the module: `'granted' => $module->isGranted('publish')`.
+- An action is sent in POST when its `method` is `post` (`FormAction`) or its attribute `data-method` is `post`: a
+  button of a form with the CSRF token of the admin, outside of the form of the entity; `data-confirm` (translation
+  key), `data-confirm-text` and `data-confirm-color` of its `attr` go to the confirmation modal. A POST action whose
+  URL is not of the site (a relative URL starting with a single `/`, or the scheme and host of the request) is not
+  rendered.
+- A GET action is a link, loaded by the ReloadTrigger module unless it has `is_internal` false or the target `_blank`.
+- An `ActionGroup` is not a menu in the headband: its actions are rendered one after the other.
+- The template receives the views of the actions (variable `actions`), see Templates.
 
 ## Variants
 
@@ -665,8 +753,11 @@ $mapper->addRowAction(new Action('archive', [
 ]));
 ```
 
-A link of an action is loaded by the ReloadTrigger module; `'is_internal' => false` or a `target` (`'_blank'`) make it
-a normal link (options of list-bundle). No template has inline style,
+A link of an action is loaded by the ReloadTrigger module; `'is_internal' => false` makes it a normal link (in the same
+tab without `target`), `'target' => '_blank'` a link in a new tab, never loaded by the module (options of list-bundle);
+another target keeps it internal. `module/form.html.twig` receives in `actions` the views of the actions of the
+`FormMapper` (`name`, `label`, `label_parameters`, `translation_domain`, `url`, `picto`, `class`, `theme`, `color`,
+`is_internal`, `target`, `attr`, and `method` for a `FormAction`): an override reads `action.method ?? 'get'`. No template has inline style,
 script or `on*=` attribute, for a strict Content Security Policy: the only inline `<style>`, the color of the user,
 is signed with the nonce of http-bundle (`austral_csp_nonce()`). Override them in
 `templates/bundles/AustralAdminBundle/`. Globals: `austral_admin` (name, path, languages); functions: `austral_admin_navigation()`,

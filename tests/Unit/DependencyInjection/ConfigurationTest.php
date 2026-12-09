@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Austral\AdminBundle\Tests\Unit\DependencyInjection;
 
 use Austral\AdminBundle\DependencyInjection\Configuration;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\Definition\Processor;
@@ -115,5 +116,110 @@ final class ConfigurationTest extends TestCase
   {
     $this->expectException(InvalidConfigurationException::class);
     self::process([['modules' => ['pages' => ['data_hydrate_class' => 'X']]]]);
+  }
+
+  /**
+   * testTheShortAndTheLongFormOfTheExtraActions
+   *
+   * @return void
+   */
+  public function testTheShortAndTheLongFormOfTheExtraActions(): void
+  {
+    $actions = self::process([['modules' => ['pages' => ['extendActions' => [
+      'publish' => 'publish',
+      'preview' => ['method' => 'preview', 'picto' => 'austral-picto/eye', 'target' => '_blank', 'is_internal' => false],
+      'send-email' => ['method' => 'sendEmail', 'picto' => 'austral-picto/send'],
+      'resend' => ['method' => 'resend', 'post' => true, 'confirm' => 'confirm.resend'],
+      'touch' => ['method' => 'touch', 'post' => true],
+    ]]]]])['modules']['pages']['extendActions'];
+
+    self::assertSame(['method' => 'publish', 'picto' => null, 'target' => null, 'is_internal' => true, 'post' => false, 'confirm' => null], $actions['publish'], 'The short form "name: method".');
+    self::assertSame(['method' => 'preview', 'picto' => 'austral-picto/eye', 'target' => '_blank', 'is_internal' => false, 'post' => false, 'confirm' => null], $actions['preview']);
+    self::assertSame(['method' => 'sendEmail', 'picto' => 'austral-picto/send', 'target' => null, 'is_internal' => true, 'post' => false, 'confirm' => null], $actions['send-email'], 'The defaults of the long form.');
+    // The keys given first, then the defaults: the order is not compared
+    self::assertEquals(['method' => 'resend', 'picto' => null, 'target' => null, 'is_internal' => true, 'post' => true, 'confirm' => 'confirm.resend'], $actions['resend'], 'A POST action with its confirmation.');
+    self::assertEquals(['method' => 'touch', 'picto' => null, 'target' => null, 'is_internal' => true, 'post' => true, 'confirm' => null], $actions['touch'], 'A POST action without confirmation.');
+  }
+
+  /**
+   * testTheTargetsOfAnExtraAction
+   *
+   * @return void
+   */
+  public function testTheTargetsOfAnExtraAction(): void
+  {
+    foreach ([null, '_self', '_blank', '_parent', '_top'] as $target)
+    {
+      $actions = self::process([['modules' => ['pages' => ['extendActions' => ['preview' => ['method' => 'preview', 'target' => $target]]]]]])['modules']['pages']['extendActions'];
+      self::assertSame($target, $actions['preview']['target']);
+    }
+  }
+
+  /**
+   * testAPostActionHasNoTarget
+   *
+   * @return void
+   */
+  public function testAPostActionHasNoTarget(): void
+  {
+    $this->expectException(InvalidConfigurationException::class);
+    $this->expectExceptionMessage('An action sent in POST is the button of a form, not a link');
+    self::process([['modules' => ['pages' => ['extendActions' => ['resend' => ['method' => 'resend', 'post' => true, 'target' => '_blank']]]]]]);
+  }
+
+  /**
+   * testAConfirmationNeedsPost
+   *
+   * @return void
+   */
+  public function testAConfirmationNeedsPost(): void
+  {
+    $this->expectException(InvalidConfigurationException::class);
+    $this->expectExceptionMessage('needs "post: true"');
+    self::process([['modules' => ['pages' => ['extendActions' => ['resend' => ['method' => 'resend', 'confirm' => 'confirm.resend']]]]]]);
+  }
+
+  /**
+   * testTheActionsOfAPageModuleAreMethodNames
+   *
+   * @return void
+   */
+  public function testTheActionsOfAPageModuleAreMethodNames(): void
+  {
+    $this->expectException(InvalidConfigurationException::class);
+    self::process([['modules' => ['tools' => ['actions' => ['index' => ['method' => 'index', 'picto' => 'austral-picto/eye']]]]]]);
+  }
+
+  /**
+   * invalidExtendActions
+   *
+   * @return iterable<string, array{mixed}>
+   */
+  public static function invalidExtendActions(): iterable
+  {
+    yield 'a number' => [12];
+    yield 'is_internal not a boolean' => [['method' => 'preview', 'is_internal' => 'no']];
+    yield 'a list as picto' => [['method' => 'preview', 'picto' => ['eye']]];
+    yield 'an unknown key' => [['method' => 'preview', 'color' => 'primary']];
+    yield 'an unknown target' => [['method' => 'preview', 'target' => 'austral']];
+    yield 'post not a boolean' => [['method' => 'preview', 'post' => 'yes']];
+    yield 'an empty confirmation' => [['method' => 'preview', 'post' => true, 'confirm' => ' ']];
+    yield 'a list as confirmation' => [['method' => 'preview', 'post' => true, 'confirm' => ['confirm.preview']]];
+    yield 'post with a target' => [['method' => 'preview', 'post' => true, 'target' => '_self']];
+    yield 'a confirmation without post' => [['method' => 'preview', 'confirm' => 'confirm.preview']];
+  }
+
+  /**
+   * testAnInvalidExtraActionIsRefused
+   *
+   * @param mixed $action
+   *
+   * @return void
+   */
+  #[DataProvider('invalidExtendActions')]
+  public function testAnInvalidExtraActionIsRefused(mixed $action): void
+  {
+    $this->expectException(InvalidConfigurationException::class);
+    self::process([['modules' => ['pages' => ['extendActions' => ['preview' => $action]]]]]);
   }
 }

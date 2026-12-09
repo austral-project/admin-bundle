@@ -26,21 +26,33 @@ namespace Austral\AdminBundle\Attribute;
  * (catalog: { children: { categories: { enabled: false } } }). The class is a service tagged "austral.admin"
  * (automatic for the Admin classes of the application); the attribute can be repeated (one class, several modules).
  *
+ * The long form of an extra action is checked by the Configuration, as in YAML (an unknown key or a wrong type
+ * fails at the compilation of the container):
+ *
+ *   extendActions: [
+ *     'preview' => ['method' => 'preview', 'picto' => 'austral-picto/eye', 'target' => '_blank'],
+ *     'send' => ['method' => 'send', 'picto' => 'austral-picto/send', 'post' => true, 'confirm' => 'confirm.send'],
+ *   ]
+ *
+ * method: the method of the Admin; picto; target (null, _self, _blank, _parent, _top; _blank: never internal);
+ * is_internal (false: not loaded by the ReloadTrigger module); post (a button sending a form in POST with the CSRF
+ * token of the admin, without target); confirm (translation key of the question of the confirmation, post only).
+ *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
 #[\Attribute(\Attribute::TARGET_CLASS | \Attribute::IS_REPEATABLE)]
 final class AsAdminModule
 {
   /**
-   * @param string|null                           $key             Key of the module, from the class name by default (CategoryAdmin: category)
-   * @param string|null                           $parent          Keys of the parent module joined by "/" (security, catalog/products), it must be defined
-   * @param string|null                           $entityManager   Service id of the entity manager (entity module)
-   * @param array<string, string>                 $actions         Page module: action => method ("index" required)
-   * @param array<string, string>                 $extendActions   Entity module: action on an entity => method
-   * @param list<string>                          $disabledActions
-   * @param list<string>                          $downloadFormats
-   * @param array{enabled?: bool, position?: int} $navigation
-   * @param bool|string                           $sortable        true (field "position") or the position field
+   * @param string|null                                $key             Key of the module, from the class name by default (CategoryAdmin: category)
+   * @param string|null                                $parent          Keys of the parent module joined by "/" (security, catalog/products), it must be defined
+   * @param string|null                                $entityManager   Service id of the entity manager (entity module)
+   * @param array<string, string>                      $actions         Page module: action => method ("index" required)
+   * @param array<string, string|array<string, mixed>> $extendActions   Entity module: action on an entity => method, or { method, picto, target, is_internal, post, confirm }
+   * @param list<string>                               $disabledActions
+   * @param list<string>                               $downloadFormats
+   * @param array{enabled?: bool, position?: int}      $navigation
+   * @param bool|string                                $sortable        true (field "position") or the position field
    */
   public function __construct(
     public readonly ?string $key = null,

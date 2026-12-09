@@ -10,35 +10,45 @@
  # List theme of the admin, on the theme of the design system: the actions with data-method="post", the switches and
  # the choices are sent in POST with the CSRF token of the admin (never a link that changes data). A POST action with a
  # confirmation is a button [data-confirm-url] that fills the confirmation modal of the layout, whose form carries the
- # token (one modal for all the rows); the others are forms.
+ # token (one modal for all the rows); the others are forms. The token is only given to a URL of the site
+ # (austral_admin_is_local_url()): a POST action to another URL is left out, as in the headband of the form. The
+ # attributes of every action are filtered by austral_admin_action_attr (allow list: class, id, title, aria-*, data-*
+ # except data-confirm*, data-method, data-url, data-reload-trigger*).
  #}
 {%- extends '@AustralDesign/list/austral-list.html.twig' -%}
 
 {# A POST action with a confirmation: the button of the design theme with type button, which opens the confirmation
- # modal of the layout (data-confirm-url, confirm.js); without confirmation: a form, the button with type submit #}
+ # modal of the layout (data-confirm-url, confirm.js); without confirmation: a form, the button with type submit. A
+ # POST action to a URL that is not of the site is left out. The other actions (links, groups): the block of the
+ # design theme, with the attributes of the allow list #}
 {%- block austral_list_action -%}
   {%- if not action.actions and action.url and (action.attr['data-method'] ?? null) == 'post' -%}
-    {%- set label = action.label|trans(action.label_parameters, action.translation_domain ?? domain) -%}
-    {%- set confirm = action.attr['data-confirm'] ?? null -%}
-    {%- set tag = 'button' -%}
-    {%- set type = 'submit' -%}
-    {%- set href = null -%}
-    {%- set attr = action.attr|filter((value, name) => name not in ['data-method', 'data-confirm', 'data-confirm-text', 'data-url'])|merge({class: ['austral-list-action', 'austral-list-action--' ~ action.name|replace({'.': '-'}), action.class, action.attr.class ?? null]|filter(class => class)|join(' ')}) -%}
-    {%- if confirm -%}
-      {%- set type = 'button' -%}
-      {%- set attr = attr|merge({'data-confirm-url': action.url, 'data-confirm': confirm|trans({}, domain), 'data-confirm-yes': 'confirm.yes'|trans({}, 'austral'), 'data-confirm-no': 'confirm.no'|trans({}, 'austral')}) -%}
-      {%- if action.attr['data-confirm-text'] ?? null -%}
-        {%- set attr = attr|merge({'data-confirm-text': action.attr['data-confirm-text']|trans({}, domain)}) -%}
-      {%- endif -%}
-      {{- block('austral_list_action_button') -}}
-    {%- else -%}
-      <form method="post" action="{{ action.url }}" data-reload-trigger="" class="austral-list-form">
-        <input type="hidden" name="_token" value="{{ austral_admin_csrf_token() }}">
+    {%- if austral_admin_is_local_url(action.url) -%}
+      {%- set label = action.label|trans(action.label_parameters, action.translation_domain ?? domain) -%}
+      {%- set confirm = action.attr['data-confirm'] ?? null -%}
+      {%- set tag = 'button' -%}
+      {%- set type = 'submit' -%}
+      {%- set href = null -%}
+      {%- set attr = action.attr|austral_admin_action_attr|merge({class: ['austral-list-action', 'austral-list-action--' ~ action.name|replace({'.': '-'}), action.class, action.attr.class ?? null]|filter(class => class)|join(' ')}) -%}
+      {%- if confirm -%}
+        {%- set type = 'button' -%}
+        {%- set attr = attr|merge({'data-confirm-url': action.url, 'data-confirm': confirm|trans({}, domain), 'data-confirm-yes': 'confirm.yes'|trans({}, 'austral'), 'data-confirm-no': 'confirm.no'|trans({}, 'austral')}) -%}
+        {%- if action.attr['data-confirm-text'] ?? null -%}
+          {%- set attr = attr|merge({'data-confirm-text': action.attr['data-confirm-text']|trans({}, domain)}) -%}
+        {%- endif -%}
+        {%- set attr = attr|merge(action.attr|filter((value, name) => name in ['data-confirm-color', 'data-confirm-theme'] and value)) -%}
         {{- block('austral_list_action_button') -}}
-      </form>
+      {%- else -%}
+        <form method="post" action="{{ action.url }}" data-reload-trigger="" class="austral-list-form">
+          <input type="hidden" name="_token" value="{{ austral_admin_csrf_token() }}">
+          {{- block('austral_list_action_button') -}}
+        </form>
+      {%- endif -%}
     {%- endif -%}
   {%- else -%}
-    {{- parent() -}}
+    {%- with {action: action|merge({attr: (action.attr ?? {})|austral_admin_action_attr})} -%}
+      {{- parent() -}}
+    {%- endwith -%}
   {%- endif -%}
 {%- endblock austral_list_action -%}
 

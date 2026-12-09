@@ -20,9 +20,9 @@ use Austral\AdminBundle\Event\ListAdminEvent;
 use Austral\AdminBundle\Module\Module;
 use Austral\AdminBundle\Module\ModuleAction;
 use Austral\AdminBundle\Routing\AdminUrlGenerator;
+use Austral\Contracts\Action\Action;
 use Austral\FilterBundle\Mapper\FilterMapper;
 use Austral\FilterBundle\Mapper\FilterMapperFactory;
-use Austral\ListBundle\Action\Action;
 use Austral\ListBundle\Column\TemplateColumn;
 use Austral\ListBundle\Column\ValueColumn;
 use Austral\ListBundle\Mapper\ListMapper;
@@ -223,13 +223,20 @@ final class ListConfigurator
         'picto' => 'austral-picto/edit',
       ]));
     }
+    // The extra actions with the options of their configuration (picto, target, is_internal); post: a form with
+    // the CSRF token (data-method="post"), confirm: the question of the confirmation modal, as duplicate and delete
+    $extendActionOptions = $module->getDefinition()->getExtendActionOptions();
     foreach (array_keys($module->getDefinition()->getExtendActions()) as $action)
     {
       if ($module->isGranted($action))
       {
+        $options = $extendActionOptions[$action] ?? ['picto' => null, 'target' => null, 'is_internal' => true, 'post' => false, 'confirm' => null];
         $mapper->addRowAction(new Action($action, [
           'url' => static fn (object $item): string => $urls->object($module, $action, $item),
-        ]));
+          'picto' => $options['picto'],
+          'target' => $options['target'],
+          'is_internal' => $options['is_internal'],
+        ] + ($options['post'] ? ['attr' => null !== $options['confirm'] ? $post($options['confirm']) : ['data-method' => 'post']] : [])));
       }
     }
     if ($module->isGranted(ModuleAction::DUPLICATE))

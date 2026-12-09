@@ -38,7 +38,18 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * The form of an entity of a module (create, edit), on form-bundle: the mapper configured by
  * AdminEvents::FORM_CONFIGURE, the form handled by FormHandler, the entity saved by the entity manager. Called by
- * AdminHandler::create() and AdminHandler::edit().
+ * AdminHandler::create() and AdminHandler::edit(). createForm() and save() build the form and save the entity
+ * of a module outside the page (mcp-bundle).
+ *
+ * The actions of the page of an existing entity (headband) are FormAction of the FormMapper, added before
+ * AdminEvents::FORM_CONFIGURE, each one only when granted: the extra actions of the module with the options of
+ * their configuration (GET, or POST with "post: true", confirmed with "confirm"), then create (GET), duplicate
+ * (POST, confirmed) and delete (POST, its modal). configureFormMapper() of the Admin (and the listeners) can remove,
+ * replace or add actions (FormMapper::addAction(), removeAction()); the template receives their views (variable
+ * "actions"). An action added in PHP is filtered only by its option "granted": give it the right of the module,
+ * e.g. new FormAction('send', ['url' => $url, 'method' => FormAction::METHOD_POST, 'granted' =>
+ * $module->isGranted('send')]). An ActionGroup is not a menu in the headband: its actions are rendered one after the
+ * other (actionViews()).
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
@@ -88,41 +99,14 @@ final class FormPage
    *                                                          the button "cancel" (the list by default)
    *
    * @return Response|AdminView
-   *
-   * @throws \LogicException when the form of the module has no field
    */
   public function handle(Module $module, Request $request, ?string $id = null, array $options = []): Response|AdminView
   {
     $create = null === $id;
     $object = $create ? $this->newObject($module) : $this->query->find($module, $request, $id);
-    if ($object instanceof TranslateMasterInterface && null !== $module->getLanguage())
-    {
-      $object->setCurrentLanguage($module->getLanguage());
-    }
-
-    $mapper = $this->mapperFactory->create(self::FORM_NAME, $object::class, $object, function (FormMapper $mapper) use ($module, $request, $object, $create): void {
-      $mapper->setTranslationDomain(ListConfigurator::TRANSLATION_DOMAIN);
-      $this->dispatcher->dispatch(new FormAdminEvent($module, $request, $mapper, $object, $create), AdminEvents::FORM_CONFIGURE);
-    });
-    if (!$mapper->getFields())
-    {
-      throw new \LogicException(\sprintf('The form of the admin module "%s" has no field: add them in %s::configureFormMapper().', $module->getPath(), $module->hasAdmin() ? $module->getAdmin()::class : 'its Admin'));
-    }
-    $form = $this->formFactory->createNamed($mapper->getName(), AustralFormType::class, $object, ['mapper' => $mapper]);
-
-    $entityManager = $module->getEntityManager();
-    $result = $this->formHandler->process($form, $request, function (FormInterface $form) use ($module, $request, $mapper, $object, $create, $entityManager): void {
-      $this->dispatcher->dispatch(new FormAdminEvent($module, $request, $mapper, $object, $create, $form), AdminEvents::FORM_SAVE_BEFORE);
-      if ($object instanceof EntityInterface)
-      {
-        $entityManager->update($object);
-      }
-      else
-      {
-        $entityManager->getDoctrineEntityManager()->persist($object);
-        $entityManager->flush();
-      }
-      $this->dispatcher->dispatch(new FormAdminEvent($module, $request, $mapper, $object, $create, $form), AdminEvents::FORM_SAVE_AFTER);
+    $form = $this->createForm($module, $request, $object, $create);
+    $result = $this->formHandler->process($form, $request, function (FormInterface $form) use ($module, $request, $object, $create): void {
+      $this->save($module, $request, $form, $object, $create);
     });
 
     if ($result->isSaved())
@@ -146,10 +130,92 @@ final class FormPage
       'object' => $object,
       'create' => $create,
       'title' => $create ? null : ListConfigurator::label($object),
-      'actions' => $this->objectActions($module, $object, $create),
+      'actions' => self::actionViews($form, $object),
       'cancel_url' => $options['cancel_url'] ?? null,
       'save_back' => !isset($options['url']),
     ], FormResult::STATUS_INVALID === $result->getStatus() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK, $create ? 'breadcrumb.create' : ListConfigurator::label($object), $create);
+  }
+
+  /**
+   * createForm
+   * The form of an entity of a module, built as the page builds it: the language of the module given to a
+   * translated entity, the mapper of the module (translation domain of the admin) configured by
+   * AdminEvents::FORM_CONFIGURE (configureFormMapper() of the Admin and the listeners), then the Austral form type.
+   * The form is not handled: the caller submits it (FormHandler::process() or FormInterface::submit()) and saves the
+   * entity with save().
+   *
+   * No right is checked here: the caller checks $module->isGranted('create') or isGranted('edit') first (as
+   * AdminHandler does). The CSRF protection of the form type stays on; a caller outside of a browser (an API, the
+   * mcp-bundle with its own authentication) is the only one that may give 'csrf_protection' => false.
+   *
+   * @param Module               $module
+   * @param Request              $request Request given to the events of the admin
+   * @param object               $object  Entity of the module: newObject() to create one
+   * @param bool                 $create  True for a new entity (given to the events)
+   * @param array<string, mixed> $options Options of the form type added to the mapper (method, csrf_protection...)
+   *
+   * @return FormInterface<mixed>
+   *
+   * @throws \LogicException when the form of the module has no field
+   */
+  public function createForm(Module $module, Request $request, object $object, bool $create = false, array $options = []): FormInterface
+  {
+    if ($object instanceof TranslateMasterInterface && null !== $module->getLanguage())
+    {
+      $object->setCurrentLanguage($module->getLanguage());
+    }
+    $mapper = $this->mapperFactory->create(self::FORM_NAME, $object::class, $object, function (FormMapper $mapper) use ($module, $request, $object, $create): void {
+      $mapper->setTranslationDomain(ListConfigurator::TRANSLATION_DOMAIN);
+      if (!$create)
+      {
+        $this->addDefaultActions($mapper, $module, $object);
+      }
+      $this->dispatcher->dispatch(new FormAdminEvent($module, $request, $mapper, $object, $create), AdminEvents::FORM_CONFIGURE);
+    });
+    if (!$mapper->getFields())
+    {
+      throw new \LogicException(\sprintf('The form of the admin module "%s" has no field: add them in %s::configureFormMapper().', $module->getPath(), $module->hasAdmin() ? $module->getAdmin()::class : 'its Admin'));
+    }
+
+    return $this->formFactory->createNamed($mapper->getName(), AustralFormType::class, $object, ['mapper' => $mapper] + $options);
+  }
+
+  /**
+   * save
+   * Saves the entity of a submitted and valid form built by createForm(), as the page does:
+   * AdminEvents::FORM_SAVE_BEFORE, the entity manager of the module (update() for an Austral entity, else persist
+   * and flush), then AdminEvents::FORM_SAVE_AFTER. Validation is the job of the caller (FormHandler::process()
+   * calls its callback only for a valid form).
+   *
+   * @param Module               $module
+   * @param Request              $request Request given to the events of the admin
+   * @param FormInterface<mixed> $form    Form built by createForm()
+   * @param object               $object  Entity of the form
+   * @param bool                 $create  True for a new entity (given to the events)
+   *
+   * @return void
+   *
+   * @throws \LogicException when the form was not built by createForm() (no mapper)
+   */
+  public function save(Module $module, Request $request, FormInterface $form, object $object, bool $create = false): void
+  {
+    $mapper = $form->getConfig()->getOption('mapper');
+    if (!$mapper instanceof FormMapper)
+    {
+      throw new \LogicException(\sprintf('The form "%s" was not built by %s::createForm() (option "mapper").', $form->getName(), self::class));
+    }
+    $this->dispatcher->dispatch(new FormAdminEvent($module, $request, $mapper, $object, $create, $form), AdminEvents::FORM_SAVE_BEFORE);
+    $entityManager = $module->getEntityManager();
+    if ($object instanceof EntityInterface)
+    {
+      $entityManager->update($object);
+    }
+    else
+    {
+      $entityManager->getDoctrineEntityManager()->persist($object);
+      $entityManager->flush();
+    }
+    $this->dispatcher->dispatch(new FormAdminEvent($module, $request, $mapper, $object, $create, $form), AdminEvents::FORM_SAVE_AFTER);
   }
 
   /**
@@ -191,42 +257,122 @@ final class FormPage
   }
 
   /**
-   * objectActions
-   * Actions of the page of an existing entity, each one only when granted: the extra actions of the module (GET),
-   * then create (GET), duplicate and delete (POST), with their picto.
+   * addDefaultActions
+   * The actions of the page of an existing entity, each one only when granted: the extra actions of the module with
+   * the options of their configuration (GET, or POST with "post", confirmed with "confirm": attribute
+   * data-confirm), then create (GET), duplicate (POST, confirmed) and delete (POST, the modal of the template), with
+   * their picto.
    *
-   * @param Module $module
-   * @param object $object
-   * @param bool   $create
+   * @param FormMapper $mapper
+   * @param Module     $module
+   * @param object     $object
    *
-   * @return list<array{name: string, url: string, method: string, picto: string|null}>
+   * @return void
    */
-  private function objectActions(Module $module, object $object, bool $create): array
+  private function addDefaultActions(FormMapper $mapper, Module $module, object $object): void
   {
-    if ($create)
-    {
-      return [];
-    }
-    $actions = [];
+    $extendActionOptions = $module->getDefinition()->getExtendActionOptions();
     foreach (array_keys($module->getDefinition()->getExtendActions()) as $action)
     {
       if ($module->isGranted($action))
       {
-        $actions[] = ['name' => $action, 'url' => $this->urls->object($module, $action, $object), 'method' => 'get', 'picto' => null];
+        $options = $extendActionOptions[$action] ?? ['picto' => null, 'target' => null, 'is_internal' => true, 'post' => false, 'confirm' => null];
+        $mapper->addAction(new FormAction($action, [
+          'url' => $this->urls->object($module, $action, $object),
+          'picto' => $options['picto'],
+          'target' => $options['target'],
+          'is_internal' => $options['is_internal'],
+          'method' => $options['post'] ? FormAction::METHOD_POST : FormAction::METHOD_GET,
+          'attr' => null !== $options['confirm'] ? ['data-confirm' => $options['confirm']] : [],
+        ]));
       }
     }
     if ($module->isGranted(ModuleAction::CREATE))
     {
-      $actions[] = ['name' => ModuleAction::CREATE, 'url' => $this->urls->module($module, ModuleAction::CREATE), 'method' => 'get', 'picto' => 'austral-picto/plus'];
+      $mapper->addAction(new FormAction(ModuleAction::CREATE, ['url' => $this->urls->module($module, ModuleAction::CREATE), 'picto' => 'austral-picto/plus']));
     }
-    foreach ([ModuleAction::DUPLICATE => 'austral-picto/copy', ModuleAction::DELETE => 'austral-picto/trash'] as $action => $picto)
+    if ($module->isGranted(ModuleAction::DUPLICATE))
     {
-      if ($module->isGranted($action))
+      $mapper->addAction(new FormAction(ModuleAction::DUPLICATE, [
+        'url' => $this->urls->object($module, ModuleAction::DUPLICATE, $object),
+        'method' => FormAction::METHOD_POST,
+        'picto' => 'austral-picto/copy',
+        'attr' => ['data-confirm' => 'confirm.duplicate', 'data-confirm-text' => 'confirm.duplicate_text'],
+      ]));
+    }
+    if ($module->isGranted(ModuleAction::DELETE))
+    {
+      $mapper->addAction(new FormAction(ModuleAction::DELETE, [
+        'url' => $this->urls->object($module, ModuleAction::DELETE, $object),
+        'method' => FormAction::METHOD_POST,
+        'picto' => 'austral-picto/trash',
+      ]));
+    }
+  }
+
+  /**
+   * actionViews
+   * Views of the actions of the FormMapper of the form, for the template; an action that is not granted for the
+   * entity is left out. The headband has no menu: the actions of an ActionGroup (view with "actions") are given one
+   * after the other in its place, the group itself is not rendered. The name of a view is the id of its form in the
+   * template: two views of the same name (e.g. an action of a group named as another action) are refused.
+   *
+   * @param FormInterface<mixed> $form   Form built by createForm()
+   * @param object               $object
+   *
+   * @return list<array<string, mixed>>
+   *
+   * @throws \LogicException when two actions to render have the same name
+   */
+  private static function actionViews(FormInterface $form, object $object): array
+  {
+    $mapper = $form->getConfig()->getOption('mapper');
+    $views = [];
+    foreach ($mapper instanceof FormMapper ? $mapper->getActions() : [] as $action)
+    {
+      if (null !== ($view = $action->buildView($object)))
       {
-        $actions[] = ['name' => $action, 'url' => $this->urls->object($module, $action, $object), 'method' => 'post', 'picto' => $picto];
+        array_push($views, ...self::flatten($view));
+      }
+    }
+    $names = [];
+    foreach ($views as $view)
+    {
+      $name = \is_scalar($view['name'] ?? null) ? (string) $view['name'] : '';
+      if (isset($names[$name]))
+      {
+        throw new \LogicException(\sprintf('Two actions of the form have the name "%s" (an action of an ActionGroup is rendered next to the other actions of the headband): rename one of them.', $name));
+      }
+      $names[$name] = true;
+    }
+
+    return $views;
+  }
+
+  /**
+   * flatten
+   * The view of an action, or the views of the actions of a group (recursively) when it has some.
+   *
+   * @param array<string, mixed> $view
+   *
+   * @return list<array<string, mixed>>
+   */
+  private static function flatten(array $view): array
+  {
+    $children = \is_array($view['actions'] ?? null) ? $view['actions'] : [];
+    if (!$children)
+    {
+      return [$view];
+    }
+    $views = [];
+    foreach ($children as $child)
+    {
+      if (\is_array($child))
+      {
+        array_push($views, ...self::flatten($child));
       }
     }
 
-    return $actions;
+    return $views;
   }
 }

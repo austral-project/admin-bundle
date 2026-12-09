@@ -24,6 +24,7 @@ use Austral\AdminBundle\Tests\Fixtures\Variant\CategoryVariantProvider;
 use Austral\EntityBundle\EntityManager\EntityManager;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Definition;
@@ -191,5 +192,122 @@ final class ModuleRegistryPassTest extends TestCase
       self::assertNotNull($factory->getArgument($argument));
     }
     self::assertInstanceOf(Definition::class, $container->getDefinition(PageAdmin::class));
+  }
+
+  /**
+   * testTheOptionsOfTheExtraActions
+   *
+   * @return void
+   */
+  public function testTheOptionsOfTheExtraActions(): void
+  {
+    $definitions = self::definitions(self::container(['pages' => ['class' => PageAdmin::class, 'entity_manager' => 'app.entity_manager.page', 'extendActions' => [
+      'publish' => 'publish',
+      'preview' => ['method' => 'publish', 'picto' => 'austral-picto/eye', 'target' => '_blank'],
+      'website' => ['method' => 'publish', 'is_internal' => false],
+      'forced' => ['method' => 'publish', 'target' => '_blank', 'is_internal' => true],
+      'Named' => ['method' => 'publish', 'target' => '_top'],
+      'resend' => ['method' => 'publish', 'post' => true, 'confirm' => 'confirm.resend'],
+      'touch' => ['method' => 'publish', 'post' => true],
+    ]]]));
+
+    self::assertSame(['publish' => 'publish', 'preview' => 'publish', 'website' => 'publish', 'forced' => 'publish', 'named' => 'publish', 'resend' => 'publish', 'touch' => 'publish'], $definitions['pages']['extend_actions'], 'Name => method, unchanged by the long form.');
+    self::assertSame([
+      'publish' => ['picto' => null, 'target' => null, 'is_internal' => true, 'post' => false, 'confirm' => null],
+      'preview' => ['picto' => 'austral-picto/eye', 'target' => '_blank', 'is_internal' => false, 'post' => false, 'confirm' => null],
+      'website' => ['picto' => null, 'target' => null, 'is_internal' => false, 'post' => false, 'confirm' => null],
+      'forced' => ['picto' => null, 'target' => '_blank', 'is_internal' => false, 'post' => false, 'confirm' => null],
+      'named' => ['picto' => null, 'target' => '_top', 'is_internal' => true, 'post' => false, 'confirm' => null],
+      'resend' => ['picto' => null, 'target' => null, 'is_internal' => true, 'post' => true, 'confirm' => 'confirm.resend'],
+      'touch' => ['picto' => null, 'target' => null, 'is_internal' => true, 'post' => true, 'confirm' => null],
+    ], $definitions['pages']['extend_action_options'], 'Target _blank: never internal.');
+  }
+
+  /**
+   * testAnUnknownTargetFailsAtTheCompilation
+   *
+   * @return void
+   */
+  public function testAnUnknownTargetFailsAtTheCompilation(): void
+  {
+    $this->expectException(InvalidConfigurationException::class);
+    $this->expectExceptionMessage('Permissible values');
+    self::definitions(self::container(['pages' => ['class' => PageAdmin::class, 'entity_manager' => 'app.entity_manager.page', 'extendActions' => ['preview' => ['method' => 'publish', 'target' => 'austral']]]]));
+  }
+
+  /**
+   * testAnActionOfAPageModuleIsAMethodName
+   * The Configuration refuses the long form for the actions of a page module; the pass refuses it too (a definition
+   * that did not go through the Configuration).
+   *
+   * @return void
+   */
+  public function testAnActionOfAPageModuleIsAMethodName(): void
+  {
+    $actions = new \ReflectionMethod(ModuleRegistryPass::class, 'actions');
+    self::assertSame(['publish' => 'publish', 'preview' => 'preview'], $actions->invoke(null, ['publish' => 'publish', 'preview' => ['method' => 'preview']], 'pages', false), 'An extra action: the long form gives its method.');
+
+    $this->expectException(InvalidArgumentException::class);
+    $this->expectExceptionMessage('The action "index" of the admin module "tools" needs a method name.');
+    $actions->invoke(null, ['index' => ['method' => 'index', 'picto' => 'austral-picto/eye']], 'tools', true);
+  }
+
+  /**
+   * testTheLongFormOfAnAttributeIsCheckedByTheConfiguration
+   *
+   * @return void
+   */
+  public function testTheLongFormOfAnAttributeIsCheckedByTheConfiguration(): void
+  {
+    $container = self::container([]);
+    $container->register(UnknownOptionAdmin::class, UnknownOptionAdmin::class)->addTag(AustralAdminExtension::TAG_ADMIN);
+
+    $this->expectException(InvalidConfigurationException::class);
+    $this->expectExceptionMessage('Unrecognized option "color"');
+    self::definitions($container);
+  }
+
+  /**
+   * testAPageModuleHasNoExtraAction
+   *
+   * @return void
+   */
+  public function testAPageModuleHasNoExtraAction(): void
+  {
+    $definitions = self::definitions(self::container(['tools' => ['class' => ToolAdmin::class, 'actions' => ['index' => 'index'], 'extendActions' => ['preview' => ['method' => 'index', 'target' => '_blank']]]]));
+
+    self::assertSame([], $definitions['tools']['extend_actions']);
+    self::assertSame([], $definitions['tools']['extend_action_options']);
+  }
+
+  /**
+   * testTheLongFormNeedsAMethod
+   *
+   * @return void
+   */
+  public function testTheLongFormNeedsAMethod(): void
+  {
+    $this->expectException(InvalidArgumentException::class);
+    $this->expectExceptionMessage('needs a method name');
+    self::definitions(self::container(['pages' => ['class' => PageAdmin::class, 'entity_manager' => 'app.entity_manager.page', 'extendActions' => ['preview' => ['picto' => 'austral-picto/eye']]]]));
+  }
+
+  /**
+   * testTheExtraActionsOfAnAttribute
+   *
+   * @return void
+   */
+  public function testTheExtraActionsOfAnAttribute(): void
+  {
+    $container = self::container([]);
+    $container->register(PreviewAdmin::class, PreviewAdmin::class)->addTag(AustralAdminExtension::TAG_ADMIN);
+    $definitions = self::definitions($container);
+
+    self::assertSame(['publish' => 'publish', 'preview' => 'preview', 'resend' => 'publish'], $definitions['previews']['extend_actions']);
+    self::assertSame([
+      'publish' => ['picto' => null, 'target' => null, 'is_internal' => true, 'post' => false, 'confirm' => null],
+      'preview' => ['picto' => 'austral-picto/eye', 'target' => '_blank', 'is_internal' => false, 'post' => false, 'confirm' => null],
+      'resend' => ['picto' => 'austral-picto/send', 'target' => null, 'is_internal' => true, 'post' => true, 'confirm' => 'confirm.resend'],
+    ], $definitions['previews']['extend_action_options']);
   }
 }

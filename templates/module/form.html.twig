@@ -3,16 +3,32 @@
  #
  # (c) Austral <support@austral.dev>
  #
- # Form of an entity of a module. Variables: module, form, object, create, title, actions (name, url, method,
- # picto: given by FormPage, only when granted), cancel_url (null: the list), save_back (the button "save and go back to
- # the list"), and optional: heading (translation key of the title, e.g. my account), languages (false: no languages
- # of the content).
+ # Form of an entity of a module. Variables: module, form, object, create, title, actions (views of the actions of
+ # the FormMapper, given by FormPage only when granted: name, label, label_parameters, translation_domain, url, picto,
+ # class, theme, color, is_internal, target, attr, and method of a FormAction: get by default), cancel_url (null: the
+ # list), save_back (the button "save and go back to the list"), and optional: heading (translation key of the title,
+ # e.g. my account), languages (false: no languages of the content).
  #
  # As in 3.1: the headband holds the title and the actions of the entity (the extra actions of the module, then the
  # pictos create, duplicate, delete); the fieldsets of position "right" and the buttons of the form (save, save and
  # go back to the list, cancel) are in a column on the right of the page, the height of the screen
  # (.austral-admin-aside). The form wraps the page (block body) so that the column is in it; the forms of the POST
  # actions (duplicate, delete) are after it: a form is never in a form.
+ #
+ # POST actions: an action is sent in POST when its method is "post" (FormAction) or its attribute data-method is
+ # "post" (as in the list); the attributes data-method, data-confirm, data-confirm-text and data-confirm-color are not
+ # rendered on its button: data-confirm (translation key of the question, with data-confirm-text and
+ # data-confirm-color) goes to its form, which is confirmed by the confirmation modal of the layout. The form carries
+ # the CSRF token of the admin, so it is only rendered for a URL of the site (austral_admin_is_local_url(): a relative
+ # URL starting with a single "/", or a URL with the scheme, host and port of the request; no control character). A
+ # POST action to another URL is left out (no button, no form): the token is never sent to another site. "delete"
+ # keeps its own modal.
+ #
+ # Attributes: only those of the allow list of the filter austral_admin_action_attr are rendered on a button (class,
+ # id, title, aria-*, data-* except data-confirm*, data-method, data-url, data-reload-trigger*).
+ #
+ # Accessibility: a button with its picto only has the label as aria-label; an action opening a new window (target
+ # _blank) has "label (new window)" (actions.new_window, domain austral) as aria-label and title.
  #}
 {%- extends '@AustralAdmin/layout.html.twig' -%}
 {%- trans_default_domain 'austral' -%}
@@ -23,7 +39,12 @@
 {%- block title -%}{{ heading }} - {{ parent() }}{%- endblock -%}
 
 {%- set form_id = 'austral-admin-form' -%}
-{%- set delete = actions|filter(action => action.name == 'delete')|first -%}
+{#- The CSRF token of a POST action is only given to a URL of the site (austral_admin_is_local_url()) -#}
+{%- set post_actions = actions|filter(action => (action.method ?? 'get') == 'post' or (action.attr['data-method'] ?? null) == 'post') -%}
+{%- set post_names = post_actions|map(action => action.name) -%}
+{%- set safe_post_actions = post_actions|filter(action => austral_admin_is_local_url(action.url)) -%}
+{%- set safe_post_names = safe_post_actions|map(action => action.name) -%}
+{%- set delete = safe_post_actions|filter(action => action.name == 'delete')|first -%}
 {%- set delete_modal_id = 'austral-admin-delete' -%}
 
 {%- block body -%}
@@ -54,9 +75,16 @@
     {{- aside_html -}}
   {{- form_end(form) -}}
 
-  {#- The forms of the actions of the entity, outside of the form of the entity -#}
-  {%- for action in actions|filter(action => action.method == 'post' and action.name != 'delete') -%}
-    <form id="austral-admin-action-{{ action.name }}" method="post" action="{{ action.url }}" hidden data-confirm="{{ ('confirm.' ~ action.name)|trans }}" data-confirm-yes="{{ 'confirm.yes'|trans }}" data-confirm-no="{{ 'confirm.no'|trans }}">
+  {#- The forms of the POST actions of the entity (URL of the site only), outside of the form of the entity; with
+   # data-confirm, the confirmation modal asks before the submit -#}
+  {%- for action in safe_post_actions|filter(action => action.name != 'delete') -%}
+    {%- set domain = action.translation_domain ?? 'austral' -%}
+    {%- set confirm = action.attr['data-confirm'] ?? null -%}
+    <form id="austral-admin-action-{{ action.name }}" method="post" action="{{ action.url }}" hidden
+      {%- if confirm %} data-confirm="{{ confirm|trans({}, domain) }}" data-confirm-yes="{{ 'confirm.yes'|trans }}" data-confirm-no="{{ 'confirm.no'|trans }}"
+        {%- if action.attr['data-confirm-text'] ?? null %} data-confirm-text="{{ action.attr['data-confirm-text']|trans({}, domain) }}"{% endif -%}
+        {%- if action.attr['data-confirm-color'] ?? null %} data-confirm-color="{{ action.attr['data-confirm-color'] }}"{% endif -%}
+      {%- endif %}>
       <input type="hidden" name="_token" value="{{ austral_admin_csrf_token() }}">
     </form>
   {%- endfor -%}
@@ -86,22 +114,33 @@
   {#- In the blocks of a component, trans_default_domain does not apply: the domain is given -#}
   <twig:Austral:Headband title="{{ heading }}">
     <twig:block name="actions">
-      {#- The actions of the entity, given by FormPage only when granted: extra actions, create, duplicate, delete.
-       # With a picto: the picto only (the label for the screen readers and in the title) -#}
+      {#- The actions of the entity, given by FormPage only when granted: extra actions, create, duplicate, delete, as
+       # changed by the Admin. With a picto: the picto only (the label for the screen readers: aria-label, and in the
+       # title). The attributes of the action first ({{ ...attr }}): the props written after it win. A GET link is
+       # loaded by the ReloadTrigger module unless it says is_internal false or opens in a new tab (target _blank).
+       # A POST action whose URL is not of the site is left out (see above) -#}
       {%- for action in actions -%}
-        {%- set label = ('actions.' ~ action.name)|trans({}, 'austral') -%}
-        {%- if action.name == 'delete' -%}
-          <twig:Austral:Button htmlTag="button" type="button" entitled="{{ label }}" title="{{ label }}" theme="ghost" color="tertiary" size="sm" hideEntitled="{{ action.picto is not null }}" class="austral-admin-action austral-admin-delete" pictoLoad="{{ false }}" data-modal-open="{{ delete_modal_id }}" aria-haspopup="dialog" aria-controls="{{ delete_modal_id }}">
-            <twig:block name="picto">{% if action.picto %}<twig:Austral:Picto name="{{ action.picto }}"/>{% endif %}</twig:block>
-          </twig:Austral:Button>
-        {%- elseif action.method == 'post' -%}
-          <twig:Austral:Button htmlTag="button" type="submit" form="austral-admin-action-{{ action.name }}" entitled="{{ label }}" title="{{ label }}" theme="ghost" size="sm" hideEntitled="{{ action.picto is not null }}" pictoLoad="{{ false }}" class="austral-admin-action austral-admin-{{ action.name }}">
-            <twig:block name="picto">{% if action.picto %}<twig:Austral:Picto name="{{ action.picto }}"/>{% endif %}</twig:block>
-          </twig:Austral:Button>
-        {%- else -%}
-          <twig:Austral:Button href="{{ action.url }}" entitled="{{ label }}" title="{{ label }}" theme="ghost" size="sm" hideEntitled="{{ action.picto is not null }}" class="austral-admin-action austral-admin-{{ action.name }}">
-            <twig:block name="picto">{% if action.picto %}<twig:Austral:Picto name="{{ action.picto }}"/>{% endif %}</twig:block>
-          </twig:Austral:Button>
+        {%- set post = action.name in post_names -%}
+        {%- if not post or action.name in safe_post_names -%}
+          {%- set label = action.label|trans(action.label_parameters ?? {}, action.translation_domain ?? 'austral') -%}
+          {%- set blank = not post and (action.target ?? null) == '_blank' -%}
+          {%- set action_title = blank ? 'actions.new_window'|trans({'%label%': label}, 'austral') : label -%}
+          {%- set picto_only = action.picto is not null -%}
+          {%- set attr = (action.attr ?? {})|austral_admin_action_attr|merge(picto_only or blank ? {'aria-label': action_title} : {}) -%}
+          {%- set class = ['austral-admin-action', 'austral-admin-' ~ action.name, action.class ?? null, attr.class ?? null]|filter(class => class)|join(' ') -%}
+          {%- if post and action.name == 'delete' -%}
+            <twig:Austral:Button {{ ...attr }} htmlTag="button" type="button" entitled="{{ label }}" title="{{ action_title }}" theme="{{ action.theme ?? 'ghost' }}" color="{{ action.color ?? 'tertiary' }}" size="sm" hideEntitled="{{ picto_only }}" class="{{ class }}" pictoLoad="{{ false }}" data-modal-open="{{ delete_modal_id }}" aria-haspopup="dialog" aria-controls="{{ delete_modal_id }}">
+              <twig:block name="picto">{% if action.picto %}<twig:Austral:Picto name="{{ action.picto }}"/>{% endif %}</twig:block>
+            </twig:Austral:Button>
+          {%- elseif post -%}
+            <twig:Austral:Button {{ ...attr }} htmlTag="button" type="submit" form="austral-admin-action-{{ action.name }}" entitled="{{ label }}" title="{{ action_title }}" theme="{{ action.theme ?? 'ghost' }}" color="{{ action.color ?? 'primary' }}" size="sm" hideEntitled="{{ picto_only }}" pictoLoad="{{ false }}" class="{{ class }}">
+              <twig:block name="picto">{% if action.picto %}<twig:Austral:Picto name="{{ action.picto }}"/>{% endif %}</twig:block>
+            </twig:Austral:Button>
+          {%- else -%}
+            <twig:Austral:Button {{ ...attr }} href="{{ action.url }}" isInternal="{{ action.is_internal ?? true }}" target="{{ action.target ?? null }}" entitled="{{ label }}" title="{{ action_title }}" theme="{{ action.theme ?? 'ghost' }}" color="{{ action.color ?? 'primary' }}" size="sm" hideEntitled="{{ picto_only }}" class="{{ class }}">
+              <twig:block name="picto">{% if action.picto %}<twig:Austral:Picto name="{{ action.picto }}"/>{% endif %}</twig:block>
+            </twig:Austral:Button>
+          {%- endif -%}
         {%- endif -%}
       {%- endfor -%}
     </twig:block>

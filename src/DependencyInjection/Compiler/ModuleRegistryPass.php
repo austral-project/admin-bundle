@@ -253,6 +253,7 @@ final class ModuleRegistryPass implements CompilerPassInterface
       'truncate' => null !== $entityManager && (bool) ($module['truncate'] ?? false),
       'actions' => null === $entityManager && null !== $admin ? self::actions($module['actions'] ?? [], $path, true) : [],
       'extend_actions' => null !== $entityManager ? self::actions($module['extendActions'] ?? [], $path, false) : [],
+      'extend_action_options' => null !== $entityManager ? self::extendActionOptions($module['extendActions'] ?? []) : [],
       'disabled_actions' => self::disabledActions($module['disabledActions'] ?? [], $path),
       'download_formats' => null !== $entityManager ? self::formats($module['downloadFormats'] ?? [], $path) : [],
       'security_key' => self::string($module['security_key'] ?? null) ?? $path,
@@ -341,6 +342,11 @@ final class ModuleRegistryPass implements CompilerPassInterface
   }
 
   /**
+   * actions
+   * The actions name => method; an extra action given in the long form ({ method, picto, target, is_internal,
+   * post, confirm }) gives its method. The long form is only for the extra actions of an entity module: an action of
+   * a page module is a method name.
+   *
    * @param mixed  $actions
    * @param string $path
    * @param bool   $page
@@ -352,6 +358,7 @@ final class ModuleRegistryPass implements CompilerPassInterface
     $normalized = [];
     foreach (\is_array($actions) ? $actions : [] as $name => $method)
     {
+      $method = \is_array($method) && !$page ? ($method['method'] ?? null) : $method;
       $name = strtolower((string) $name);
       if (!preg_match('/^[a-z][a-z0-9_-]*$/', $name) || \in_array($name, ModuleAction::ENTITY, true) || str_starts_with($name, AdminUrlGenerator::VARIANTS_ROUTE) || (!$page && ModuleDefinition::PAGE_INDEX === $name))
       {
@@ -365,6 +372,37 @@ final class ModuleRegistryPass implements CompilerPassInterface
     }
 
     return $normalized;
+  }
+
+  /**
+   * extendActionOptions
+   * Options of the buttons of the extra actions (rows of the list, page of the form), by action; the short form
+   * "name: method" gives the defaults. A target "_blank" makes the action external (is_internal false). post: a
+   * button sending a form in POST with the CSRF token (no target, checked by the Configuration); confirm: the
+   * translation key of the question of the confirmation modal (post only). Called after actions(), which checks the
+   * names.
+   *
+   * @param mixed $actions
+   *
+   * @return array<string, array{picto: string|null, target: string|null, is_internal: bool, post: bool, confirm: string|null}>
+   */
+  private static function extendActionOptions(mixed $actions): array
+  {
+    $options = [];
+    foreach (\is_array($actions) ? $actions : [] as $name => $action)
+    {
+      $action = \is_array($action) ? $action : [];
+      $target = self::string($action['target'] ?? null);
+      $options[strtolower((string) $name)] = [
+        'picto' => self::string($action['picto'] ?? null),
+        'target' => $target,
+        'is_internal' => '_blank' !== $target && (bool) ($action['is_internal'] ?? true),
+        'post' => (bool) ($action['post'] ?? false),
+        'confirm' => self::string($action['confirm'] ?? null),
+      ];
+    }
+
+    return $options;
   }
 
   /**

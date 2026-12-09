@@ -101,6 +101,17 @@ The modules move from the parameter `austral_admin.modules.<bundle>` to the conf
   bundle. Without `downloadFormats` a module has no export.
 - A bundle adds its modules with `AdminModulesPrepender::prepend()` in the `prepend()` of its extension, from
   `Bridge/Admin/austral_admin.yaml`.
+- `extendActions` keeps its short form `name: method`, and accepts a long form with the options of its buttons in
+  the list and in the headband of the form (see the README, "Extra actions"):
+
+```diff
+  extendActions:
+-     preview: preview
++     preview: { method: preview, picto: austral-picto/eye, target: _blank }
++     archive: { method: archive, post: true, confirm: confirm.archive }
+```
+
+  `post: true` with a `target`, and `confirm` without `post: true`, fail at the compilation of the container.
 
 The paths and the roles do not change: the groups of the database keep their rights.
 
@@ -144,6 +155,75 @@ and the mappers.
 
 An extra action (`extendActions`) or an action of a page module is a method receiving a `PageAdminEvent`: it sets
 a response, or a template and its variables. A POST needs the CSRF token of the admin.
+
+### Actions of the list and of the form
+
+The actions are `Austral\Contracts\Action\Action` (austral/contracts), also for an Admin class written on an earlier
+4.x-dev, where they were `Austral\ListBundle\Action\Action`: see the UPGRADE-4.0 of list-bundle for the `sed` command.
+
+```diff
+- use Austral\ListBundle\Action\Action;
++ use Austral\Contracts\Action\Action;
+```
+
+> **Warning:** contracts, list-bundle, form-bundle, design-bundle, admin-bundle, email-bundle and log-bundle change
+> together, published in this order: contracts; list-bundle, form-bundle and design-bundle; admin-bundle; email-bundle
+> and log-bundle. An admin-bundle of before this change with the new list-bundle stops with
+> `Class "Austral\ListBundle\Action\Action" not found`; update all the `austral/*` packages together.
+
+> **Warning (silent change):** the actions of the headband of the form and of the lists of the admin only render the
+> attributes of an allow list: `class`, `id`, `title`, `aria-*` and `data-*` (except `data-confirm*`, `data-method`,
+> `data-url`, `data-reload-trigger*`, set by the admin from the options of the action). An `attr` with `style`, `on*`,
+> `href`, `target`, `rel` or `form*` is dropped without error: use the options of the action (`url`, `target`, `class`)
+> or a class and a script. A POST action whose URL is not of the site (`austral_admin_is_local_url()`) is not rendered,
+> in the form and in the list: give the URLs of the admin router (relative or of the host of the request) and set
+> `framework.trusted_hosts` / `trusted_proxies` behind a proxy.
+
+The actions of the headband of the form of an existing entity (the extra actions, create, duplicate, delete) are now
+`FormAction` (`Austral\AdminBundle\Page\FormAction`) of the `FormMapper`, added before `AdminEvents::FORM_CONFIGURE`,
+each one only when granted. `configureFormMapper()` can remove, replace or add them; the PHP wins:
+
+```php
+use Austral\AdminBundle\Page\FormAction;
+
+// $this->urls: the AdminUrlGenerator given to the constructor of the Admin; "archive" is an extra action of the module
+public function configureFormMapper(FormAdminEvent $event): void
+{
+    // ... fields
+    if (!$event->isCreate()) {
+        $module = $event->getModule();
+        $event->getMapper()
+            ->removeAction('duplicate')
+            ->addAction(new FormAction('archive', [
+                'url' => $this->urls->object($module, 'archive', $event->getObject()),
+                'method' => FormAction::METHOD_POST,
+                'attr' => ['data-confirm' => 'confirm.archive'],
+                'granted' => $module->isGranted('archive'),
+            ]));
+    }
+}
+```
+
+An action added in PHP is filtered only by its option `granted`: without it, the action is shown to every user who
+opens the form. An action sent in POST (`method: post`, or the attribute `data-method: post`) to a URL that is not of
+the site is not rendered.
+
+The variable `actions` of `@AustralAdmin/module/form.html.twig` holds the views of these actions (`name`, `label`,
+`label_parameters`, `translation_domain`, `url`, `tag`, `picto`, `class`, `theme`, `color`, `is_internal`, `target`,
+`attr`, and `method` for a `FormAction`) instead of `{name, url, method, picto}`. An override of the template
+(`templates/bundles/AustralAdminBundle/module/form.html.twig`) changes:
+
+```diff
+- {%- set label = ('actions.' ~ action.name)|trans({}, 'austral') -%}
++ {%- set label = action.label|trans(action.label_parameters ?? {}, action.translation_domain ?? 'austral') -%}
+- {%- if action.method == 'post' -%}
++ {%- if (action.method ?? 'get') == 'post' or (action.attr['data-method'] ?? null) == 'post' -%}
+```
+
+> **Warning:** an override that reads `action.method` without a default fails with `strict_variables` for an `Action`
+> of austral/contracts added by an Admin (it has no `method`); an override that ignores `picto`, `target`,
+> `is_internal`, `attr` or `label` renders the actions without them, without error. Write it again from the new
+> template.
 
 ### Global events
 

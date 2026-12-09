@@ -45,6 +45,7 @@ use Symfony\Component\String\UnicodeString;
  *   truncate: bool,
  *   actions: array<string, string>,
  *   extend_actions: array<string, string>,
+ *   extend_action_options: array<string, array{picto: ?string, target: ?string, is_internal: bool, post: bool, confirm: ?string}>,
  *   disabled_actions: list<string>,
  *   download_formats: list<string>,
  *   security_key: string,
@@ -96,6 +97,7 @@ final class ModuleDefinition
       'truncate' => false,
       'actions' => [],
       'extend_actions' => [],
+      'extend_action_options' => [],
       'disabled_actions' => [],
       'download_formats' => [],
       'security_key' => null,
@@ -322,6 +324,19 @@ final class ModuleDefinition
   public function getExtendActions(): array
   {
     return $this->definition['extend_actions'];
+  }
+
+  /**
+   * getExtendActionOptions
+   * Options of the buttons of the actions on an entity (rows of the list, page of the form), by action: its picto,
+   * its target, whether it is loaded by the ReloadTrigger module (is_internal), whether it is sent in POST with the
+   * CSRF token of the admin (post) and the translation key of the question of its confirmation (confirm, POST only).
+   *
+   * @return array<string, array{picto: string|null, target: string|null, is_internal: bool, post: bool, confirm: string|null}>
+   */
+  public function getExtendActionOptions(): array
+  {
+    return $this->definition['extend_action_options'];
   }
 
   /**
