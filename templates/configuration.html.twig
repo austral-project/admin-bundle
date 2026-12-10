@@ -12,7 +12,7 @@
 {%- trans_default_domain 'austral' -%}
 
 {%- block content -%}
-  <twig:Austral:Headband title="{{ ('pages.names.' ~ module.definition.translationKey ~ '.plural')|trans }}">
+  <twig:Austral:Headband title="{{ ('pages.names.' ~ module.definition.translationKey ~ '.plural')|trans }}" picto="{{ module.definition.picto }}">
     <twig:block name="bottom">
       {{- include('@AustralAdmin/module/_languages.html.twig') -}}
     </twig:block>

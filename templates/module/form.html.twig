@@ -111,8 +111,9 @@
 {%- endblock -%}
 
 {%- block content -%}
-  {#- In the blocks of a component, trans_default_domain does not apply: the domain is given -#}
-  <twig:Austral:Headband title="{{ heading }}">
+  {#- In the blocks of a component, trans_default_domain does not apply: the domain is given. Back button in the place
+   # of the picto: the same page as the button "cancel" (the list, or the dashboard for my account) -#}
+  <twig:Austral:Headband title="{{ heading }}" backUrl="{{ cancel_url ?? austral_admin_module_url(module) }}">
     <twig:block name="actions">
       {#- The actions of the entity, given by FormPage only when granted: extra actions, create, duplicate, delete, as
        # changed by the Admin. With a picto: the picto only (the label for the screen readers: aria-label, and in the

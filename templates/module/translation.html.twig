@@ -17,7 +17,7 @@
 
 {%- block content -%}
   {#- In the blocks of a component, trans_default_domain does not apply: the domain is given -#}
-  <twig:Austral:Headband title="{{ title }}">
+  <twig:Austral:Headband title="{{ title }}" backUrl="{{ austral_admin_module_url(module) }}">
     <twig:block name="bottom">
       {{- include('@AustralAdmin/module/_languages.html.twig', {action: 'edit', parameters: {id: object.id}}) -}}
     </twig:block>

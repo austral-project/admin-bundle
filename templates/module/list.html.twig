@@ -26,7 +26,7 @@
       {%- endwith -%}
     {%- endif -%}
   {%- endset -%}
-  <twig:Austral:Headband title="{{ module_name }}">
+  <twig:Austral:Headband title="{{ module_name }}" picto="{{ module.definition.picto }}">
     <twig:block name="bottom">
       {{- include('@AustralAdmin/module/_languages.html.twig') -}}
     </twig:block>
