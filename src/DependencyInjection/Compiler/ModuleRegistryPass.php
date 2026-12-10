@@ -103,10 +103,11 @@ final class ModuleRegistryPass implements CompilerPassInterface
     }
 
     $container->getDefinition(ModuleRegistry::class)->setArgument('$rawDefinitions', $definitions);
-    // The routes are built from the modules: their cache is refreshed when the modules change.
+    // The routes are built from the modules, the path and the host: their cache is refreshed when they change.
     $container->setParameter(self::PARAMETER_ROUTES_HASH, hash('xxh128', serialize([
       $definitions,
       $container->hasParameter('austral_admin.path') ? $container->getParameter('austral_admin.path') : null,
+      $container->hasParameter('austral_admin.host') ? $container->getParameter('austral_admin.host') : null,
       $container->hasParameter('austral_admin.languages.content') ? $container->getParameter('austral_admin.languages.content') : null,
     ])));
     $container->getDefinition(ModuleFactory::class)

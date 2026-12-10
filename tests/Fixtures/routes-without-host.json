@@ -1,0 +1,1230 @@
+{
+  "austral_admin.module.account.edit": {
+    "path": "/austral-admin/account/{id}/edit",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::edit",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "account",
+      "_austral_admin_action": "edit"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.account.list": {
+    "path": "/austral-admin/account",
+    "host": "",
+    "methods": [
+      "GET"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::list",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "account",
+      "_austral_admin_action": "list"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.articles.create": {
+    "path": "/austral-admin/articles/{variant0}/new",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::create",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "articles",
+      "_austral_admin_action": "create"
+    },
+    "requirements": {
+      "id": "[^/]+",
+      "variant0": "[A-Za-z0-9][A-Za-z0-9_-]*"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.articles.delete": {
+    "path": "/austral-admin/articles/{variant0}/{id}/delete",
+    "host": "",
+    "methods": [
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::delete",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "articles",
+      "_austral_admin_action": "delete"
+    },
+    "requirements": {
+      "id": "[^/]+",
+      "variant0": "[A-Za-z0-9][A-Za-z0-9_-]*"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.articles.edit": {
+    "path": "/austral-admin/articles/{variant0}/{id}/edit",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::edit",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "articles",
+      "_austral_admin_action": "edit"
+    },
+    "requirements": {
+      "id": "[^/]+",
+      "variant0": "[A-Za-z0-9][A-Za-z0-9_-]*"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.articles.list": {
+    "path": "/austral-admin/articles/{variant0}",
+    "host": "",
+    "methods": [
+      "GET"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::list",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "articles",
+      "_austral_admin_action": "list"
+    },
+    "requirements": {
+      "id": "[^/]+",
+      "variant0": "[A-Za-z0-9][A-Za-z0-9_-]*"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.articles.variants0": {
+    "path": "/austral-admin/articles",
+    "host": "",
+    "methods": [
+      "GET"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::variants",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "articles",
+      "_austral_admin_action": "variants0"
+    },
+    "requirements": {
+      "id": "[^/]+",
+      "variant0": "[A-Za-z0-9][A-Za-z0-9_-]*"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.library.authors.create": {
+    "path": "/austral-admin/library/authors/new",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::create",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "library/authors",
+      "_austral_admin_action": "create"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.library.authors.delete": {
+    "path": "/austral-admin/library/authors/{id}/delete",
+    "host": "",
+    "methods": [
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::delete",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "library/authors",
+      "_austral_admin_action": "delete"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.library.authors.duplicate": {
+    "path": "/austral-admin/library/authors/{id}/duplicate",
+    "host": "",
+    "methods": [
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::duplicate",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "library/authors",
+      "_austral_admin_action": "duplicate"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.library.authors.edit": {
+    "path": "/austral-admin/library/authors/{id}/edit",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::edit",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "library/authors",
+      "_austral_admin_action": "edit"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.library.authors.list": {
+    "path": "/austral-admin/library/authors",
+    "host": "",
+    "methods": [
+      "GET"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::list",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "library/authors",
+      "_austral_admin_action": "list"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.library.authors.toggle": {
+    "path": "/austral-admin/library/authors/{id}/toggle/{field}",
+    "host": "",
+    "methods": [
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::toggle",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "library/authors",
+      "_austral_admin_action": "toggle"
+    },
+    "requirements": {
+      "id": "[^/]+",
+      "field": "[A-Za-z_][A-Za-z0-9_.]*"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.library.books.create": {
+    "path": "/austral-admin/library/books/new",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::create",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "library/books",
+      "_austral_admin_action": "create"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.library.books.delete": {
+    "path": "/austral-admin/library/books/{id}/delete",
+    "host": "",
+    "methods": [
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::delete",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "library/books",
+      "_austral_admin_action": "delete"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.library.books.duplicate": {
+    "path": "/austral-admin/library/books/{id}/duplicate",
+    "host": "",
+    "methods": [
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::duplicate",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "library/books",
+      "_austral_admin_action": "duplicate"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.library.books.edit": {
+    "path": "/austral-admin/library/books/{id}/edit",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::edit",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "library/books",
+      "_austral_admin_action": "edit"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.library.books.list": {
+    "path": "/austral-admin/library/books",
+    "host": "",
+    "methods": [
+      "GET"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::list",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "library/books",
+      "_austral_admin_action": "list"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.library.books.toggle": {
+    "path": "/austral-admin/library/books/{id}/toggle/{field}",
+    "host": "",
+    "methods": [
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::toggle",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "library/books",
+      "_austral_admin_action": "toggle"
+    },
+    "requirements": {
+      "id": "[^/]+",
+      "field": "[A-Za-z_][A-Za-z0-9_.]*"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.library.list": {
+    "path": "/austral-admin/library",
+    "host": "",
+    "methods": [
+      "GET"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::container",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "library",
+      "_austral_admin_action": "list"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.pages.create": {
+    "path": "/austral-admin/pages/new",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::create",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "pages",
+      "_austral_admin_action": "create"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.pages.delete": {
+    "path": "/austral-admin/pages/{id}/delete",
+    "host": "",
+    "methods": [
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::delete",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "pages",
+      "_austral_admin_action": "delete"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.pages.duplicate": {
+    "path": "/austral-admin/pages/{id}/duplicate",
+    "host": "",
+    "methods": [
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::duplicate",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "pages",
+      "_austral_admin_action": "duplicate"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.pages.edit": {
+    "path": "/austral-admin/pages/{id}/edit",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::edit",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "pages",
+      "_austral_admin_action": "edit"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.pages.export": {
+    "path": "/austral-admin/pages/export.{format}",
+    "host": "",
+    "methods": [
+      "GET"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::export",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "pages",
+      "_austral_admin_action": "export"
+    },
+    "requirements": {
+      "id": "[^/]+",
+      "format": "csv|json|xlsx"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.pages.list": {
+    "path": "/austral-admin/pages",
+    "host": "",
+    "methods": [
+      "GET"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::list",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "pages",
+      "_austral_admin_action": "list"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.pages.publish": {
+    "path": "/austral-admin/pages/{id}/publish",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::action",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "pages",
+      "_austral_admin_action": "publish"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.pages.sort": {
+    "path": "/austral-admin/pages/sort",
+    "host": "",
+    "methods": [
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::sort",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "pages",
+      "_austral_admin_action": "sort"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.pages.toggle": {
+    "path": "/austral-admin/pages/{id}/toggle/{field}",
+    "host": "",
+    "methods": [
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::toggle",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "pages",
+      "_austral_admin_action": "toggle"
+    },
+    "requirements": {
+      "id": "[^/]+",
+      "field": "[A-Za-z_][A-Za-z0-9_.]*"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.pages.truncate": {
+    "path": "/austral-admin/pages/delete-all",
+    "host": "",
+    "methods": [
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::truncate",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "pages",
+      "_austral_admin_action": "truncate"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.report.list": {
+    "path": "/austral-admin/report",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::page",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "report",
+      "_austral_admin_action": "index"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.security.admin-users.create": {
+    "path": "/austral-admin/security/admin-users/new",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::create",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "security/admin-users",
+      "_austral_admin_action": "create"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.security.admin-users.delete": {
+    "path": "/austral-admin/security/admin-users/{id}/delete",
+    "host": "",
+    "methods": [
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::delete",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "security/admin-users",
+      "_austral_admin_action": "delete"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.security.admin-users.edit": {
+    "path": "/austral-admin/security/admin-users/{id}/edit",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::edit",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "security/admin-users",
+      "_austral_admin_action": "edit"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.security.admin-users.export": {
+    "path": "/austral-admin/security/admin-users/export.{format}",
+    "host": "",
+    "methods": [
+      "GET"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::export",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "security/admin-users",
+      "_austral_admin_action": "export"
+    },
+    "requirements": {
+      "id": "[^/]+",
+      "format": "csv|json"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.security.admin-users.list": {
+    "path": "/austral-admin/security/admin-users",
+    "host": "",
+    "methods": [
+      "GET"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::list",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "security/admin-users",
+      "_austral_admin_action": "list"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.security.admin-users.toggle": {
+    "path": "/austral-admin/security/admin-users/{id}/toggle/{field}",
+    "host": "",
+    "methods": [
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::toggle",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "security/admin-users",
+      "_austral_admin_action": "toggle"
+    },
+    "requirements": {
+      "id": "[^/]+",
+      "field": "[A-Za-z_][A-Za-z0-9_.]*"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.security.groups.create": {
+    "path": "/austral-admin/security/groups/new",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::create",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "security/groups",
+      "_austral_admin_action": "create"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.security.groups.delete": {
+    "path": "/austral-admin/security/groups/{id}/delete",
+    "host": "",
+    "methods": [
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::delete",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "security/groups",
+      "_austral_admin_action": "delete"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.security.groups.duplicate": {
+    "path": "/austral-admin/security/groups/{id}/duplicate",
+    "host": "",
+    "methods": [
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::duplicate",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "security/groups",
+      "_austral_admin_action": "duplicate"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.security.groups.edit": {
+    "path": "/austral-admin/security/groups/{id}/edit",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::edit",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "security/groups",
+      "_austral_admin_action": "edit"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.security.groups.list": {
+    "path": "/austral-admin/security/groups",
+    "host": "",
+    "methods": [
+      "GET"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::list",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "security/groups",
+      "_austral_admin_action": "list"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.security.groups.toggle": {
+    "path": "/austral-admin/security/groups/{id}/toggle/{field}",
+    "host": "",
+    "methods": [
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::toggle",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "security/groups",
+      "_austral_admin_action": "toggle"
+    },
+    "requirements": {
+      "id": "[^/]+",
+      "field": "[A-Za-z_][A-Za-z0-9_.]*"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.security.list": {
+    "path": "/austral-admin/security",
+    "host": "",
+    "methods": [
+      "GET"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::container",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "security",
+      "_austral_admin_action": "list"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.security.roles.create": {
+    "path": "/austral-admin/security/roles/new",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::create",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "security/roles",
+      "_austral_admin_action": "create"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.security.roles.delete": {
+    "path": "/austral-admin/security/roles/{id}/delete",
+    "host": "",
+    "methods": [
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::delete",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "security/roles",
+      "_austral_admin_action": "delete"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.security.roles.edit": {
+    "path": "/austral-admin/security/roles/{id}/edit",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::edit",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "security/roles",
+      "_austral_admin_action": "edit"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.security.roles.list": {
+    "path": "/austral-admin/security/roles",
+    "host": "",
+    "methods": [
+      "GET"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::list",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "security/roles",
+      "_austral_admin_action": "list"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.security.roles.toggle": {
+    "path": "/austral-admin/security/roles/{id}/toggle/{field}",
+    "host": "",
+    "methods": [
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::toggle",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "security/roles",
+      "_austral_admin_action": "toggle"
+    },
+    "requirements": {
+      "id": "[^/]+",
+      "field": "[A-Za-z_][A-Za-z0-9_.]*"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.security.users.create": {
+    "path": "/austral-admin/security/users/new",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::create",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "security/users",
+      "_austral_admin_action": "create"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.security.users.delete": {
+    "path": "/austral-admin/security/users/{id}/delete",
+    "host": "",
+    "methods": [
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::delete",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "security/users",
+      "_austral_admin_action": "delete"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.security.users.edit": {
+    "path": "/austral-admin/security/users/{id}/edit",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::edit",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "security/users",
+      "_austral_admin_action": "edit"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.security.users.export": {
+    "path": "/austral-admin/security/users/export.{format}",
+    "host": "",
+    "methods": [
+      "GET"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::export",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "security/users",
+      "_austral_admin_action": "export"
+    },
+    "requirements": {
+      "id": "[^/]+",
+      "format": "csv|json"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.security.users.list": {
+    "path": "/austral-admin/security/users",
+    "host": "",
+    "methods": [
+      "GET"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::list",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "security/users",
+      "_austral_admin_action": "list"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.security.users.toggle": {
+    "path": "/austral-admin/security/users/{id}/toggle/{field}",
+    "host": "",
+    "methods": [
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::toggle",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "security/users",
+      "_austral_admin_action": "toggle"
+    },
+    "requirements": {
+      "id": "[^/]+",
+      "field": "[A-Za-z_][A-Za-z0-9_.]*"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.status-configuration.list": {
+    "path": "/austral-admin/status-configuration",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::page",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "status-configuration",
+      "_austral_admin_action": "index"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin_index": {
+    "path": "/austral-admin/",
+    "host": "",
+    "methods": [
+      "GET"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::index",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent"
+    },
+    "requirements": [],
+    "condition": ""
+  },
+  "austral_admin_my_account": {
+    "path": "/austral-admin/me",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::account",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent"
+    },
+    "requirements": [],
+    "condition": ""
+  },
+  "austral_admin_security_login": {
+    "path": "/austral-admin/login",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\SecurityController::login",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent"
+    },
+    "requirements": [],
+    "condition": ""
+  },
+  "austral_admin_security_login_link": {
+    "path": "/austral-admin/login/link",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\SecurityController::loginLink",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent"
+    },
+    "requirements": [],
+    "condition": ""
+  },
+  "austral_admin_security_login_link_check": {
+    "path": "/austral-admin/login/link/check",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\SecurityController::loginLinkCheck",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent"
+    },
+    "requirements": [],
+    "condition": ""
+  },
+  "austral_admin_security_logout": {
+    "path": "/austral-admin/logout",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\SecurityController::logout",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent"
+    },
+    "requirements": [],
+    "condition": ""
+  },
+  "austral_admin_security_password_forgot": {
+    "path": "/austral-admin/password/forgot",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\SecurityController::passwordForgot",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent"
+    },
+    "requirements": [],
+    "condition": ""
+  },
+  "austral_admin_security_password_reset": {
+    "path": "/austral-admin/password/reset/{token}",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\SecurityController::passwordReset",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent"
+    },
+    "requirements": {
+      "token": "[0-9a-f]+"
+    },
+    "condition": ""
+  }
+}

@@ -149,6 +149,8 @@ final class AdminKernel extends Kernel
         'firewalls' => [
           'austral_admin' => [
             'pattern' => '^%austral_admin.path%',
+            // "" (every host) without austral_admin.host
+            'host' => '%austral_admin.host%',
             'lazy' => true,
             'provider' => 'austral_security_user',
             'user_checker' => 'austral.security.user_checker',
@@ -170,8 +172,8 @@ final class AdminKernel extends Kernel
           ],
         ],
         'access_control' => [
-          ['path' => '^%austral_admin.path%/(login|logout|password)', 'roles' => 'PUBLIC_ACCESS'],
-          ['path' => '^%austral_admin.path%', 'roles' => 'ROLE_ADMIN_ACCESS'],
+          ['path' => '^%austral_admin.path%/(login|logout|password)', 'host' => '%austral_admin.host%', 'roles' => 'PUBLIC_ACCESS'],
+          ['path' => '^%austral_admin.path%', 'host' => '%austral_admin.host%', 'roles' => 'ROLE_ADMIN_ACCESS'],
         ],
       ]);
       $container->loadFromExtension('austral_admin', array_replace_recursive([

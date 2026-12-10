@@ -46,6 +46,7 @@ services:
       $languages: []
       $routesHash: '%austral_admin.routes_hash%'
       $env: '%kernel.environment%'
+      $host: null
     tags:
       - { name: routing.loader }
 

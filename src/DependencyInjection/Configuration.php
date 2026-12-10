@@ -31,6 +31,14 @@ final class Configuration implements ConfigurationInterface
   public const int MAX_DEPTH = 4;
 
   /**
+   * Host name of "host": labels of letters, digits and hyphens separated by dots, 253 characters at most; no
+   * scheme, port, path, placeholder ({domain}) or trailing dot.
+   */
+  public const string HOST_PATTERN = '/^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/D';
+
+  /**
+   * getConfigTreeBuilder
+   *
    * @return TreeBuilder
    */
   public function getConfigTreeBuilder(): TreeBuilder
@@ -38,8 +46,24 @@ final class Configuration implements ConfigurationInterface
     $treeBuilder = new TreeBuilder('austral_admin');
     $treeBuilder->getRootNode()
       ->addDefaultsIfNotSet()
+      ->validate()
+        ->ifTrue(static fn (array $config): bool => null === $config['host'] && '' === self::normalizePath((string) $config['path']))
+        ->thenInvalid('The path of the admin "austral_admin.path" can only be "/" when the admin has its own host ("austral_admin.host").')
+      ->end()
       ->children()
-        ->scalarNode('path')->cannotBeEmpty()->defaultValue('/austral-admin')->info('Prefix of the URLs of the admin')->end()
+        ->scalarNode('path')->cannotBeEmpty()->defaultValue('/austral-admin')->info('Prefix of the URLs of the admin, "/" only with a host')->end()
+        ->scalarNode('host')
+          ->defaultNull()
+          ->info('Host of the admin (admin.example.com): its routes only match this host and their URLs are generated on it; null for every host')
+          ->beforeNormalization()
+            ->ifString()
+            ->then(static fn (string $value): string => strtolower(trim($value)))
+          ->end()
+          ->validate()
+            ->ifTrue(static fn (mixed $value): bool => null !== $value && (!\is_string($value) || 1 !== preg_match(self::HOST_PATTERN, $value)))
+            ->thenInvalid('The host of the admin must be a host name without scheme, port, path or placeholder (admin.example.com), or null, %s given.')
+          ->end()
+        ->end()
         ->scalarNode('name')->cannotBeEmpty()->defaultValue('Austral')->info('Name of the project in the admin')->end()
         ->scalarNode('build')
           ->defaultValue('%kernel.project_dir%/public/build/entrypoints.json')
@@ -129,6 +153,22 @@ final class Configuration implements ConfigurationInterface
       ->end();
 
     return $treeBuilder;
+  }
+
+  /**
+   * normalizePath
+   * The path of the admin with a leading "/" and without a trailing "/": "" for the root ("/"), so that
+   * "%austral_admin.path%/login" and "^%austral_admin.path%" stay valid paths and patterns.
+   *
+   * @param string $path
+   *
+   * @return string
+   */
+  public static function normalizePath(string $path): string
+  {
+    $path = trim($path, '/');
+
+    return '' === $path ? '' : '/'.$path;
   }
 
   /**

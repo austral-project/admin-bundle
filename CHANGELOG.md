@@ -13,6 +13,7 @@ every page goes through http-bundle (`AdminHttpEvent`, `HttpAdminEventSubscriber
 
 ### Added
 
+- `host` (null by default: no change): the admin on its own host (`admin.example.com`). Every route of `AdminRouteLoader` (pages, modules, login, logout, login link, password reset, my account) gets this host, so the admin answers 404 on another host and its URLs are generated on it (absolute from another host, links of the mails included); `path` can then be `/` (the parameter `%austral_admin.path%` is then empty). Validated: a host name, no scheme, port, path, wildcard or placeholder (`{domain}`). Parameter `%austral_admin.host%` (empty without host), for `host:` of the firewall and of the access rules in security.yaml; README section "Admin on a subdomain" (sharing the session with the website: `cookie_domain`, firewall `context`, warnings)
 - Action `translate` of the entity modules (`ModuleAction::TRANSLATE`, right of the edition, role `_EDIT`; route `POST /{id}/translate/{language}` with the CSRF token of the admin, only with `languages.content`): creates the translation of a translated entity (`TranslateMasterInterface`) in a language of the content, a copy of its reference translation by the entity manager of the module (its event of duplication), then opens the form in this language (`flash.translated`); a translation that exists is not created again. The page of an entity opened in a language without translation shows a message and the button "Create the translation" (template `@AustralAdmin/module/translation.html.twig`, translations `translation.missing.*`, `actions.translate`) instead of the form
 - `FormPage::assertTranslation()` and `FormPage::defaultLanguage()`; without language in the URL, the form of a translated entity is in the language of the interface (of the user) when the entity has a translation in it, else in the language of its reference translation
 - `Security\ActionSanitizer` (service, used by the Twig function `austral_admin_is_local_url(url)` and the filter `austral_admin_action_attr`): URL of the site and allow list of the attributes of an action
@@ -51,7 +52,7 @@ every page goes through http-bundle (`AdminHttpEvent`, `HttpAdminEventSubscriber
 - Sort (`sortable`), truncate in batches through the entity manager, export CSV / JSON / XLSX with the
   formulas neutralized
 - Login link with a confirmation page, password forgotten and reset, mails with symfony/mailer, my account
-  with the current password
+  with the current password to change the password
 - `RoleTree`: the roles of the modules in navigation order, for the groups of security-bundle (its bridge
   `Bridge/Admin` brings the modules of the administrators, users, groups and roles)
 - Events `AdminEvents::*` for the bridges, `PageRenderEvent`, `DashboardEvent`, `ConfigurationCheckEvent`
@@ -94,6 +95,7 @@ every page goes through http-bundle (`AdminHttpEvent`, `HttpAdminEventSubscriber
 
 ### Changed
 
+- `path: /` without `host` is refused at the compilation of the container (its routes started with `//`); the routes of the admin are refreshed when `host` changes (`ModuleRegistryPass` hash)
 - **BREAKING** Actions of the headband of the form and of the lists of the admin: only the attributes of an allow list are rendered (`class`, `id`, `title`, `aria-*`, `data-*` except `data-confirm*`, `data-method`, `data-url`, `data-reload-trigger*`); `style`, `on*`, `href`, `target`, `rel`, `form*`… given in `attr` are dropped (filter `austral_admin_action_attr`)
 - **BREAKING** Lists of the admin: a POST row action (form with the CSRF token, or `data-confirm-url`) whose URL is not of the site is no longer rendered
 

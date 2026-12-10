@@ -39,6 +39,10 @@ use Symfony\Component\Routing\RouteCollection;
  * prefix is "austral_admin.path". Every route has the AdminHttpEvent (_austral_http_event): http-bundle dispatches
  * its events, and HttpAdminEventSubscriber prepares the AdminHandler of the controller.
  *
+ * With "austral_admin.host", every route has this host: the admin only answers on it (404 on another host), and
+ * the router generates its URLs on it (an absolute URL from another host, the links of the mails included). The
+ * prefix can then be empty (path "/": the admin at the root of its host).
+ *
  * With languages of the content, the URLs of the actions of ModuleAction::WITH_LANGUAGE end with an optional
  * language ({language}, one of the languages of the content). "translate" (POST /{id}/translate/{language}) exists
  * only with languages of the content, and its language is required.
@@ -71,6 +75,7 @@ final class AdminRouteLoader extends Loader
    * @param list<string>   $languages  Languages of the content, an optional segment of the URLs when not empty
    * @param string|null    $routesHash Hash of the modules (ModuleRegistryPass): the cache of the routes is refreshed when it changes
    * @param string|null    $env
+   * @param string|null    $host       Host of the routes (admin.example.com), null or "" for every host
    *
    * @return void
    */
@@ -80,6 +85,7 @@ final class AdminRouteLoader extends Loader
     private readonly array $languages = [],
     private readonly ?string $routesHash = null,
     ?string $env = null,
+    private readonly ?string $host = null,
   ) {
     parent::__construct($env);
   }
@@ -112,7 +118,8 @@ final class AdminRouteLoader extends Loader
     {
       $routes->addResource(new ContainerParametersResource([ModuleRegistryPass::PARAMETER_ROUTES_HASH => $this->routesHash]));
     }
-    $prefix = '/'.trim($this->path, '/');
+    // "" for the root: "/" for the index, "/login" for the login...
+    $prefix = rtrim('/'.trim($this->path, '/'), '/');
     $pages = [
       self::ROUTE_INDEX => ['/', AdminController::class.'::index', ['GET']],
       self::ROUTE_LOGIN => ['/login', SecurityController::class.'::login', ['GET', 'POST']],
@@ -140,6 +147,10 @@ final class AdminRouteLoader extends Loader
       {
         $routes->add($name, $route);
       }
+    }
+    if (null !== $this->host && '' !== $this->host)
+    {
+      $routes->setHost($this->host);
     }
 
     return $routes;

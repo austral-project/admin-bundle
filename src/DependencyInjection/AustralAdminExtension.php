@@ -52,7 +52,10 @@ class AustralAdminExtension extends Extension implements PrependExtensionInterfa
 
   /**
    * prepend
-   * The modules of the admin (security, configuration), before the configuration of the application.
+   * The modules of the admin (security, configuration), before the configuration of the application. The
+   * parameters "austral_admin.path" and "austral_admin.host" are set here, before the other extensions are loaded:
+   * security.yaml uses them (pattern: ^%austral_admin.path%, host: %austral_admin.host%). load() sets them again
+   * from the validated configuration.
    *
    * @param ContainerBuilder $container
    *
@@ -62,16 +65,22 @@ class AustralAdminExtension extends Extension implements PrependExtensionInterfa
   {
     AdminModulesPrepender::prepend($container, \dirname(__DIR__, 2).'/config/austral_admin.yaml');
 
-    // Set before the other extensions are loaded: security.yaml uses it (pattern: ^%austral_admin.path%).
     $path = '/austral-admin';
+    $host = null;
     foreach ($container->getExtensionConfig('austral_admin') as $config)
     {
       if (\is_string($config['path'] ?? null) && '' !== $config['path'])
       {
         $path = $config['path'];
       }
+      if (\array_key_exists('host', $config) && (null === $config['host'] || \is_string($config['host'])))
+      {
+        $host = $config['host'];
+      }
     }
-    $container->setParameter('austral_admin.path', '/'.trim($container->getParameterBag()->resolveValue($path), '/'));
+    $bag = $container->getParameterBag();
+    $container->setParameter('austral_admin.path', Configuration::normalizePath((string) $bag->resolveValue($path)));
+    $container->setParameter('austral_admin.host', self::hostParameter(null === $host ? null : (string) $bag->resolveValue($host)));
   }
 
   /**
@@ -85,11 +94,13 @@ class AustralAdminExtension extends Extension implements PrependExtensionInterfa
   public function load(array $configs, ContainerBuilder $container): void
   {
     $config = $this->processConfiguration(new Configuration(), $configs);
-    $path = '/'.trim($config['path'], '/');
+    $path = Configuration::normalizePath($config['path']);
+    $host = $config['host'];
     $interfaceLanguages = array_values(array_unique($config['languages']['interface']));
     $contentLanguages = array_values(array_unique($config['languages']['content']));
 
     $container->setParameter('austral_admin.path', $path);
+    $container->setParameter('austral_admin.host', self::hostParameter($host));
     $container->setParameter('austral_admin.languages.interface', $interfaceLanguages);
     $container->setParameter('austral_admin.languages.content', $contentLanguages);
     // The configurations are merged again with the attributes AsAdminModule by ModuleRegistryPass (the YAML wins).
@@ -102,7 +113,8 @@ class AustralAdminExtension extends Extension implements PrependExtensionInterfa
 
     $container->getDefinition(AdminRouteLoader::class)
       ->setArgument('$path', $path)
-      ->setArgument('$languages', $contentLanguages);
+      ->setArgument('$languages', $contentLanguages)
+      ->setArgument('$host', $host);
     $container->getDefinition(ListConfigurator::class)->setArgument('$perPage', $config['list']['per_page']);
     $container->getDefinition(Exporter::class)->setArgument('$csvDelimiter', $config['export']['csv_delimiter']);
     $container->getDefinition(SecurityController::class)
@@ -144,6 +156,21 @@ class AustralAdminExtension extends Extension implements PrependExtensionInterfa
 
     $container->registerForAutoconfiguration(Admin::class)->addTag(self::TAG_ADMIN);
     $container->registerForAutoconfiguration(ModuleVariantProviderInterface::class)->addTag(self::TAG_VARIANT_PROVIDER);
+  }
+
+  /**
+   * hostParameter
+   * Value of the parameter "austral_admin.host": the host of the admin, or "" when the admin answers on every host,
+   * so that the parameter can be used in a string of a route or of security.yaml (host: '%austral_admin.host%'),
+   * where "" means every host.
+   *
+   * @param string|null $host
+   *
+   * @return string
+   */
+  private static function hostParameter(?string $host): string
+  {
+    return null === $host ? '' : strtolower(trim($host));
   }
 
   /**

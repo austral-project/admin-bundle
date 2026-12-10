@@ -226,7 +226,8 @@ default). Without build, the admin stops with "The build of the administration i
 ```yaml
 # config/packages/austral_admin.yaml
 austral_admin:
-    path:                   /austral-admin   # prefix of the URLs
+    path:                   /austral-admin   # prefix of the URLs, "/" only with a host
+    host:                   ~                # host of the admin (admin.example.com), null for every host
     name:                   Austral          # name of the project in the admin
     build:                  '%kernel.project_dir%/public/build/entrypoints.json'   # build of the project
     languages:
@@ -609,6 +610,103 @@ An asynchronous request (`X-Requested-With` or `Accept: application/json`) gets 
 `AdminUrlGenerator` (`austral.admin.url_generator`) builds the URLs of a module with its variants and its
 language.
 
+## Admin on a subdomain
+
+`host` serves the admin on its own host, for example `admin.example.com`, with the website on
+`www.example.com`. Without `host` (the default), nothing changes: the admin answers on every host.
+
+```yaml
+# config/packages/austral_admin.yaml
+austral_admin:
+    host:                   admin.example.com
+    path:                   /                # the admin at the root of its host (only allowed with a host)
+    security:
+        website_url:        https://www.example.com/   # "/" would be the admin itself
+```
+
+- Every route of the admin (pages, modules, login, logout, login link, password reset) gets this host: on another
+  host, the admin answers 404. The router generates its URLs on it: from another host (the website, a command), a
+  link to the admin is an absolute URL, and the links of the mails (password reset, login link) are on the host of
+  the admin.
+- `host` is a host name in lower case: no scheme, port, path, wildcard or route placeholder (`{domain}`). One host
+  only; for several hosts, keep `host` null and route them with the web server.
+- With `path: /`, the parameter `%austral_admin.path%` is empty: `^%austral_admin.path%` and
+  `^%austral_admin.path%/login` stay valid patterns.
+- The parameter `%austral_admin.host%` is the host, or empty without `host` (every host): it can be used in a
+  string of `security.yaml` or of a route.
+
+Add the host to the firewall and to the access rules of the admin (`config/packages/security.yaml`): with
+`path: /`, `^%austral_admin.path%` matches every URL, the host keeps the firewall and the rules on the admin.
+
+```yaml
+security:
+    firewalls:
+        austral_admin:
+            pattern:        ^%austral_admin.path%
+            host:           '%austral_admin.host%'
+            # ... (unchanged)
+    access_control:
+        - { path: '^%austral_admin.path%/(login|logout|password)', host: '%austral_admin.host%', roles: PUBLIC_ACCESS }
+        - { path: '^%austral_admin.path%', host: '%austral_admin.host%', roles: ROLE_ADMIN_ACCESS }
+```
+
+`host` in `security.yaml` is a regular expression that is not anchored: `admin.example.com` also matches
+`admin.example.com.other.net`. It only makes the firewall of the admin wider, never the admin reachable without it;
+set `framework.trusted_hosts` in production, so that the application only answers on its own hosts:
+
+```yaml
+# config/packages/framework.yaml
+framework:
+    trusted_hosts: [ '^admin\.example\.com$', '^www\.example\.com$' ]
+```
+
+The routes of the website do not get a host: on `admin.example.com`, a URL that is not a page of the admin may
+still be a page of the website. Give them `host: www.example.com` (or a condition) when the admin host should only
+serve the admin.
+
+### Sharing the login with the website
+
+By default, the admin and the website have separate sessions: the session cookie belongs to the host that set it
+(`admin.example.com`), and the website does not see the user of the admin. The bundle does not change this. To
+show something to a user logged in to the admin on the website (an editing toolbar, for example), share the
+session cookie between the subdomains and the security context between the firewalls:
+
+```yaml
+# config/packages/framework.yaml
+framework:
+    session:
+        cookie_domain:      .example.com     # the session cookie is sent to every subdomain of example.com
+        cookie_secure:      true
+        cookie_httponly:    true
+        cookie_samesite:    lax
+
+# config/packages/security.yaml
+security:
+    firewalls:
+        austral_admin:
+            host:           '%austral_admin.host%'
+            context:        austral          # same context: the user of one firewall is known by the other
+            # ...
+        main:
+            context:        austral
+            # ...
+```
+
+Before doing it:
+
+- The session cookie is sent to **every** subdomain of `example.com`: only share it when all of them are yours and
+  trusted (no user content, no third-party service on a subdomain). A cross-site scripting flaw on any of them can
+  use the session of the admin.
+- Keep `cookie_secure`, `cookie_httponly` and `cookie_samesite: lax` (`strict` would drop the session on the
+  links from another site, `none` sends it to the requests of other sites).
+- A firewall `context` shares the user, not the rights: the access rules of the admin stay on its host, and the
+  website checks the roles itself (`is_granted('ROLE_ADMIN_ACCESS')`).
+- After changing `cookie_domain`, the old host-only cookies stay in the browsers until they expire: the users may
+  have two session cookies and appear logged out once; log out and in again, or rename the cookie
+  (`framework.session.name`) to start clean.
+- The remember-me cookie (`remember_me` of the firewall) has its own `domain` option; leave it on the host of the
+  admin unless the website needs it.
+
 ## Security screens
 
 - **Login** with `form_login` (CSRF id `authenticate`), links to the login link and the password reset when they
@@ -620,7 +718,7 @@ language.
   the new password at least 8 characters with a lowercase, an uppercase and a digit.
 - **Mails**: with symfony/mailer and `mail.from`, the links are sent by mail (templates `email/*.html.twig`).
   Without, listen to `SecurityEvents::PASSWORD_RESET_REQUESTED` and `LOGIN_LINK_REQUESTED`.
-- **My account** (`/me`): name, email, username, language, theme and password, the current password required. It is
+- **My account** (`/me`): name, email, username, language, theme and password, the current password required only to change it. It is
   the form of the module `account` of the bridge of security-bundle (`AccountAdmin`), drawn by `FormPage` as any
   form: every user of the admin opens it without a role (the roles of the module guard its own routes `/account`
   only), every query of the module is restricted to his account. Change its fields with an Admin class of your own:

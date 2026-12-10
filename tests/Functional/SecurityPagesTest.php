@@ -142,7 +142,7 @@ final class SecurityPagesTest extends AdminWebTestCase
     self::assertResponseStatusCodeSame(404);
   }
 
-  public function testMyAccountNeedsTheCurrentPassword(): void
+  public function testMyAccountNeedsTheCurrentPasswordOnlyToChangeThePassword(): void
   {
     $this->login('admin');
     $crawler = $this->client->request('GET', '/austral-admin/me');
@@ -153,15 +153,16 @@ final class SecurityPagesTest extends AdminWebTestCase
     self::assertCount(0, $crawler->filter('button[name="_save"][value="back"]'), 'No list to go back to.');
     self::assertCount(0, $crawler->filter('a[href^="/austral-admin/account"]'), 'No action of the module.');
 
-    $form = $crawler->filter('form[name="form"]')->form(['form[firstname]' => 'Jane', 'form[email]' => 'other@austral.dev', 'form[currentPassword]' => 'wrong']);
+    $newPassword = ['form[plainPassword][first]' => 'NewSecret1', 'form[plainPassword][second]' => 'NewSecret1'];
+    $form = $crawler->filter('form[name="form"]')->form($newPassword + ['form[email]' => 'other@austral.dev', 'form[currentPassword]' => 'wrong']);
     $this->client->submit($form);
-    self::assertResponseStatusCodeSame(422);
+    self::assertResponseStatusCodeSame(422, 'A new password needs the current password.');
     $this->doctrine()->clear();
     self::assertSame('admin@austral.dev', $this->findUser('admin')->getEmail());
 
     $crawler = $this->client->request('GET', '/austral-admin/me');
     self::assertResponseIsSuccessful('The user of the session keeps his values.');
-    $form = $crawler->filter('form[name="form"]')->form(['form[firstname]' => 'Jane', 'form[currentPassword]' => 'secret']);
+    $form = $crawler->filter('form[name="form"]')->form(['form[firstname]' => 'Jane']);
     $this->client->submit($form);
     self::assertResponseRedirects('/austral-admin/me');
     $this->client->followRedirect();
