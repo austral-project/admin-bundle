@@ -11,7 +11,9 @@
 import "@austral/design/styles/app.scss";
 import "@austral/admin/styles/admin.scss";
 import { Loader, DomEventManager } from "@austral/design";
+import initInterfaceTheme from "./modules/interface-theme.js";
 
 DomEventManager.addListener("DOMContentLoaded", async () => {
   await Loader.initialize();
+  initInterfaceTheme();
 });

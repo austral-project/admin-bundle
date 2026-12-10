@@ -718,6 +718,8 @@ Before doing it:
   the new password at least 8 characters with a lowercase, an uppercase and a digit.
 - **Mails**: with symfony/mailer and `mail.from`, the links are sent by mail (templates `email/*.html.twig`).
   Without, listen to `SecurityEvents::PASSWORD_RESET_REQUESTED` and `LOGIN_LINK_REQUESTED`.
+- **Theme of the interface**: the account menu of the header has a switcher (automatic, light, dark) that applies
+  the theme at once and saves it for the user of the session (`POST /me/theme`, CSRF token of the admin).
 - **My account** (`/me`): name, email, username, language, theme and password, the current password required only to change it. It is
   the form of the module `account` of the bridge of security-bundle (`AccountAdmin`), drawn by `FormPage` as any
   form: every user of the admin opens it without a role (the roles of the module guard its own routes `/account`

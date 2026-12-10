@@ -53,6 +53,19 @@ final class AdminController extends AbstractAdminController
   }
 
   /**
+   * accountTheme
+   * Theme of the interface of the user of the session (switcher of the account menu).
+   *
+   * @return Response
+   */
+  public function accountTheme(): Response
+  {
+    $this->handler()->accountTheme();
+
+    return $this->respond();
+  }
+
+  /**
    * list
    *
    * @return Response

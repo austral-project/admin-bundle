@@ -16,11 +16,14 @@ namespace Austral\AdminBundle\Page;
 use Austral\AdminBundle\Module\ModuleFactory;
 use Austral\AdminBundle\Routing\AdminRouteLoader;
 use Austral\AdminBundle\Routing\AdminUrlGenerator;
+use Austral\AdminBundle\Security\CsrfGuard;
 use Austral\AdminBundle\View\AdminView;
 use Austral\SecurityBundle\Entity\Interfaces\UserInterface;
 use Austral\SecurityBundle\EntityManager\Interfaces\UserEntityManagerInterface;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
@@ -32,6 +35,9 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
  * module: the roles of the module only guard its own routes. The fields are changed as for any module (its Admin
  * class, AdminEvents::FORM_CONFIGURE). Called by AdminHandler::account().
  *
+ * The theme of the interface is also changed from the account menu (switcher of the header, POST to
+ * /me/theme with the CSRF token of the admin): AdminHandler::accountTheme().
+ *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
 final class AccountPage
@@ -41,6 +47,24 @@ final class AccountPage
   public const string TITLE = 'account.title';
 
   /**
+   * Field of the theme of the interface (switcher of the account menu).
+   *
+   * @var string
+   */
+  public const string THEME_FIELD = 'interfaceTheme';
+
+  /**
+   * Themes of the interface accepted from the account menu.
+   *
+   * @var list<string>
+   */
+  public const array THEMES = [
+    UserInterface::USER_INTERFACE_AUTO,
+    UserInterface::USER_INTERFACE_LIGHT,
+    UserInterface::USER_INTERFACE_DARK,
+  ];
+
+  /**
    * __construct
    *
    * @param TokenStorageInterface      $tokenStorage
@@ -48,6 +72,7 @@ final class AccountPage
    * @param FormPage                   $formPage
    * @param ModuleFactory              $moduleFactory
    * @param AdminUrlGenerator          $urls
+   * @param CsrfGuard                  $csrf
    *
    * @return void
    */
@@ -57,6 +82,7 @@ final class AccountPage
     private readonly FormPage $formPage,
     private readonly ModuleFactory $moduleFactory,
     private readonly AdminUrlGenerator $urls,
+    private readonly CsrfGuard $csrf,
   ) {
   }
 
@@ -68,16 +94,11 @@ final class AccountPage
    *
    * @return Response|AdminView
    *
-   * @throws AccessDeniedException without an Austral user
-   * @throws \LogicException       without the module "account" (the Admin bridge of security-bundle)
+   * @throws \LogicException without the module "account" (the Admin bridge of security-bundle)
    */
   public function handle(Request $request): Response|AdminView
   {
-    $user = $this->tokenStorage->getToken()?->getUser();
-    if (!$user instanceof UserInterface)
-    {
-      throw new AccessDeniedException('My account needs an Austral user.');
-    }
+    $user = $this->user();
     if (!$this->moduleFactory->getRegistry()->has(self::MODULE))
     {
       throw new \LogicException(\sprintf('My account needs the admin module "%s" (the Admin bridge of austral/security-bundle).', self::MODULE));
@@ -103,5 +124,58 @@ final class AccountPage
       'heading' => self::TITLE,
       'languages' => false,
     ] + $result->vars, $result->status, self::TITLE, true);
+  }
+
+  /**
+   * saveInterfaceTheme
+   * Saves the theme of the interface of the user of the session (auto, light or dark), sent by the switcher of the
+   * account menu. A request of the script of the admin (X-Requested-With) gets an empty response, any other one is
+   * redirected to the page it comes from when it is a page of the site, otherwise to the dashboard.
+   *
+   * @param Request $request
+   *
+   * @return Response
+   *
+   * @throws BadRequestHttpException with an unknown theme
+   */
+  public function saveInterfaceTheme(Request $request): Response
+  {
+    $user = $this->user();
+    $this->csrf->check($request);
+    $theme = $request->request->get(self::THEME_FIELD);
+    if (!\is_string($theme) || !\in_array($theme, self::THEMES, true))
+    {
+      throw new BadRequestHttpException('Unknown theme of the interface.');
+    }
+    $user->setInterfaceTheme($theme);
+    $this->users->updateUser($user);
+
+    if ($request->isXmlHttpRequest())
+    {
+      return new Response(null, Response::HTTP_NO_CONTENT);
+    }
+    $referer = $request->headers->get('referer');
+    $site = $request->getSchemeAndHttpHost().$request->getBasePath().'/';
+
+    return new RedirectResponse(\is_string($referer) && str_starts_with($referer, $site) ? $referer : $this->urls->route(AdminRouteLoader::ROUTE_INDEX));
+  }
+
+  /**
+   * user
+   * The Austral user of the session.
+   *
+   * @return UserInterface
+   *
+   * @throws AccessDeniedException without an Austral user
+   */
+  private function user(): UserInterface
+  {
+    $user = $this->tokenStorage->getToken()?->getUser();
+    if (!$user instanceof UserInterface)
+    {
+      throw new AccessDeniedException('My account needs an Austral user.');
+    }
+
+    return $user;
   }
 }

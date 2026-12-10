@@ -66,6 +66,7 @@ final class AdminRouteLoader extends Loader
   public const string ROUTE_PASSWORD_FORGOT = 'austral_admin_security_password_forgot';
   public const string ROUTE_PASSWORD_RESET = 'austral_admin_security_password_reset';
   public const string ROUTE_ACCOUNT = 'austral_admin_my_account';
+  public const string ROUTE_ACCOUNT_THEME = 'austral_admin_my_account_theme';
 
   /**
    * __construct
@@ -129,6 +130,7 @@ final class AdminRouteLoader extends Loader
       self::ROUTE_PASSWORD_FORGOT => ['/password/forgot', SecurityController::class.'::passwordForgot', ['GET', 'POST']],
       self::ROUTE_PASSWORD_RESET => ['/password/reset/{token}', SecurityController::class.'::passwordReset', ['GET', 'POST']],
       self::ROUTE_ACCOUNT => ['/me', AdminController::class.'::account', ['GET', 'POST']],
+      self::ROUTE_ACCOUNT_THEME => ['/me/theme', AdminController::class.'::accountTheme', ['POST']],
     ];
     foreach ($pages as $name => [$path, $controller, $methods])
     {

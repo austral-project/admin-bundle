@@ -1129,6 +1129,21 @@
     "requirements": [],
     "condition": ""
   },
+  "austral_admin_my_account_theme": {
+    "path": "/austral-admin/me/theme",
+    "host": "",
+    "methods": [
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::accountTheme",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent"
+    },
+    "requirements": [],
+    "condition": ""
+  },
   "austral_admin_security_login": {
     "path": "/austral-admin/login",
     "host": "",

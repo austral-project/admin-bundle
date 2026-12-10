@@ -59,5 +59,18 @@
     }
   }
 
+  #toast-account {
+    --toast-width: 28rem;
+    .buttons-area {
+      .buttons-content {
+        gap: var(--margin-sm);
+      }
+    }
+    .account-interface-theme {
+      margin-top: var(--margin-md);
+      padding-top: var(--margin-md);
+      border-top: 1px solid var(--content-border-color);
+    }
+  }
 
 }

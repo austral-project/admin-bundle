@@ -111,6 +111,7 @@ services:
       $formPage: '@Austral\AdminBundle\Page\FormPage'
       $moduleFactory: '@Austral\AdminBundle\Module\ModuleFactory'
       $urls: '@Austral\AdminBundle\Routing\AdminUrlGenerator'
+      $csrf: '@Austral\AdminBundle\Security\CsrfGuard'
 
   Austral\AdminBundle\Page\EntityActions:
     arguments:

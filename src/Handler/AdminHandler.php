@@ -249,6 +249,17 @@ final class AdminHandler extends HttpHandler
   }
 
   /**
+   * accountTheme
+   * Saves the theme of the interface of the user of the session.
+   *
+   * @return void
+   */
+  public function accountTheme(): void
+  {
+    $this->setResponse($this->accountPage->saveInterfaceTheme($this->request()));
+  }
+
+  /**
    * list
    *
    * @return void

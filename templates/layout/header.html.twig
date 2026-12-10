@@ -32,6 +32,7 @@
       </twig:Austral:Button>
 
       <div id="toast-account" class="toast-container" data-toast="" data-toast-position="right-bottom" data-toast-position-origin="#toast-account-trigger">
+        {#- Theme of the interface: saved at once by assets/modules/interface-theme.js (POST, CSRF token of the admin) -#}
         <twig:Austral:Buttons theme="full" direction="columns">
           <twig:block name="buttons">
             <twig:Austral:Button
@@ -62,6 +63,29 @@
             </twig:Austral:Button>
           </twig:block>
         </twig:Austral:Buttons>
+
+        {%- set interfaceTheme = app.user.interfaceTheme|default('auto') -%}
+        <form class="account-interface-theme" method="post" action="{{ path('austral_admin_my_account_theme') }}" data-interface-theme>
+          <input type="hidden" name="_token" value="{{ austral_admin_csrf_token() }}">
+          {#- Same row as a ChoiceField of a form: the styles of the switcher are declared on .field-row-switcher -#}
+          <twig:Austral:Form:Row tag="div" typeField="switcher" name="interfaceTheme">
+            <twig:block name="field">
+              <twig:Austral:Form:Fields:Switcher
+                theme="solid"
+                size="compact"
+                attr="{{ {'role': 'radiogroup', 'aria-label': 'fields.interfaceTheme.entitled'|trans({}, 'austral')} }}"
+                choices="{{ ['auto', 'light', 'dark']|map(theme => {
+                  id: 'account-interface-theme-' ~ theme,
+                  name: 'interfaceTheme',
+                  label: ('choices.interfaceTheme.' ~ theme)|trans({}, 'austral'),
+                  value: theme,
+                  checked: theme == interfaceTheme
+                }) }}"
+              />
+            </twig:block>
+          </twig:Austral:Form:Row>
+        </form>
+
       </div>
     </div>
   </div>
