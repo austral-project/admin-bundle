@@ -48,12 +48,12 @@
       <twig:Austral:Breadcrumb items="{{ breadcrumb }}"></twig:Austral:Breadcrumb>
     </div>
     <main id="austral-admin-content" class="austral-admin-main">
+      {#- Flash messages: notifications of the design system (stack fixed on the screen, module Notification), in the
+       # main content so that a page reloaded by ReloadTrigger brings its own -#}
       {%- block flashes -%}
-        {%- for type, messages in app.flashes -%}
-          {%- for message in messages -%}
-            <div class="austral-admin-flash austral-admin-flash--{{ type }}" role="{{ type == 'error' ? 'alert' : 'status' }}">{{ message|trans }}</div>
-          {%- endfor -%}
-        {%- endfor -%}
+        {{- include('@AustralDesign/components/notification/notifications.html.twig', {
+          flashes: app.flashes|map(messages => messages|map(message => message|trans))
+        }) -}}
       {%- endblock -%}
       {%- block content -%}{%- endblock -%}
     </main>

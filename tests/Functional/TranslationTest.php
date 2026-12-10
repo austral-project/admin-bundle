@@ -94,7 +94,7 @@ final class TranslationTest extends AdminWebTestCase
     $crawler = $this->client->followRedirect();
     self::assertResponseIsSuccessful();
     self::assertCount(1, $crawler->filter('form#austral-admin-form'), 'The form in the new language.');
-    self::assertStringContainsString('The translation is created.', $crawler->filter('.austral-admin-flash--success')->text());
+    self::assertStringContainsString('The translation is created.', $crawler->filter('.notification-success')->text());
     self::assertSame(['en', 'fr'], $this->languages($post), 'Saved in the database.');
     $english = $this->translation($post, 'en');
     $french = $this->translation($post, 'fr');
@@ -167,8 +167,8 @@ final class TranslationTest extends AdminWebTestCase
     $crawler = $this->client->request('POST', "/austral-admin/posts/{$post->getId()}/edit/en", ['form' => ['name' => 'Changed', 'title' => 'Hello', '_token' => $token]]);
 
     self::assertResponseStatusCodeSame(409);
-    self::assertStringContainsString('This element has no translation in this language', $crawler->filter('.austral-admin-flash--error')->text());
-    self::assertCount(0, $crawler->filter('.austral-admin-flash--success'), 'Never "saved".');
+    self::assertStringContainsString('This element has no translation in this language', $crawler->filter('.notification-error')->text());
+    self::assertCount(0, $crawler->filter('.notification-success'), 'Never "saved".');
     self::assertSame(['fr'], $this->languages($post));
     self::assertSame('Bonjour', $this->translation($post, 'fr')->getTitle());
     self::assertSame('Post', $this->reloadPost($post)->getName());

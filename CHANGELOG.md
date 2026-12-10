@@ -13,6 +13,7 @@ every page goes through http-bundle (`AdminHttpEvent`, `HttpAdminEventSubscriber
 
 ### Added
 
+- Flash messages of the admin shown as notifications of design-bundle (stack fixed on the screen, `@AustralDesign/components/notification/notifications.html.twig`, block `flashes` of `layout.html.twig`) instead of unstyled `div.austral-admin-flash`; the pages of the firewall keep their alerts in the login card
 - Theme of the interface in the account menu of the header: a switcher (auto, light, dark, design-bundle `Austral:Form:Fields:Switcher`) applies the theme at once and saves it for the user of the session (`assets/modules/interface-theme.js`; route `austral_admin_my_account_theme`, `POST /me/theme` with the CSRF token of the admin, `AccountPage::saveInterfaceTheme()`: 204 for the script, else a redirect to the page of the site it comes from; 400 for an unknown theme)
 - `host` (null by default: no change): the admin on its own host (`admin.example.com`). Every route of `AdminRouteLoader` (pages, modules, login, logout, login link, password reset, my account) gets this host, so the admin answers 404 on another host and its URLs are generated on it (absolute from another host, links of the mails included); `path` can then be `/` (the parameter `%austral_admin.path%` is then empty). Validated: a host name, no scheme, port, path, wildcard or placeholder (`{domain}`). Parameter `%austral_admin.host%` (empty without host), for `host:` of the firewall and of the access rules in security.yaml; README section "Admin on a subdomain" (sharing the session with the website: `cookie_domain`, firewall `context`, warnings)
 - Action `translate` of the entity modules (`ModuleAction::TRANSLATE`, right of the edition, role `_EDIT`; route `POST /{id}/translate/{language}` with the CSRF token of the admin, only with `languages.content`): creates the translation of a translated entity (`TranslateMasterInterface`) in a language of the content, a copy of its reference translation by the entity manager of the module (its event of duplication), then opens the form in this language (`flash.translated`); a translation that exists is not created again. The page of an entity opened in a language without translation shows a message and the button "Create the translation" (template `@AustralAdmin/module/translation.html.twig`, translations `translation.missing.*`, `actions.translate`) instead of the form
@@ -135,6 +136,8 @@ every page goes through http-bundle (`AdminHttpEvent`, `HttpAdminEventSubscriber
 
 ### Removed
 
+- `sweetalert2` from the dependencies of `@austral/admin` (removed from design-bundle 4.0)
+- Classes `austral-admin-flash`, `austral-admin-flash--<type>`: the flash messages are notifications (`notification`, `notification-<status>`)
 - Mercure notifications (notify-bundle), deployment push, conflict detection, guideline, HTTP cache clear, ping,
   popins of links and graphic items (their bundles bring them back through the events)
 - Commands `austral:admin:modules` and `austral:admin:conflict-detect`
