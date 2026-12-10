@@ -53,7 +53,7 @@ final class RoleTree
   }
 
   /**
-   * @return array<string, string> Role => name ("<module name> - <action>")
+   * @return array<string, string> Role => name ("<ancestor names / module name> - <action>")
    */
   public function roles(): array
   {
@@ -62,7 +62,7 @@ final class RoleTree
     {
       foreach ($module['roles'] as $role => $action)
       {
-        $roles[$role] ??= self::name($module['definition'], $action);
+        $roles[$role] ??= $this->name($module['definition'], $action);
       }
     }
 
@@ -70,13 +70,19 @@ final class RoleTree
   }
 
   /**
+   * Name of the role (unique column, the duplicates are refused by austral:admin:roles): the names of the
+   * ancestors and of the module, then the action ("Email - list", "Email / Templates - list").
+   *
    * @param ModuleDefinition $definition
    * @param string           $action
    *
    * @return string Name of the role, saved in the database
    */
-  public static function name(ModuleDefinition $definition, string $action): string
+  public function name(ModuleDefinition $definition, string $action): string
   {
-    return "{$definition->getName()} - {$action}";
+    $names = array_map(static fn (ModuleDefinition $ancestor): string => $ancestor->getName(), $this->registry->ancestors($definition));
+    $names[] = $definition->getName();
+
+    return implode(' / ', $names)." - {$action}";
   }
 }

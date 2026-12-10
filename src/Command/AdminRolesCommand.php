@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Austral\AdminBundle\Command;
 
 use Austral\AdminBundle\Security\RoleTree;
+use Austral\SecurityBundle\Entity\Interfaces\RoleInterface;
 use Austral\SecurityBundle\EntityManager\RoleEntityManager;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -25,6 +26,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * Austral Admin Roles Command.
  *
  * Creates the roles of the modules missing in the database (austral:admin:roles), --dry-run to list them only.
+ * Nothing is written when two roles have the same name (unique column).
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
@@ -66,6 +68,18 @@ final class AdminRolesCommand extends Command
       return Command::SUCCESS;
     }
     $io->table(['Role', 'Name'], array_map(static fn (string $role, string $name): array => [$role, $name], array_keys($missing), $missing));
+    if ($duplicates = $this->duplicates($missing, $existing))
+    {
+      $messages = ['Several roles have the same name, no role was created:'];
+      foreach ($duplicates as $name => $roles)
+      {
+        $messages[] = \sprintf('"%s": %s', $name, implode(', ', $roles));
+      }
+      $messages[] = 'Rename one of the modules ("name" in the configuration austral_admin).';
+      $io->error($messages);
+
+      return Command::FAILURE;
+    }
     if ($input->getOption('dry-run'))
     {
       $io->note(\sprintf('%d roles to create (dry run).', \count($missing)));
@@ -82,5 +96,31 @@ final class AdminRolesCommand extends Command
     $io->success(\sprintf('%d roles created.', \count($missing)));
 
     return Command::SUCCESS;
+  }
+
+  /**
+   * Names shared by several roles: between the roles to create, or with a role of the database.
+   *
+   * @param array<string, string>        $missing  Role => name, to create
+   * @param array<string, RoleInterface> $existing Role => entity, in the database
+   *
+   * @return array<string, list<string>> Name => roles ("(existing)" after the roles of the database)
+   */
+  private function duplicates(array $missing, array $existing): array
+  {
+    $roles = [];
+    foreach ($missing as $role => $name)
+    {
+      $roles[$name][] = $role;
+    }
+    foreach ($existing as $role => $entity)
+    {
+      if (isset($roles[$entity->getName()]))
+      {
+        $roles[$entity->getName()][] = "{$role} (existing)";
+      }
+    }
+
+    return array_filter($roles, static fn (array $names): bool => \count($names) > 1);
   }
 }

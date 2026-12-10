@@ -100,7 +100,7 @@ final class PagesTest extends AdminWebTestCase
     $tester->assertCommandIsSuccessful();
     $this->doctrine()->clear();
     $role = $this->doctrine()->getRepository(Role::class)->findOneBy(['role' => 'ROLE_LIBRARY_BOOKS_EDIT']);
-    self::assertSame('books - edit', $role?->getName());
+    self::assertSame('Library / books - edit', $role?->getName(), 'The names of the ancestors: unique in the database.');
     self::assertNotNull($this->doctrine()->getRepository(Role::class)->findOneBy(['role' => 'ROLE_LIBRARY']), 'A container has its role.');
     self::assertNotNull($this->doctrine()->getRepository(Role::class)->findOneBy(['role' => 'ROLE_STATUS_CONFIGURATION']));
     self::assertNotNull($this->doctrine()->getRepository(Role::class)->findOneBy(['role' => 'ROLE_PAGES_PUBLISH']), 'Extra actions have a role.');

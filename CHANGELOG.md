@@ -97,6 +97,7 @@ every page goes through http-bundle (`AdminHttpEvent`, `HttpAdminEventSubscriber
 
 ### Changed
 
+- **BREAKING** `RoleTree::name()` is no longer static (`$roleTree->name($definition, $action)`): the name of the role of a child module starts with the names of its ancestors (`Email / Templates - list`, `Email - list` for a root module); the roles already in the database keep their name
 - `path: /` without `host` is refused at the compilation of the container (its routes started with `//`); the routes of the admin are refreshed when `host` changes (`ModuleRegistryPass` hash)
 - **BREAKING** Actions of the headband of the form and of the lists of the admin: only the attributes of an allow list are rendered (`class`, `id`, `title`, `aria-*`, `data-*` except `data-confirm*`, `data-method`, `data-url`, `data-reload-trigger*`); `style`, `on*`, `href`, `target`, `rel`, `form*`… given in `attr` are dropped (filter `austral_admin_action_attr`)
 - **BREAKING** Lists of the admin: a POST row action (form with the CSRF token, or `data-confirm-url`) whose URL is not of the site is no longer rendered
@@ -124,6 +125,7 @@ every page goes through http-bundle (`AdminHttpEvent`, `HttpAdminEventSubscriber
 
 ### Fixed
 
+- `austral:admin:roles` checks the names of the roles before writing (unique column): two roles to create with the same name, or a role to create with the name of a role of the database, stop the command with an error listing them (also with `--dry-run`), nothing is written
 - Translated entity opened in a language without translation: the form wrote into a copy of the reference translation made in memory by entity-translate-bundle (never added to the entity nor saved) and said "The changes are saved." while nothing was saved. The page now offers to create the translation; a form sent in this language is refused (HTTP 409, `flash.translation_missing`); `FormPage::save()` throws a `\LogicException` when the current translation of the entity is not one of its translations (nothing saved, no event)
 - Sort: the positions given again were those of the entities sorted only, so equal positions (the default one, never sorted) could not change and could stay equal; every entity of the module (its query of sort) is now renumbered 1, 2, 3... in the order by position, the entities sent taking their places in the new order (`SortAdminEvent` receives the entities whose position changed)
 - Form of a module: the attributes of the form (`novalidate`, `FormMapper::setAttr()`, `data-reload-trigger` of the theme) were replaced by the `attr` given to `form_start()` (id and class); they are kept.
