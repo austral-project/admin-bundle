@@ -40,6 +40,7 @@ use Symfony\Component\String\UnicodeString;
  *   entity_manager: ?string,
  *   entity: ?string,
  *   navigation: array{enabled: bool, position: int},
+ *   tile: array{enabled: bool, position: int},
  *   translate: ?string,
  *   sortable: ?string,
  *   truncate: bool,
@@ -92,6 +93,7 @@ final class ModuleDefinition
       'entity_manager' => null,
       'entity' => null,
       'navigation' => ['enabled' => true, 'position' => 0],
+      'tile' => ['enabled' => true, 'position' => 0],
       'translate' => null,
       'sortable' => null,
       'truncate' => false,
@@ -121,6 +123,7 @@ final class ModuleDefinition
     $definition['name'] ??= $definition['key'];
     $definition['security_key'] ??= $definition['path'];
     $definition['navigation'] += ['enabled' => true, 'position' => 0];
+    $definition['tile'] += ['enabled' => true, 'position' => 0];
 
     /* @phpstan-var DefinitionArray $definition */
     return new self($definition);
@@ -292,6 +295,22 @@ final class ModuleDefinition
   public function getNavigationPosition(): int
   {
     return $this->definition['navigation']['position'];
+  }
+
+  /**
+   * @return bool
+   */
+  public function isTileEnabled(): bool
+  {
+    return $this->definition['tile']['enabled'];
+  }
+
+  /**
+   * @return int
+   */
+  public function getTilePosition(): int
+  {
+    return $this->definition['tile']['position'];
   }
 
   /**

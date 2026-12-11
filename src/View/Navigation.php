@@ -38,6 +38,9 @@ use Symfony\Contracts\Service\ResetInterface;
  */
 final class Navigation implements ResetInterface
 {
+  public const TYPE_NAVIGATION = 'navigation';
+  public const TYPE_TILE = 'tile';
+
   /**
    * @var list<array<string, mixed>>|null
    */
@@ -93,31 +96,32 @@ final class Navigation implements ResetInterface
    * Children of a module that the user can open (tiles of a container module).
    *
    * @param ModuleDefinition $definition
+   * @param string           $typeList
    *
    * @return list<array<string, mixed>>
    */
-  public function children(ModuleDefinition $definition): array
+  public function children(ModuleDefinition $definition, string $typeList = self::TYPE_NAVIGATION): array
   {
-    return $this->items($this->registry->children($definition), null, false);
+    return $this->items($this->registry->children($definition), null, $typeList);
   }
 
   /**
    * @param list<ModuleDefinition> $definitions
    * @param string|null            $current
-   * @param bool                   $navigationOnly
+   * @param string                 $typeList
    *
    * @return list<array<string, mixed>>
    */
-  private function items(array $definitions, ?string $current, bool $navigationOnly = true): array
+  private function items(array $definitions, ?string $current, string $typeList = self::TYPE_NAVIGATION): array
   {
     $items = [];
     foreach ($definitions as $definition)
     {
-      if (($navigationOnly && !$definition->isNavigationEnabled()) || !$this->access->isGranted($definition, ModuleAction::LIST))
+      if ((self::TYPE_NAVIGATION === $typeList && !$definition->isNavigationEnabled()) || (self::TYPE_TILE === $typeList && !$definition->isTileEnabled()) || !$this->access->isGranted($definition, ModuleAction::LIST))
       {
         continue;
       }
-      $children = $navigationOnly ? $this->items($this->registry->children($definition), $current) : [];
+      $children = self::TYPE_NAVIGATION === $typeList ? $this->items($this->registry->children($definition), $current) : [];
       $path = $definition->getPath();
       $inside = null !== $current && ($current === $path || str_starts_with($current, $path.'/'));
       $childInside = [] !== array_filter($children, static fn (array $child): bool => true === $child['current'] || true === $child['open']);

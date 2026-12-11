@@ -321,7 +321,7 @@ final class AdminHandler extends HttpHandler
       'image' => null,
       'url' => $item['url'],
       'attributes' => [],
-    ], $this->navigation->children($this->getModule()->getDefinition()));
+    ], $this->navigation->children($this->getModule()->getDefinition(), Navigation::TYPE_TILE));
 
     $this->view(new AdminView('container', self::TEMPLATE_TILES, ['tiles' => $tiles]));
   }

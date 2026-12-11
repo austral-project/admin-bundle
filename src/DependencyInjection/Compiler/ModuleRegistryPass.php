@@ -249,6 +249,10 @@ final class ModuleRegistryPass implements CompilerPassInterface
         'enabled' => (bool) ($module['navigation']['enabled'] ?? true),
         'position' => (int) ($module['navigation']['position'] ?? 0),
       ],
+      'tile' => [
+        'enabled' => (bool) ($module['tile']['enabled'] ?? true),
+        'position' => (int) ($module['tile']['position'] ?? 0),
+      ],
       'translate' => self::string($module['translate'] ?? null),
       'sortable' => null !== $entityManager ? $sortable : null,
       'truncate' => null !== $entityManager && (bool) ($module['truncate'] ?? false),
