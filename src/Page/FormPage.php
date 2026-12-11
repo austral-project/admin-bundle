@@ -117,14 +117,15 @@ final class FormPage
   {
     $create = null === $id;
     $object = $create ? $this->newObject($module) : $this->query->find($module, $request, $id);
-    if (!$create && $object instanceof TranslateMasterInterface)
+    if ($object instanceof TranslateMasterInterface)
     {
       $language = $module->getLanguage() ?? self::defaultLanguage($object, $request);
-      if (null !== $object->getTranslateReferent() && null === $object->getTranslateByLanguage($language))
+      if (!$create && null !== $object->getTranslateReferent() && null === $object->getTranslateByLanguage($language))
       {
         return $this->missingTranslation($module, $request, $object, $language);
       }
-      // Without language in the URL, createForm() keeps the language set here
+      // Without language in the URL, createForm() keeps the language set here; a new object gets its first
+      // translation in this language (the default language with one language)
       $object->setCurrentLanguage($language);
     }
     $form = $this->createForm($module, $request, $object, $create);
