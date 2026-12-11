@@ -26,7 +26,7 @@ list:
   empty:                                        Rien à afficher
   actions:                                      Actions
   sort:
-    entitled:                                   Ordre
+    entitled:                                   Position
     handle:                                     Déplacer pour changer l’ordre
   pagination:
     title:                                      Pagination
