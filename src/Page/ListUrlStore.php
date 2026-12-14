@@ -46,7 +46,7 @@ final class ListUrlStore
   {
     if ($request->hasSession())
     {
-      $request->getSession()->set(self::key($module), $request->getRequestUri());
+      $request->getSession()->set($this->key($module), $request->getRequestUri());
     }
   }
 
@@ -58,9 +58,9 @@ final class ListUrlStore
    */
   public function get(Module $module, Request $request): string
   {
-    $url = $request->hasSession() ? $request->getSession()->get(self::key($module)) : null;
+    $url = $request->hasSession() ? $request->getSession()->get($this->key($module)) : null;
 
-    return self::isLocal($url) ? $url : $this->urls->module($module);
+    return $this->isLocal($url) ? $url : $this->urls->module($module);
   }
 
   /**
@@ -72,7 +72,7 @@ final class ListUrlStore
    *
    * @phpstan-assert-if-true string $url
    */
-  private static function isLocal(mixed $url): bool
+  private function isLocal(mixed $url): bool
   {
     return \is_string($url) && 1 === preg_match('#^/(?![/\\\\])#', $url);
   }
@@ -82,7 +82,7 @@ final class ListUrlStore
    *
    * @return string
    */
-  private static function key(Module $module): string
+  private function key(Module $module): string
   {
     return self::SESSION_PREFIX.implode('/', [$module->getPath(), ...$module->getVariantKeys()]).'@'.($module->getLanguage() ?? '');
   }

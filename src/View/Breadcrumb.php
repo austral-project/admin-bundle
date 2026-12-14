@@ -55,29 +55,29 @@ final class Breadcrumb
    */
   public function build(?Module $module = null, ?string $last = null, bool $lastTranslate = false): array
   {
-    $items = [self::item('breadcrumb.dashboard', true, $this->urls->route(AdminRouteLoader::ROUTE_INDEX))];
+    $items = [$this->item('breadcrumb.dashboard', true, $this->urls->route(AdminRouteLoader::ROUTE_INDEX))];
     if (null !== $module)
     {
       $definition = $module->getDefinition();
       foreach ($this->registry->ancestors($definition) as $ancestor)
       {
-        $items[] = self::item("pages.names.{$ancestor->getTranslationKey()}.plural", true, $this->access->isGranted($ancestor, ModuleAction::LIST) ? $this->urls->definition($ancestor) : null);
+        $items[] = $this->item("pages.names.{$ancestor->getTranslationKey()}.plural", true, $this->access->isGranted($ancestor, ModuleAction::LIST) ? $this->urls->definition($ancestor) : null);
       }
-      $items[] = self::item("pages.names.{$definition->getTranslationKey()}.plural", true, $this->urls->definition($definition));
+      $items[] = $this->item("pages.names.{$definition->getTranslationKey()}.plural", true, $this->urls->definition($definition));
       $chosen = [];
       foreach ($module->getVariants() as $variant)
       {
         $chosen[] = $variant;
-        $items[] = self::item($variant->name, false, $this->urls->module($module->withVariants($chosen)));
+        $items[] = $this->item($variant->name, false, $this->urls->module($module->withVariants($chosen)));
       }
     }
     if (null !== $last)
     {
-      $items[] = self::item($last, $lastTranslate, null);
+      $items[] = $this->item($last, $lastTranslate, null);
     }
     // The current page is not a link.
     $current = array_pop($items);
-    $items[] = self::item($current['entitled'], $current['translate'], null);
+    $items[] = $this->item($current['entitled'], $current['translate'], null);
 
     return $items;
   }
@@ -91,7 +91,7 @@ final class Breadcrumb
    *
    * @phpstan-return BreadcrumbItem
    */
-  private static function item(string $entitled, bool $translate, ?string $url): array
+  private function item(string $entitled, bool $translate, ?string $url): array
   {
     return ['entitled' => $entitled, 'translate' => $translate, 'parameters' => [], 'url' => $url];
   }

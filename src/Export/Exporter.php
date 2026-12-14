@@ -115,8 +115,8 @@ final class Exporter
     $response = new StreamedResponse(match ($format)
     {
       'csv' => fn () => $this->csv($headers, $rows()),
-      'json' => static fn () => self::json($headers, $rows()),
-      default => static fn () => self::xlsx($headers, $rows()),
+      'json' => fn () => $this->json($headers, $rows()),
+      default => fn () => $this->xlsx($headers, $rows()),
     });
     $response->headers->set('Content-Type', self::CONTENT_TYPES[$format]);
     $filename = "{$event->getFilename()}.{$format}";
@@ -206,7 +206,7 @@ final class Exporter
    *
    * @throws \JsonException
    */
-  private static function json(array $headers, iterable $rows): void
+  private function json(array $headers, iterable $rows): void
   {
     echo '[';
     $first = true;
@@ -229,12 +229,12 @@ final class Exporter
    *
    * @return void
    */
-  private static function xlsx(array $headers, iterable $rows): void
+  private function xlsx(array $headers, iterable $rows): void
   {
     $spreadsheet = new Spreadsheet();
     $sheet = $spreadsheet->getActiveSheet();
     $line = 1;
-    foreach ([array_values($headers), ...self::lines($headers, $rows)] as $values)
+    foreach ([array_values($headers), ...$this->lines($headers, $rows)] as $values)
     {
       foreach ($values as $index => $value)
       {
@@ -253,7 +253,7 @@ final class Exporter
    *
    * @return \Generator<int, list<string>>
    */
-  private static function lines(array $headers, iterable $rows): \Generator
+  private function lines(array $headers, iterable $rows): \Generator
   {
     foreach ($rows as $row)
     {

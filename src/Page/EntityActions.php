@@ -265,7 +265,7 @@ final class EntityActions
     }
 
     $raw = $request->query->get('value', $request->request->get('value'));
-    $allowed = self::allowedValues($column);
+    $allowed = $this->allowedValues($column);
     if (!\is_scalar($raw) || !\array_key_exists((string) $raw, $allowed))
     {
       throw new BadRequestHttpException(\sprintf('The value is not a value of the column "%s".', $field));
@@ -275,7 +275,7 @@ final class EntityActions
     {
       throw new BadRequestHttpException(\sprintf('The property of the column "%s" cannot be written.', $field));
     }
-    $value = self::convert($allowed[(string) $raw], $this->propertyAccessor->getValue($object, $path));
+    $value = $this->convert($allowed[(string) $raw], $this->propertyAccessor->getValue($object, $path));
     $this->propertyAccessor->setValue($object, $path, $value);
     $this->dispatcher->dispatch(new ObjectAdminEvent($module, $request, $object, null, $field, $value), AdminEvents::TOGGLE);
     $this->save($module, $object);
@@ -360,7 +360,7 @@ final class EntityActions
    *
    * @return array<string, mixed> Key of a value => value
    */
-  private static function allowedValues(Column $column): array
+  private function allowedValues(Column $column): array
   {
     if ($column instanceof SwitchColumn)
     {
@@ -391,7 +391,7 @@ final class EntityActions
    *
    * @return mixed
    */
-  private static function convert(mixed $value, mixed $current): mixed
+  private function convert(mixed $value, mixed $current): mixed
   {
     $key = (string) ChoicesColumn::choiceKey($value);
 

@@ -77,7 +77,7 @@ final class ListConfigurator
   public function configureList(Module $module, Request $request, bool $sortable = false): ListAdminEvent
   {
     $event = null;
-    $this->listMapperFactory->create(self::name('list', $module), ['translation_domain' => self::TRANSLATION_DOMAIN], function (ListMapper $mapper) use ($module, $request, $sortable, &$event): void {
+    $this->listMapperFactory->create($this->name('list', $module), ['translation_domain' => self::TRANSLATION_DOMAIN], function (ListMapper $mapper) use ($module, $request, $sortable, &$event): void {
       $this->addDefaultActions($mapper, $module);
       $event = $this->dispatcher->dispatch(new ListAdminEvent($module, $request, $mapper, $this->urls, $this->perPage), AdminEvents::LIST_CONFIGURE);
       if (!$mapper->getColumns())
@@ -103,7 +103,7 @@ final class ListConfigurator
    */
   public function configureFilters(Module $module, Request $request, array $sections): FilterMapper
   {
-    return $this->filterMapperFactory->create(self::name('filter', $module), [
+    return $this->filterMapperFactory->create($this->name('filter', $module), [
       'translation_domain' => self::TRANSLATION_DOMAIN,
       'reset_parameters' => array_map(static fn (ListSection $section): string => $section->getPageParameter(), $sections),
     ], function (FilterMapper $mapper) use ($module, $request): void {
@@ -167,7 +167,7 @@ final class ListConfigurator
    *
    * @return string Name of a mapper: a DOM id prefix
    */
-  private static function name(string $type, Module $module): string
+  private function name(string $type, Module $module): string
   {
     return $type.'-'.str_replace('/', '-', $module->getPath());
   }

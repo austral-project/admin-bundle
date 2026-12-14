@@ -76,7 +76,7 @@ abstract class Admin
       }
       foreach ($this->getEvents() as $name => $params)
       {
-        foreach (self::normalize($params) as [$method, $priority])
+        foreach ($this->normalize($params) as [$method, $priority])
         {
           if (!method_exists($this, $method))
           {
@@ -186,7 +186,7 @@ abstract class Admin
    *
    * @return list<array{0: string, 1: int}>
    */
-  private static function normalize(string|array $params): array
+  private function normalize(string|array $params): array
   {
     if (\is_string($params))
     {
@@ -197,7 +197,7 @@ abstract class Admin
       $listeners = [];
       foreach ($params as $param)
       {
-        $listeners = array_merge($listeners, self::normalize($param));
+        $listeners = array_merge($listeners, $this->normalize($param));
       }
 
       return $listeners;

@@ -245,11 +245,11 @@ final class ModuleRegistryPassTest extends TestCase
   public function testAnActionOfAPageModuleIsAMethodName(): void
   {
     $actions = new \ReflectionMethod(ModuleRegistryPass::class, 'actions');
-    self::assertSame(['publish' => 'publish', 'preview' => 'preview'], $actions->invoke(null, ['publish' => 'publish', 'preview' => ['method' => 'preview']], 'pages', false), 'An extra action: the long form gives its method.');
+    self::assertSame(['publish' => 'publish', 'preview' => 'preview'], $actions->invoke(new ModuleRegistryPass(), ['publish' => 'publish', 'preview' => ['method' => 'preview']], 'pages', false), 'An extra action: the long form gives its method.');
 
     $this->expectException(InvalidArgumentException::class);
     $this->expectExceptionMessage('The action "index" of the admin module "tools" needs a method name.');
-    $actions->invoke(null, ['index' => ['method' => 'index', 'picto' => 'austral-picto/eye']], 'tools', true);
+    $actions->invoke(new ModuleRegistryPass(), ['index' => ['method' => 'index', 'picto' => 'austral-picto/eye']], 'tools', true);
   }
 
   /**

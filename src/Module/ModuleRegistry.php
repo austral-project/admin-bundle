@@ -99,7 +99,7 @@ final class ModuleRegistry
    */
   public function roots(): array
   {
-    return self::sort(array_values(array_filter($this->all(), static fn (ModuleDefinition $definition): bool => null === $definition->getParentPath())));
+    return $this->sort(array_values(array_filter($this->all(), static fn (ModuleDefinition $definition): bool => null === $definition->getParentPath())));
   }
 
   /**
@@ -109,7 +109,7 @@ final class ModuleRegistry
    */
   public function children(ModuleDefinition $definition): array
   {
-    return self::sort(array_map($this->get(...), $definition->getChildren()));
+    return $this->sort(array_map($this->get(...), $definition->getChildren()));
   }
 
   /**
@@ -159,7 +159,7 @@ final class ModuleRegistry
    *
    * @return list<ModuleDefinition>
    */
-  private static function sort(array $definitions): array
+  private function sort(array $definitions): array
   {
     $order = array_flip(array_map(static fn (ModuleDefinition $definition): string => $definition->getPath(), $definitions));
     usort($definitions, static fn (ModuleDefinition $a, ModuleDefinition $b): int => [$a->getNavigationPosition(), $order[$a->getPath()]] <=> [$b->getNavigationPosition(), $order[$b->getPath()]]);

@@ -154,7 +154,7 @@ final class FormPage
       'object' => $object,
       'create' => $create,
       'title' => $create ? null : ListConfigurator::label($object),
-      'actions' => self::actionViews($form, $object),
+      'actions' => $this->actionViews($form, $object),
       'cancel_url' => $options['cancel_url'] ?? null,
       'save_back' => !isset($options['url']),
     ], FormResult::STATUS_INVALID === $result->getStatus() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK, $create ? 'breadcrumb.create' : ListConfigurator::label($object), $create);
@@ -430,7 +430,7 @@ final class FormPage
    *
    * @throws \LogicException when two actions to render have the same name
    */
-  private static function actionViews(FormInterface $form, object $object): array
+  private function actionViews(FormInterface $form, object $object): array
   {
     $mapper = $form->getConfig()->getOption('mapper');
     $views = [];
@@ -438,7 +438,7 @@ final class FormPage
     {
       if (null !== ($view = $action->buildView($object)))
       {
-        array_push($views, ...self::flatten($view));
+        array_push($views, ...$this->flatten($view));
       }
     }
     $names = [];
@@ -463,7 +463,7 @@ final class FormPage
    *
    * @return list<array<string, mixed>>
    */
-  private static function flatten(array $view): array
+  private function flatten(array $view): array
   {
     $children = \is_array($view['actions'] ?? null) ? $view['actions'] : [];
     if (!$children)
@@ -475,7 +475,7 @@ final class FormPage
     {
       if (\is_array($child))
       {
-        array_push($views, ...self::flatten($child));
+        array_push($views, ...$this->flatten($child));
       }
     }
 

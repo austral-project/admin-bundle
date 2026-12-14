@@ -80,7 +80,7 @@ class AustralAdminExtension extends Extension implements PrependExtensionInterfa
     }
     $bag = $container->getParameterBag();
     $container->setParameter('austral_admin.path', Configuration::normalizePath((string) $bag->resolveValue($path)));
-    $container->setParameter('austral_admin.host', self::hostParameter(null === $host ? null : (string) $bag->resolveValue($host)));
+    $container->setParameter('austral_admin.host', $this->hostParameter(null === $host ? null : (string) $bag->resolveValue($host)));
   }
 
   /**
@@ -100,7 +100,7 @@ class AustralAdminExtension extends Extension implements PrependExtensionInterfa
     $contentLanguages = array_values(array_unique($config['languages']['content']));
 
     $container->setParameter('austral_admin.path', $path);
-    $container->setParameter('austral_admin.host', self::hostParameter($host));
+    $container->setParameter('austral_admin.host', $this->hostParameter($host));
     $container->setParameter('austral_admin.languages.interface', $interfaceLanguages);
     $container->setParameter('austral_admin.languages.content', $contentLanguages);
     // The configurations are merged again with the attributes AsAdminModule by ModuleRegistryPass (the YAML wins).
@@ -168,7 +168,7 @@ class AustralAdminExtension extends Extension implements PrependExtensionInterfa
    *
    * @return string
    */
-  private static function hostParameter(?string $host): string
+  private function hostParameter(?string $host): string
   {
     return null === $host ? '' : strtolower(trim($host));
   }

@@ -211,12 +211,12 @@ final class ModuleRegistryPass implements CompilerPassInterface
       throw new InvalidArgumentException(\sprintf('Two admin modules have the path "%s" (key "%s").', $path, $key));
     }
 
-    $admin = self::string($module['class'] ?? null);
+    $admin = $this->string($module['class'] ?? null);
     if (null !== $admin)
     {
       $this->registerAdmin($container, $admin, $path);
     }
-    $entityManager = self::string($module['entity_manager'] ?? null);
+    $entityManager = $this->string($module['entity_manager'] ?? null);
     if (null !== $entityManager && !$container->has($entityManager))
     {
       throw new InvalidArgumentException(\sprintf('The entity manager "%s" of the admin module "%s" is not a service.', $entityManager, $path));
@@ -239,12 +239,12 @@ final class ModuleRegistryPass implements CompilerPassInterface
       'path' => $path,
       'route' => $route,
       'parent' => $parent,
-      'name' => self::string($module['name'] ?? null) ?? $key,
-      'picto' => self::string($module['picto'] ?? null),
-      'picto_tile' => self::string($module['pictoTile'] ?? null),
+      'name' => $this->string($module['name'] ?? null) ?? $key,
+      'picto' => $this->string($module['picto'] ?? null),
+      'picto_tile' => $this->string($module['pictoTile'] ?? null),
       'admin' => $admin,
       'entity_manager' => $entityManager,
-      'entity' => self::string($module['entity'] ?? null) ?? (null !== $entityManager ? $this->entityClass($container, $entityManager) : null),
+      'entity' => $this->string($module['entity'] ?? null) ?? (null !== $entityManager ? $this->entityClass($container, $entityManager) : null),
       'navigation' => [
         'enabled' => (bool) ($module['navigation']['enabled'] ?? true),
         'position' => (int) ($module['navigation']['position'] ?? 0),
@@ -253,15 +253,15 @@ final class ModuleRegistryPass implements CompilerPassInterface
         'enabled' => (bool) ($module['tile']['enabled'] ?? true),
         'position' => (int) ($module['tile']['position'] ?? 0),
       ],
-      'translate' => self::string($module['translate'] ?? null),
+      'translate' => $this->string($module['translate'] ?? null),
       'sortable' => null !== $entityManager ? $sortable : null,
       'truncate' => null !== $entityManager && (bool) ($module['truncate'] ?? false),
-      'actions' => null === $entityManager && null !== $admin ? self::actions($module['actions'] ?? [], $path, true) : [],
-      'extend_actions' => null !== $entityManager ? self::actions($module['extendActions'] ?? [], $path, false) : [],
-      'extend_action_options' => null !== $entityManager ? self::extendActionOptions($module['extendActions'] ?? []) : [],
-      'disabled_actions' => self::disabledActions($module['disabledActions'] ?? [], $path),
-      'download_formats' => null !== $entityManager ? self::formats($module['downloadFormats'] ?? [], $path) : [],
-      'security_key' => self::string($module['security_key'] ?? null) ?? $path,
+      'actions' => null === $entityManager && null !== $admin ? $this->actions($module['actions'] ?? [], $path, true) : [],
+      'extend_actions' => null !== $entityManager ? $this->actions($module['extendActions'] ?? [], $path, false) : [],
+      'extend_action_options' => null !== $entityManager ? $this->extendActionOptions($module['extendActions'] ?? []) : [],
+      'disabled_actions' => $this->disabledActions($module['disabledActions'] ?? [], $path),
+      'download_formats' => null !== $entityManager ? $this->formats($module['downloadFormats'] ?? [], $path) : [],
+      'security_key' => $this->string($module['security_key'] ?? null) ?? $path,
       'children' => [],
       'variant_providers' => [],
     ];
@@ -358,7 +358,7 @@ final class ModuleRegistryPass implements CompilerPassInterface
    *
    * @return array<string, string>
    */
-  private static function actions(mixed $actions, string $path, bool $page): array
+  private function actions(mixed $actions, string $path, bool $page): array
   {
     $normalized = [];
     foreach (\is_array($actions) ? $actions : [] as $name => $method)
@@ -391,19 +391,19 @@ final class ModuleRegistryPass implements CompilerPassInterface
    *
    * @return array<string, array{picto: string|null, target: string|null, is_internal: bool, post: bool, confirm: string|null}>
    */
-  private static function extendActionOptions(mixed $actions): array
+  private function extendActionOptions(mixed $actions): array
   {
     $options = [];
     foreach (\is_array($actions) ? $actions : [] as $name => $action)
     {
       $action = \is_array($action) ? $action : [];
-      $target = self::string($action['target'] ?? null);
+      $target = $this->string($action['target'] ?? null);
       $options[strtolower((string) $name)] = [
-        'picto' => self::string($action['picto'] ?? null),
+        'picto' => $this->string($action['picto'] ?? null),
         'target' => $target,
         'is_internal' => '_blank' !== $target && (bool) ($action['is_internal'] ?? true),
         'post' => (bool) ($action['post'] ?? false),
-        'confirm' => self::string($action['confirm'] ?? null),
+        'confirm' => $this->string($action['confirm'] ?? null),
       ];
     }
 
@@ -416,7 +416,7 @@ final class ModuleRegistryPass implements CompilerPassInterface
    *
    * @return list<string>
    */
-  private static function disabledActions(mixed $actions, string $path): array
+  private function disabledActions(mixed $actions, string $path): array
   {
     $normalized = [];
     foreach (\is_array($actions) ? $actions : [] as $action)
@@ -438,7 +438,7 @@ final class ModuleRegistryPass implements CompilerPassInterface
    *
    * @return list<string>
    */
-  private static function formats(mixed $formats, string $path): array
+  private function formats(mixed $formats, string $path): array
   {
     $normalized = [];
     foreach (\is_array($formats) ? $formats : [] as $format)
@@ -463,7 +463,7 @@ final class ModuleRegistryPass implements CompilerPassInterface
    *
    * @return string|null
    */
-  private static function string(mixed $value): ?string
+  private function string(mixed $value): ?string
   {
     return \is_string($value) && '' !== $value ? $value : null;
   }
