@@ -98,6 +98,10 @@ final class DesignTest extends AdminWebTestCase
 
     $aside = $crawler->filter('form[name="form"].austral-admin-form > aside.austral-admin-aside');
     self::assertSame(1, $aside->count(), 'The column on the right, in the form.');
+    self::assertSame(1, $crawler->filter('main#austral-admin-content > form#austral-admin-form > .austral-admin-form-main > header.headband')->count(), 'In the main content, the form: the headband at the top of its main column.');
+    self::assertSame(1, $crawler->filter('form#austral-admin-form > .austral-admin-form-main > header.headband + .fields-container')->count(), 'The fields of the main column after the headband.');
+    self::assertSame(0, $crawler->filter('form#austral-admin-form .austral-admin-topbar, form#austral-admin-form main')->count(), 'The form no longer wraps the page.');
+    self::assertSame(1, $crawler->filter('main#austral-admin-content > form#austral-admin-form ~ .austral-admin-delete-modal')->count(), 'The modal of the deletion after the form, in the main content.');
     self::assertSame(['stay', 'back'], $aside->filter('.austral-admin-aside-buttons button[type="submit"][name="_save"]')->each(static fn ($button): string => (string) $button->attr('value')), 'The buttons of the form in the column.');
     self::assertSame('/austral-admin/pages', $aside->filter('.austral-admin-aside-buttons a.button')->attr('href'), 'Cancel: back to the list.');
     self::assertSame(0, $crawler->filter('header.headband button[name="_save"]')->count(), 'No more in the headband.');

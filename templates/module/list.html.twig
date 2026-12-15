@@ -14,6 +14,7 @@
 {%- set module_name = ('pages.names.' ~ module.definition.translationKey ~ '.plural')|trans -%}
 
 {%- block title -%}{{ module_name }} - {{ parent() }}{%- endblock -%}
+{% block bodyClass %}austral-page-list{% endblock %}
 
 {%- block content -%}
   {#- The actions of the list (create, export...) next to the title, rendered by the list theme of the admin (POST
