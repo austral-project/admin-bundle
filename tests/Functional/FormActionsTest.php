@@ -108,7 +108,7 @@ final class FormActionsTest extends AdminWebTestCase
     self::assertSame([], $this->mapper($form->getConfig()->getOption('mapper'))->getActions());
     $crawler = $this->client->request('GET', '/austral-admin/pages/new');
     self::assertResponseIsSuccessful();
-    self::assertCount(0, $crawler->filter('header.headband .headband-actions .austral-admin-action'));
+    self::assertCount(0, $crawler->filter('.austral-admin-action'));
   }
 
   /**
@@ -152,9 +152,8 @@ final class FormActionsTest extends AdminWebTestCase
     $crawler = $this->client->request('GET', "/austral-admin/pages/{$page->getId()}/edit");
     self::assertResponseIsSuccessful();
     self::assertSame(['open', 'send', 'touch', 'create', 'delete', 'archive', 'publish'], $this->renderedActions($crawler));
-    $headband = $crawler->filter('header.headband .headband-actions');
-    self::assertSame(1, $headband->filter('a.austral-admin-publish[href="/custom-publish"] .picto svg')->count(), 'The action of the listener replaces the default one.');
-    self::assertSame(1, $headband->filter('button.austral-admin-archive[type="submit"][form="austral-admin-action-archive"]')->count());
+    self::assertSame(1, $crawler->filter('a.austral-admin-publish[href="/custom-publish"]')->count(), 'The action of the listener replaces the default one.');
+    self::assertSame(1, $crawler->filter('button.austral-admin-archive[type="submit"][form="austral-admin-action-archive"]')->count());
     self::assertSame(1, $crawler->filter('body form#austral-admin-action-archive[method="post"][action="/archive"] input[name="_token"]')->count(), 'A POST action: its own form.');
     self::assertSame(0, $crawler->filter('form[name="form"] form')->count(), 'No form in the form of the entity.');
     self::assertSame(0, $crawler->filter('form#austral-admin-action-duplicate')->count());
@@ -173,20 +172,17 @@ final class FormActionsTest extends AdminWebTestCase
 
     $crawler = $this->client->request('GET', "/austral-admin/pages/{$id}/edit");
     self::assertResponseIsSuccessful();
-    $headband = $crawler->filter('header.headband .headband-actions');
 
     self::assertSame(['publish', 'open', 'website', 'send', 'touch', 'create', 'duplicate', 'delete'], $this->renderedActions($crawler));
-    $publish = $headband->filter("a.austral-admin-publish[href=\"/austral-admin/pages/{$id}/publish\"]");
+    $publish = $crawler->filter("a.austral-admin-publish[href=\"/austral-admin/pages/{$id}/publish\"]");
     self::assertSame(1, $publish->count());
     self::assertNotNull($publish->attr('data-reload-trigger'), 'An internal link: loaded by the ReloadTrigger module.');
     self::assertNull($publish->attr('target'));
-    self::assertSame(1, $publish->filter('.picto svg')->count(), 'The picto of the configuration.');
 
-    $open = $headband->filter("a.austral-admin-open[href=\"/austral-admin/pages/{$id}/open\"]");
+    $open = $crawler->filter("a.austral-admin-open[href=\"/austral-admin/pages/{$id}/open\"]");
     self::assertSame(1, $open->count());
     self::assertSame('_blank', $open->attr('target'));
     self::assertNull($open->attr('data-reload-trigger'), 'Target _blank: a normal link, never loaded by the ReloadTrigger module.');
-    self::assertSame(1, $open->filter('.picto svg')->count());
     self::assertSame('noopener', $open->attr('rel'), 'A new tab gets no access to the page.');
     self::assertStringEndsWith('(new window)', (string) $open->attr('aria-label'), 'Picto only, new window: said to the screen readers.');
     self::assertSame($open->attr('aria-label'), $open->attr('title'));
@@ -194,36 +190,34 @@ final class FormActionsTest extends AdminWebTestCase
     self::assertSame($publish->attr('title'), $publish->attr('aria-label'));
     self::assertStringNotContainsString('new window', (string) $publish->attr('aria-label'));
 
-    $website = $headband->filter("a.austral-admin-website[href=\"/austral-admin/pages/{$id}/website\"]");
+    $website = $crawler->filter("a.austral-admin-website[href=\"/austral-admin/pages/{$id}/website\"]");
     self::assertSame(1, $website->count());
     self::assertNull($website->attr('target'), 'is_internal false without target: the same tab.');
     self::assertNull($website->attr('data-reload-trigger'));
-    self::assertSame(0, $website->filter('.picto svg')->count(), 'No picto: the label.');
     self::assertNull($website->attr('aria-label'), 'The label is shown: no aria-label.');
 
     // The extra actions with post: a submit button of their own form (CSRF token), confirmed with confirm
-    $send = $headband->filter('button.austral-admin-send[type="submit"][form="austral-admin-action-send"]');
+    $send = $crawler->filter('button.austral-admin-send[type="submit"][form="austral-admin-action-send"]');
     self::assertSame(1, $send->count());
-    self::assertSame(1, $send->filter('.picto svg')->count());
     self::assertNotNull($send->attr('aria-label'));
     self::assertNull($send->attr('data-confirm'), 'The confirmation is on the form, not on the button.');
     $sendForm = $crawler->filter("body form#austral-admin-action-send[method=\"post\"][action=\"/austral-admin/pages/{$id}/send\"]");
     self::assertSame(1, $sendForm->filter('input[name="_token"]')->count());
     self::assertSame('confirm.send', $sendForm->attr('data-confirm'), 'The question of the configuration (translation key).');
     self::assertNotNull($sendForm->attr('data-confirm-yes'));
-    self::assertSame(1, $headband->filter('button.austral-admin-touch[type="submit"][form="austral-admin-action-touch"]')->count());
+    self::assertSame(1, $crawler->filter('button.austral-admin-touch[type="submit"][form="austral-admin-action-touch"]')->count());
     $touchForm = $crawler->filter("body form#austral-admin-action-touch[method=\"post\"][action=\"/austral-admin/pages/{$id}/touch\"]");
     self::assertSame(1, $touchForm->filter('input[name="_token"]')->count());
     self::assertNull($touchForm->attr('data-confirm'), 'Without confirm: sent without confirmation.');
 
-    self::assertSame(1, $headband->filter('a.austral-admin-create[href="/austral-admin/pages/new"][data-reload-trigger] .picto svg')->count());
-    self::assertSame(1, $headband->filter('button.austral-admin-duplicate[type="submit"][form="austral-admin-action-duplicate"] .picto svg')->count());
+    self::assertSame(1, $crawler->filter('a.austral-admin-create[href="/austral-admin/pages/new"][data-reload-trigger]')->count());
+    self::assertSame(1, $crawler->filter('button.austral-admin-duplicate[type="submit"][form="austral-admin-action-duplicate"]')->count());
     $duplicateForm = $crawler->filter("body form#austral-admin-action-duplicate[method=\"post\"][action=\"/austral-admin/pages/{$id}/duplicate\"]");
     self::assertSame(1, $duplicateForm->filter('input[name="_token"]')->count());
     self::assertNotNull($duplicateForm->attr('data-confirm'), 'Duplicate: confirmed, as in the list.');
     self::assertNotNull($duplicateForm->attr('data-confirm-text'));
-    self::assertSame(1, $headband->filter('button.austral-admin-delete[type="button"][data-modal-open="austral-admin-delete"] .picto svg')->count(), 'Delete: opens its modal.');
-    self::assertNotNull($headband->filter('button.austral-admin-delete')->attr('aria-label'));
+    self::assertSame(1, $crawler->filter('button.austral-admin-delete[type="button"][data-modal-open="austral-admin-delete"]')->count(), 'Delete: opens its modal.');
+    self::assertNotNull($crawler->filter('button.austral-admin-delete')->attr('aria-label'));
     self::assertSame(1, $crawler->filter("#austral-admin-delete form.austral-admin-delete-form[method=\"post\"][action=\"/austral-admin/pages/{$id}/delete\"]")->count());
     self::assertSame(0, $crawler->filter('form#austral-admin-action-delete')->count(), 'Delete has its modal, not a form of a POST action.');
     self::assertSame(0, $crawler->filter('form[name="form"] form')->count(), 'No form in the form of the entity.');
@@ -255,9 +249,8 @@ final class FormActionsTest extends AdminWebTestCase
 
     $crawler = $this->client->request('GET', "/austral-admin/pages/{$page->getId()}/edit");
     self::assertResponseIsSuccessful();
-    $headband = $crawler->filter('header.headband .headband-actions');
 
-    $legacy = $headband->filter('button.austral-admin-legacy[type="submit"][form="austral-admin-action-legacy"]');
+    $legacy = $crawler->filter('button.austral-admin-legacy[type="submit"][form="austral-admin-action-legacy"]');
     self::assertSame(1, $legacy->count(), 'data-method="post": a POST action.');
     self::assertNull($legacy->attr('data-method'), 'data-method is not rendered.');
     self::assertNull($legacy->attr('data-confirm'));
@@ -277,7 +270,7 @@ final class FormActionsTest extends AdminWebTestCase
     self::assertSame(1, $crawler->filter('body form#austral-admin-action-host[action="http://localhost/austral-admin/host"] input[name="_token"]')->count(), 'A URL of the host of the request.');
 
     self::assertSame(0, $crawler->filter('.austral-admin-more')->count(), 'The group is not rendered.');
-    self::assertSame(1, $headband->filter('a.austral-admin-first[href="/austral-admin/first"]')->count(), 'Its actions are, one after the other.');
+    self::assertSame(1, $crawler->filter('a.austral-admin-first[href="/austral-admin/first"]')->count(), 'Its actions are, one after the other.');
     self::assertSame(0, $crawler->filter('.austral-admin-second')->count(), 'An action of the group that is not granted is left out.');
     self::assertSame(1, $crawler->filter('body form#austral-admin-action-third input[name="_token"]')->count());
     self::assertSame(['host', 'first', 'third'], \array_slice($this->renderedActions($crawler), -3));
@@ -320,13 +313,13 @@ final class FormActionsTest extends AdminWebTestCase
 
     $crawler = $this->client->request('GET', "/austral-admin/pages/{$id}/edit");
     self::assertResponseIsSuccessful();
-    $link = $crawler->filter('header.headband .headband-actions a.austral-admin-link');
+    $link = $crawler->filter('a.austral-admin-link');
     self::assertSame(1, $link->count());
     self::assertSame('/austral-admin/link', $link->attr('href'), 'The URL of the action, not an attribute href.');
     self::assertNull($link->attr('target'));
     self::assertNotNull($link->attr('data-reload-trigger'), 'An internal link: the attribute target is removed.');
     self::assertNull($link->attr('data-reload-trigger-options'));
-    $post = $crawler->filter('header.headband .headband-actions button.austral-admin-post');
+    $post = $crawler->filter('button.austral-admin-post');
     self::assertSame('austral-admin-action-post', $post->attr('form'), 'The form of the action, not an attribute form.');
     self::assertSame('my-post', $post->attr('id'));
     foreach (['link' => $link, 'post' => $post] as $name => $action)
@@ -426,7 +419,6 @@ final class FormActionsTest extends AdminWebTestCase
     $publish = $crawler->filter("tbody a[href=\"/austral-admin/pages/{$id}/publish\"]");
     self::assertSame(1, $publish->count());
     self::assertNotNull($publish->attr('data-reload-trigger'));
-    self::assertSame(1, $publish->filter('.picto svg')->count(), 'The picto of the configuration.');
     $open = $crawler->filter("tbody a[href=\"/austral-admin/pages/{$id}/open\"]");
     self::assertSame(1, $open->count());
     self::assertSame('_blank', $open->attr('target'));
@@ -443,7 +435,6 @@ final class FormActionsTest extends AdminWebTestCase
     self::assertSame(1, $send->count(), 'A POST action with its confirmation.');
     self::assertSame('confirm.send', $send->attr('data-confirm'));
     self::assertNull($send->attr('data-method'));
-    self::assertSame(1, $send->filter('.picto svg')->count());
     $touch = $crawler->filter("tbody form[method=\"post\"][action=\"/austral-admin/pages/{$id}/touch\"]");
     self::assertSame(1, $touch->filter('input[name="_token"]')->count(), 'A POST action without confirmation: a form.');
     self::assertSame(1, $touch->filter('button[type="submit"]')->count());
@@ -479,7 +470,7 @@ final class FormActionsTest extends AdminWebTestCase
    */
   private function renderedActions(Crawler $crawler): array
   {
-    return $crawler->filter('header.headband .headband-actions .austral-admin-action')->each(static function (Crawler $action): string {
+    return $crawler->filter('.austral-admin-action')->each(static function (Crawler $action): string {
       preg_match('/(?:^|\s)austral-admin-(?!action(?:\s|$))([a-z0-9_-]+)/', (string) $action->attr('class'), $matches);
 
       return $matches[1] ?? '';

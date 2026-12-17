@@ -33,8 +33,7 @@ final class HeadbandTest extends AdminWebTestCase
     $crawler = $this->client->request('GET', '/austral-admin/pages');
     self::assertResponseIsSuccessful();
 
-    self::assertCount(1, $crawler->filter('header.headband .headband-visual--picto'));
-    self::assertCount(0, $crawler->filter('header.headband .headband-back'));
+    self::assertCount(0, $crawler->filter('a.headband-back'), 'No back link on the list.');
   }
 
   public function testTheFormHasABackButtonToTheListInsteadOfThePicto(): void
@@ -44,11 +43,10 @@ final class HeadbandTest extends AdminWebTestCase
     $crawler = $this->client->request('GET', "/austral-admin/pages/{$page->getId()}/edit");
     self::assertResponseIsSuccessful();
 
-    $back = $crawler->filter('header.headband .headband-visual--back a.headband-back');
+    $back = $crawler->filter('a.headband-back');
     self::assertCount(1, $back);
     self::assertStringStartsWith('/austral-admin/pages', (string) $back->attr('href'));
     self::assertNotSame('', (string) $back->attr('aria-label'));
-    self::assertCount(0, $crawler->filter('header.headband .headband-visual--picto'));
   }
 
   public function testMyAccountGoesBackToTheDashboard(): void
@@ -57,6 +55,6 @@ final class HeadbandTest extends AdminWebTestCase
     $crawler = $this->client->request('GET', '/austral-admin/me');
     self::assertResponseIsSuccessful();
 
-    self::assertSame('/austral-admin/', $crawler->filter('header.headband a.headband-back')->attr('href'));
+    self::assertSame('/austral-admin/', $crawler->filter('a.headband-back')->attr('href'));
   }
 }

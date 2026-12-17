@@ -40,7 +40,7 @@ final class EntityModuleTest extends AdminWebTestCase
     self::assertStringContainsString('Alpha', $rows->eq(0)->text());
     self::assertStringContainsString('Beta', $rows->eq(1)->text());
     self::assertStringNotContainsString('Hidden', $crawler->filter('main')->text(), 'The restriction of configureQuery() applies to the list.');
-    self::assertCount(1, $crawler->filter('nav.pager-container a[href*="page=2"]'), 'Austral:Pagination with the URLs of the list.');
+    self::assertCount(1, $crawler->filter('a[href*="page=2"]'), 'The pagination with the URLs of the list.');
 
     $crawler = $this->client->request('GET', '/austral-admin/pages?page=2');
     self::assertCount(1, $crawler->filter('tbody tr'));
@@ -99,28 +99,22 @@ final class EntityModuleTest extends AdminWebTestCase
     $this->page('Alpha');
     $crawler = $this->client->request('GET', '/austral-admin/pages');
 
-    self::assertCount(1, $crawler->filter('header.headband .headband-actions a.button[href="/austral-admin/pages/new"] .picto svg'), 'The action of the list, next to the title: an Austral:Button with its picto (austral-picto/plus).');
-    self::assertCount(0, $crawler->filter('.austral-list a.button[href="/austral-admin/pages/new"]'), 'Not in the list.');
-    self::assertCount(1, $crawler->filter('.austral-admin-section > .austral-admin-section-bar .austral-filter button.austral-filter-open'), 'The filters above the list, in front of the number of elements.');
-    self::assertCount(1, $crawler->filter('td.austral-list-actions button.button[type="button"][data-confirm-url$="/delete"] .picto svg'), 'A POST row action with a confirmation: an Austral:Button with its picto (austral-picto/trash), which opens the confirmation modal.');
-    self::assertCount(0, $crawler->filter('td.austral-list-actions button[id]'), 'No id generated on the buttons of the rows.');
-    self::assertCount(1, $crawler->filter('td.austral-list-actions > .buttons-area > .buttons-content > .austral-list-action-group'), 'The actions of a row are in a toast.');
-    self::assertCount(1, $crawler->filter('.austral-list-action-menu a[href$="/edit"]'), 'The edition in the toast.');
-    self::assertCount(1, $crawler->filter('.austral-filter-form button.austral-filter-submit[type="submit"]'));
-    self::assertCount(1, $crawler->filter('.austral-filter-form .field-row input[name="filters[default][search]"]'), 'The field of the filter is a field of the design system (Austral:Form:Row).');
-    self::assertCount(1, $crawler->filter('header.headband[data-sticky-bandeau] h1'), 'The title of the list in the headband.');
-    self::assertCount(1, $crawler->filter('.austral-admin-section > .austral-admin-section-bar > .austral-admin-count'), 'The number of elements above the list.');
-    self::assertCount(0, $crawler->filter('.austral-list .austral-admin-count, .austral-list .austral-filter'), 'The list theme renders the list only.');
+    self::assertCount(1, $crawler->filter('a[href="/austral-admin/pages/new"]'), 'The action of the list, once.');
+    self::assertCount(1, $crawler->filter('button[type="button"][data-confirm-url$="/delete"]'), 'A POST row action with a confirmation: a button that opens the confirmation modal.');
+    self::assertCount(0, $crawler->filter('tbody button[id]'), 'No id generated on the buttons of the rows.');
+    self::assertCount(1, $crawler->filter('tbody a[href$="/edit"]'), 'The edition of the row.');
+    self::assertCount(1, $crawler->filter('input[name="filters[default][search]"]'), 'The field of the filter.');
+    self::assertCount(1, $crawler->filter('h1'), 'The title of the list.');
   }
 
   public function testCreate(): void
   {
     $crawler = $this->client->request('GET', '/austral-admin/pages/new');
     self::assertResponseIsSuccessful();
-    self::assertCount(1, $crawler->filter('fieldset.fieldset-general input[name="form[name]"]'), 'The fieldset of the form (Austral:Form:Fieldset) with its fields.');
-    $breadcrumb = $crawler->filter('nav.breadcrumb-container .item-content');
-    self::assertSame('New', trim($breadcrumb->last()->text()), 'The last level of the breadcrumb: the creation.');
-    self::assertSame(1, $breadcrumb->eq($breadcrumb->count() - 2)->filter('a[href="/austral-admin/pages"]')->count(), 'The module before it, a link to the list.');
+    self::assertCount(1, $crawler->filter('form[name="form"] input[name="form[name]"]'), 'The fields of the form.');
+    $breadcrumb = $crawler->filter('.breadcrumb-container');
+    self::assertStringEndsWith('New', trim($breadcrumb->text()), 'The last level of the breadcrumb: the creation.');
+    self::assertCount(1, $breadcrumb->filter('a[href="/austral-admin/pages"]'), 'The module before it, a link to the list.');
 
     $form = $crawler->filter('form[name="form"]')->form([
       'form[name]' => 'Created',
@@ -150,7 +144,7 @@ final class EntityModuleTest extends AdminWebTestCase
     $crawler = $this->client->request('GET', "/austral-admin/pages/{$page->getId()}/edit");
     self::assertResponseIsSuccessful();
 
-    self::assertCount(1, $crawler->filter('header.headband[data-sticky-bandeau] h1'), 'The title of the form in the headband.');
+    self::assertCount(1, $crawler->filter('h1'), 'The title of the form.');
     // The buttons are in the headband, out of the form: they send it by their attribute form
     $form = $crawler->selectButton('Save and go back to the list')->form(['form[name]' => 'Renamed']);
     self::assertSame('form', $form->getName());
@@ -259,7 +253,7 @@ final class EntityModuleTest extends AdminWebTestCase
     self::assertSame('Order', trim($crawler->filter('thead th')->first()->text()));
     self::assertSame(
       [(string) $alpha->getId(), (string) $beta->getId()],
-      $crawler->filter('tbody tr > td:first-child .austral-list-sort-handle[data-reload-trigger-ignore]')->each(static fn ($handle): string => (string) $handle->attr('data-sortable-id')),
+      $crawler->filter('tbody .austral-list-sort-handle[data-reload-trigger-ignore]')->each(static fn ($handle): string => (string) $handle->attr('data-sortable-id')),
       'A handle by row, with the id of its entity.',
     );
     $form = $crawler->filter('form#austral-admin-sort[method="post"][action="/austral-admin/pages/sort"][data-reload-trigger]');

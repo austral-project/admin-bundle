@@ -33,7 +33,7 @@ final class AccountThemeTest extends AdminWebTestCase
     $form = $crawler->filter('#toast-account form[data-interface-theme][method="post"][action="'.self::URL.'"]');
     self::assertCount(1, $form);
     self::assertCount(1, $form->filter('input[name="_token"]'));
-    self::assertCount(1, $form->filter('.field-row.field-row-switcher .field-container.field-container-type-switcher [data-switcher]'), 'Same row as a ChoiceField of a form.');
+    self::assertCount(1, $form->filter('[data-switcher]'), 'The switcher of a ChoiceField.');
     foreach (['auto', 'light', 'dark'] as $theme)
     {
       self::assertCount(1, $form->filter("input[type=\"radio\"][name=\"interfaceTheme\"][value=\"{$theme}\"]"), $theme);

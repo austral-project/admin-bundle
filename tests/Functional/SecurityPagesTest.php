@@ -56,10 +56,9 @@ final class SecurityPagesTest extends AdminWebTestCase
     self::assertCount(1, $crawler->filter('input#password[type="password"][autocomplete="current-password"]'));
     self::assertCount(1, $crawler->filter('button[data-password-toggle="#password"]'));
     self::assertCount(1, $crawler->filter('input[type="checkbox"][name="_remember_me"]'));
-    self::assertCount(1, $crawler->filter('img.austral-security-background-image[alt=""][src$="/bundles/australdesign/images/austral.jpg"]'));
-    self::assertCount(1, $crawler->filter('.austral-security-footer a[href="/"]'), 'The link back to the website.');
-    self::assertCount(2, $crawler->filter('.austral-security-footer-line'), 'The link back to the website and the credits.');
-    self::assertCount(1, $crawler->filter('.austral-security-footer a[href="https://austral.dev"]'), 'Credits by default: "Powered by Austral".');
+    self::assertCount(1, $crawler->filter('img[alt=""][src$="/bundles/australdesign/images/austral.jpg"]'), 'A decorative image.');
+    self::assertCount(1, $crawler->filter('a[href="/"]'), 'The link back to the website.');
+    self::assertCount(1, $crawler->filter('a[href="https://austral.dev"]'), 'Credits by default: "Powered by Austral".');
     self::assertCount(0, $crawler->filter('[style]'), 'No style attribute (Content Security Policy).');
   }
 

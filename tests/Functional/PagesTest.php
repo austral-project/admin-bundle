@@ -40,7 +40,7 @@ final class PagesTest extends AdminWebTestCase
     $crawler = $this->client->request('GET', '/austral-admin/library');
 
     self::assertResponseIsSuccessful();
-    $tiles = $crawler->filter('.tiles-area a')->each(static fn ($link): string => (string) $link->attr('href'));
+    $tiles = $crawler->filter('main a[href^="/austral-admin/library/"]')->each(static fn ($link): string => (string) $link->attr('href'));
     self::assertSame(['/austral-admin/library/authors', '/austral-admin/library/books'], $tiles);
   }
 
@@ -49,7 +49,7 @@ final class PagesTest extends AdminWebTestCase
     $this->login('root');
     $crawler = $this->client->request('GET', '/austral-admin/library/books');
     self::assertResponseIsSuccessful();
-    $navigation = $crawler->filter('#austral-admin-header .navigation-container');
+    $navigation = $crawler->filter('#austral-admin-header');
 
     self::assertSame(['/austral-admin/library/books'], $navigation->filter('a[aria-current="page"]')->each(static fn ($link): string => (string) $link->attr('href')));
     self::assertCount(1, $navigation->filter('li.is-open > .item a[href="/austral-admin/library"]'), 'The parent is open.');
@@ -57,12 +57,12 @@ final class PagesTest extends AdminWebTestCase
     self::assertCount(1, $navigation->filter('#sub-menu-library.open'));
 
     $crawler = $this->client->request('GET', '/austral-admin/library');
-    $navigation = $crawler->filter('#austral-admin-header .navigation-container');
+    $navigation = $crawler->filter('#austral-admin-header');
     self::assertSame(['/austral-admin/library'], $navigation->filter('a[aria-current="page"]')->each(static fn ($link): string => (string) $link->attr('href')));
     self::assertCount(1, $navigation->filter('#sub-menu-library.open'), 'A current module opens its sub menu.');
 
     $crawler = $this->client->request('GET', '/austral-admin/pages');
-    $navigation = $crawler->filter('#austral-admin-header .navigation-container');
+    $navigation = $crawler->filter('#austral-admin-header');
     self::assertSame(['/austral-admin/pages'], $navigation->filter('a[aria-current="page"]')->each(static fn ($link): string => (string) $link->attr('href')));
     self::assertCount(0, $navigation->filter('li.is-open'));
   }
