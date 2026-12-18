@@ -39,8 +39,9 @@
         <h2>{{ section.label|trans }}</h2>
       {%- endif -%}
       {#- Above the list: the number of elements, in front of the filters of the section (its group, or the default
-       # group on the first section). The actions of the list are in the headband. -#}
-      {%- set filter = filters[section.name] ?? (loop.first ? filters.default ?? null : null) -%}
+       # group on the first section when no section is named "default": a filter is rendered once only). The actions
+       # of the list are in the headband. -#}
+      {%- set filter = filters[section.name] ?? (loop.first and sections|filter(other => other.name == 'default') is empty ? filters.default ?? null : null) -%}
       <div class="austral-admin-section-bar">
         <twig:Austral:Text size="sm" value="{{ 'list.count'|trans({'%count%': section.total})|e }}" class="austral-admin-count"/>
         {%- if filter -%}
