@@ -22,6 +22,7 @@ use Austral\AdminBundle\Tests\Fixtures\Entity\Page;
 use Austral\AdminBundle\Tests\Fixtures\Entity\Post;
 use Austral\AdminBundle\Tests\Fixtures\Entity\Role;
 use Austral\AdminBundle\Tests\Fixtures\Entity\User;
+use Austral\AdminBundle\Tests\Fixtures\EntityManager\PostEntityManager;
 use Austral\AdminBundle\Tests\Fixtures\Variant\CategoryVariantProvider;
 use Austral\DesignBundle\AustralDesignBundle;
 use Austral\EntityBundle\AustralEntityBundle;
@@ -218,6 +219,9 @@ final class AdminKernel extends Kernel
       $container->register(PageAdmin::class, PageAdmin::class)->addTag('austral.admin')->setPublic(true);
       $container->register('test.entity_manager.post', EntityManager::class)
         ->setArguments([new Reference('doctrine.orm.entity_manager'), new Reference('event_dispatcher'), Post::class])
+        ->setPublic(true);
+      $container->register('test.entity_manager.post_translated', PostEntityManager::class)
+        ->setArguments([new Reference('doctrine.orm.entity_manager'), new Reference('event_dispatcher'), new Reference('request_stack')])
         ->setPublic(true);
       $container->register(PostAdmin::class, PostAdmin::class)->addTag('austral.admin')->setPublic(true);
       $container->register(ReportAdmin::class, ReportAdmin::class)->setAutoconfigured(true);

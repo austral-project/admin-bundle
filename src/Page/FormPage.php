@@ -141,7 +141,7 @@ final class FormPage
   public function handle(Module $module, Request $request, ?string $id = null, array $options = []): Response|AdminView
   {
     $create = null === $id;
-    $object = $create ? $this->newObject($module) : $this->query->find($module, $request, $id);
+    $object = $create ? $this->newObject($module, $module->getLanguage() ?? $this->contentLanguage()) : $this->query->find($module, $request, $id);
     if ($object instanceof TranslateMasterInterface)
     {
       $language = $module->getLanguage() ?? self::defaultLanguage($object, $request, $this->contentLanguage());
@@ -322,14 +322,34 @@ final class FormPage
 
   /**
    * newObject
+   * A new entity of the module. With a language, the entity manager creates it in this language (the first
+   * translation of a translated entity, made by create()), not in the language of the interface.
    *
-   * @param Module $module
+   * @param Module      $module
+   * @param string|null $language Language of the content
    *
    * @return object
    */
-  public function newObject(Module $module): object
+  public function newObject(Module $module, ?string $language = null): object
   {
-    $object = $module->getEntityManager()->create();
+    $entityManager = $module->getEntityManager();
+    if (null === $language)
+    {
+      $object = $entityManager->create();
+    }
+    else
+    {
+      // The entity managers are shared services: their language is given back after the creation
+      $entityManager->setCurrentLanguage($language);
+      try
+      {
+        $object = $entityManager->create();
+      }
+      finally
+      {
+        $entityManager->setCurrentLanguage(null);
+      }
+    }
     foreach ($module->getVariants() as $variant)
     {
       if (null !== $variant->create)

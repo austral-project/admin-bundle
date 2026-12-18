@@ -16,11 +16,14 @@ namespace Austral\AdminBundle\Tests\Functional;
 use Austral\AdminBundle\Template\TemplateParameters;
 use Austral\AdminBundle\Tests\Fixtures\Admin\PostAdmin;
 use Austral\AdminBundle\Tests\Fixtures\Entity\Post;
+use Austral\AdminBundle\Tests\Fixtures\EntityManager\PostEntityManager;
 
 /**
  * Without languages of the content (austral_admin.languages.content empty), the content is in the default language of
  * the site (austral_http.default_language, "fr" here), not in the language of the interface of the user ("en"): a
- * new translated entity gets its translation in the language of the site, the one of its URLs (seo-bundle).
+ * new translated entity gets its translation in the language of the site, the one of its URLs (seo-bundle), even
+ * when its entity manager creates the translation in create() (PostEntityManager, as PageEntityManager of
+ * website-bundle): the URLs prepared in the form of creation are in this language.
  */
 final class ContentLanguageTest extends AdminWebTestCase
 {
@@ -28,7 +31,7 @@ final class ContentLanguageTest extends AdminWebTestCase
   {
     return [
       'modules' => [
-        'posts' => ['name' => 'Posts', 'class' => PostAdmin::class, 'entity_manager' => 'test.entity_manager.post', 'navigation' => ['position' => 30]],
+        'posts' => ['name' => 'Posts', 'class' => PostAdmin::class, 'entity_manager' => 'test.entity_manager.post_translated', 'navigation' => ['position' => 30]],
       ],
     ];
   }
@@ -51,6 +54,19 @@ final class ContentLanguageTest extends AdminWebTestCase
     $post = $this->doctrine()->getRepository(Post::class)->findOneBy(['name' => 'Post']);
     self::assertInstanceOf(Post::class, $post);
     self::assertSame(['fr'], array_map(\strval(...), $post->getLanguages()), 'The language of the site, not the one of the user (en).');
+  }
+
+  public function testTheEntityManagerGetsBackItsLanguageAfterTheCreation(): void
+  {
+    $this->login('root');
+
+    $this->client->request('GET', '/austral-admin/posts/new');
+
+    self::assertResponseIsSuccessful();
+    $entityManager = static::getContainer()->get('test.entity_manager.post_translated');
+    self::assertInstanceOf(PostEntityManager::class, $entityManager);
+    $property = new \ReflectionProperty($entityManager, 'currentLanguage');
+    self::assertNull($property->getValue($entityManager), 'A shared service: the language of the request is not kept.');
   }
 
   public function testTheLanguageOfTheContentOfTheTemplatesIsTheLanguageOfTheSite(): void
