@@ -96,6 +96,8 @@ services:
       $query: '@Austral\AdminBundle\Page\EntityQuery'
       $urls: '@Austral\AdminBundle\Routing\AdminUrlGenerator'
       $listUrls: '@Austral\AdminBundle\Page\ListUrlStore'
+      $httpConfiguration: '@austral.http.config'
+      $contentLanguages: []
 
   Austral\AdminBundle\Page\DashboardPage:
     arguments:

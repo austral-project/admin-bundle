@@ -22,6 +22,7 @@ use Austral\AdminBundle\Export\Exporter;
 use Austral\AdminBundle\Handler\AdminHandler;
 use Austral\AdminBundle\Listener\ConfigurationCheckListener;
 use Austral\AdminBundle\Listener\SecurityMailListener;
+use Austral\AdminBundle\Page\FormPage;
 use Austral\AdminBundle\Page\ListConfigurator;
 use Austral\AdminBundle\Routing\AdminRouteLoader;
 use Austral\AdminBundle\Twig\AdminExtension;
@@ -123,6 +124,7 @@ class AustralAdminExtension extends Extension implements PrependExtensionInterfa
     $container->getDefinition(HttpAdminEventSubscriber::class)
       ->setArgument('$interfaceLanguages', $interfaceLanguages)
       ->setArgument('$contentLanguages', $contentLanguages);
+    $container->getDefinition(FormPage::class)->setArgument('$contentLanguages', $contentLanguages);
     $container->getDefinition(AdminExtension::class)->setArgument('$config', [
       'name' => $config['name'],
       'path' => $path,

@@ -27,6 +27,7 @@ use Austral\FormBundle\Handler\FormHandler;
 use Austral\FormBundle\Handler\FormResult;
 use Austral\FormBundle\Mapper\FormMapper;
 use Austral\FormBundle\Mapper\FormMapperFactory;
+use Austral\ToolsBundle\Configuration\ConfigurationInterface;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -78,13 +79,15 @@ final class FormPage
   /**
    * __construct
    *
-   * @param FormMapperFactory    $mapperFactory
-   * @param FormFactoryInterface $formFactory
-   * @param FormHandler          $formHandler
-   * @param AdminEventDispatcher $dispatcher
-   * @param EntityQuery          $query
-   * @param AdminUrlGenerator    $urls
-   * @param ListUrlStore         $listUrls
+   * @param FormMapperFactory           $mapperFactory
+   * @param FormFactoryInterface        $formFactory
+   * @param FormHandler                 $formHandler
+   * @param AdminEventDispatcher        $dispatcher
+   * @param EntityQuery                 $query
+   * @param AdminUrlGenerator           $urls
+   * @param ListUrlStore                $listUrls
+   * @param ConfigurationInterface|null $httpConfiguration Configuration of http-bundle (default_language)
+   * @param list<string>                $contentLanguages  Languages of the content (austral_admin.languages.content)
    *
    * @return void
    */
@@ -96,7 +99,29 @@ final class FormPage
     private readonly EntityQuery $query,
     private readonly AdminUrlGenerator $urls,
     private readonly ListUrlStore $listUrls,
+    private readonly ?ConfigurationInterface $httpConfiguration = null,
+    private readonly array $contentLanguages = [],
   ) {
+  }
+
+  /**
+   * contentLanguage
+   * The language of the content without language in the URL when the admin has no languages of the content
+   * (austral_admin.languages.content empty): the default language of the site (austral_http.default_language, the
+   * language of its URLs), not the language of the interface of the user. Null with languages of the content: the
+   * language of the user when the entity has it (defaultLanguage()).
+   *
+   * @return string|null
+   */
+  public function contentLanguage(): ?string
+  {
+    if ([] !== $this->contentLanguages)
+    {
+      return null;
+    }
+    $language = $this->httpConfiguration?->get('default_language');
+
+    return \is_string($language) && '' !== $language ? $language : null;
   }
 
   /**
@@ -119,7 +144,7 @@ final class FormPage
     $object = $create ? $this->newObject($module) : $this->query->find($module, $request, $id);
     if ($object instanceof TranslateMasterInterface)
     {
-      $language = $module->getLanguage() ?? self::defaultLanguage($object, $request);
+      $language = $module->getLanguage() ?? self::defaultLanguage($object, $request, $this->contentLanguage());
       if (!$create && null !== $object->getTranslateReferent() && null === $object->getTranslateByLanguage($language))
       {
         return $this->missingTranslation($module, $request, $object, $language);
@@ -274,18 +299,19 @@ final class FormPage
 
   /**
    * defaultLanguage
-   * The language of the form of a translated entity without language in the URL: the language of the interface (the
-   * locale of the request, set by the admin from the language of the user) when the entity has a translation in it,
-   * else the language of its reference translation.
+   * The language of the form of a translated entity without language in the URL: the given language of the content
+   * (contentLanguage()), else the language of the interface (locale of the request), when the entity has a
+   * translation in it or is new; else the language of its reference translation.
    *
    * @param TranslateMasterInterface<object> $object
    * @param Request                          $request
+   * @param string|null                      $contentLanguage
    *
    * @return string
    */
-  public static function defaultLanguage(TranslateMasterInterface $object, Request $request): string
+  public static function defaultLanguage(TranslateMasterInterface $object, Request $request, ?string $contentLanguage = null): string
   {
-    $language = $request->getLocale();
+    $language = $contentLanguage ?? $request->getLocale();
     if (null !== $object->getTranslateByLanguage($language))
     {
       return $language;

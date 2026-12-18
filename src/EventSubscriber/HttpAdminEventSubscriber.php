@@ -50,7 +50,7 @@ final class HttpAdminEventSubscriber extends HttpEventSubscriber
   /**
    * __construct
    *
-   * @param ConfigurationInterface $configuration      configuration of http-bundle (compression_gzip)
+   * @param ConfigurationInterface $configuration      configuration of http-bundle (compression_gzip, default_language)
    * @param Debug                  $debug
    * @param ModuleResolver         $resolver
    * @param AdminHandler           $handler
@@ -123,12 +123,15 @@ final class HttpAdminEventSubscriber extends HttpEventSubscriber
     $this->localeSwitcher?->setLocale($language);
     $httpEvent->getHttpRequest()?->setLanguage($language);
 
+    // The language of the content without language in the URL: the language of the site, not the one of the user
+    $contentLanguage = $this->contentLanguages[0] ?? $this->configuration->get('default_language');
+    $contentLanguage = \is_string($contentLanguage) && '' !== $contentLanguage ? $contentLanguage : $language;
     $this->templateParameters
       ->addParameters('user', $user)
       ->addParameters('language', [
         'interface' => $language,
-        'current' => $this->contentLanguages[0] ?? $language,
-        'default' => $this->contentLanguages[0] ?? $language,
+        'current' => $contentLanguage,
+        'default' => $contentLanguage,
         'list' => $this->contentLanguages,
       ]);
     $this->handler->setTemplateParameters($this->templateParameters);
