@@ -31,7 +31,9 @@ use Symfony\Component\Translation\LocaleSwitcher;
  * Austral Http Admin EventSubscriber.
  *
  * Prepares the pages of the admin from the HTTP events of http-bundle (AdminHttpEvent only):
- * - austral.event.http.request.initialise: compression of the response (compression_gzip.admin, else default);
+ * - austral.event.http.request.initialise: compression of the response (compression_gzip.admin, else default) and
+ *   security headers of the context "admin" (content_security_policy.admin and security_headers.admin of http-bundle,
+ *   merged with default);
  * - austral.event.http.request (after the firewall): language of the interface, template parameters shared by all
  *   the pages (user, language), module of the route resolved and granted by ModuleResolver, then the AdminHandler
  *   given to the controller by the HttpListener.
@@ -101,6 +103,7 @@ final class HttpAdminEventSubscriber extends HttpEventSubscriber
     }
 
     $httpEvent->getHttpRequest()?->setCompressionGzipEnabled((bool) $this->configuration->get('compression_gzip.admin', $this->configuration->get('compression_gzip.default', true)));
+    $httpEvent->getHttpRequest()?->setSecurityContext('admin');
   }
 
   /**
