@@ -21,6 +21,7 @@ use Austral\AdminBundle\Event\ListAdminEvent;
 use Austral\AdminBundle\Event\ObjectAdminEvent;
 use Austral\AdminBundle\Event\PageAdminEvent;
 use Austral\AdminBundle\Event\QueryAdminEvent;
+use Austral\AdminBundle\Handler\AdminHandler;
 use Austral\AdminBundle\Tests\Fixtures\Entity\Page;
 use Austral\FilterBundle\Filter\SearchFilter;
 use Austral\FormBundle\Field\SwitchField;
@@ -99,6 +100,20 @@ class PageAdmin extends Admin
       $page->setIsPublished(true);
       $event->getModule()->getEntityManager()->update($page);
       $event->setResponse(new RedirectResponse('/published'));
+    }
+  }
+
+  /**
+   * Extra action rendered by a template, with the status code of the query (?status=): tests of PageAdminEvent.
+   */
+  public function preview(PageAdminEvent $event): void
+  {
+    $page = $event->getObject();
+    $event->setTemplate(AdminHandler::TEMPLATE_PAGE)->addVars(['content' => 'Preview of '.($page instanceof Page ? $page->getName() : '')]);
+    $status = $event->getRequest()->query->getInt('status');
+    if ($status > 0)
+    {
+      $event->setStatus($status);
     }
   }
 }

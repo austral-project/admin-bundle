@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Austral\AdminBundle\Tests\Fixtures;
 
 use Austral\AdminBundle\AustralAdminBundle;
+use Austral\AdminBundle\Tests\Fixtures\Admin\FormStatusAdmin;
 use Austral\AdminBundle\Tests\Fixtures\Admin\PageAdmin;
 use Austral\AdminBundle\Tests\Fixtures\Admin\PostAdmin;
 use Austral\AdminBundle\Tests\Fixtures\Admin\ReportAdmin;
@@ -31,6 +32,7 @@ use Austral\EntityFileBundle\AustralEntityFileBundle;
 use Austral\EntityTranslateBundle\AustralEntityTranslateBundle;
 use Austral\FilterBundle\AustralFilterBundle;
 use Austral\FormBundle\AustralFormBundle;
+use Austral\FormBundle\Mapper\FormMapperFactory;
 use Austral\HttpBundle\AustralHttpBundle;
 use Austral\ListBundle\AustralListBundle;
 use Austral\SecurityBundle\AustralSecurityBundle;
@@ -57,7 +59,8 @@ use Symfony\UX\TwigComponent\TwigComponentBundle;
  * Application of the functional tests: the admin on SQLite, the modules "pages" (with restriction, toggle,
  * sort, export, extra action), "articles" (variants by category), the container "library" and "report"
  * (attribute); the module "posts" of the translated entity Post (entity-translate-bundle) is added by the tests
- * that need it (TranslationTest), its entity manager and its Admin are always registered.
+ * that need it (TranslationTest), as the page module "statuses" (PageStatusTest), their entity managers and their
+ * Admins are always registered.
  */
 final class AdminKernel extends Kernel
 {
@@ -225,6 +228,8 @@ final class AdminKernel extends Kernel
         ->setPublic(true);
       $container->register(PostAdmin::class, PostAdmin::class)->addTag('austral.admin')->setPublic(true);
       $container->register(ReportAdmin::class, ReportAdmin::class)->setAutoconfigured(true);
+      $container->register(FormStatusAdmin::class, FormStatusAdmin::class)->addTag('austral.admin')->setPublic(true)
+        ->setArguments([new Reference(FormMapperFactory::class), new Reference('form.factory')]);
       $container->register(MailCollector::class, MailCollector::class)->setPublic(true)
         ->addTag('kernel.event_listener', ['event' => 'austral.security.password_reset.requested', 'method' => 'onPasswordReset'])
         ->addTag('kernel.event_listener', ['event' => 'austral.security.login_link.requested', 'method' => 'onLoginLink']);

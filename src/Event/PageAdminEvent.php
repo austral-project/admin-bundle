@@ -22,7 +22,8 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * Given to the method of an action of a page module, or of an extra action of an entity module (with the
  * entity). The method sets a response, or a template and its variables; without either, the action of a page
- * renders the default page template and an extra action goes back to the list.
+ * renders the default page template and an extra action goes back to the list. The status code of a rendered
+ * template is 200, or the one given (setStatus(), e.g. 422 for a form with errors).
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
@@ -36,6 +37,11 @@ final class PageAdminEvent extends AdminEvent
   private ?string $template = null;
 
   private ?Response $response = null;
+
+  /**
+   * @var int Status code of the response of the template
+   */
+  private int $status = Response::HTTP_OK;
 
   /**
    * @param Module      $module
@@ -120,6 +126,26 @@ final class PageAdminEvent extends AdminEvent
   public function setResponse(?Response $response): self
   {
     $this->response = $response;
+
+    return $this;
+  }
+
+  /**
+   * @return int Status code of the response of the template
+   */
+  public function getStatus(): int
+  {
+    return $this->status;
+  }
+
+  /**
+   * @param int $status Status code of the response of the template (Response::HTTP_UNPROCESSABLE_ENTITY for a form with errors)
+   *
+   * @return self
+   */
+  public function setStatus(int $status): self
+  {
+    $this->status = $status;
 
     return $this;
   }

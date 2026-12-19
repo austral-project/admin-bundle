@@ -13,6 +13,8 @@ every page goes through http-bundle (`AdminHttpEvent`, `HttpAdminEventSubscriber
 
 ### Added
 
+- `PageAdminEvent::setStatus()` / `getStatus()`: the status code of the template rendered by an action of a page module or by an extra action (200 by default), e.g. `Response::HTTP_UNPROCESSABLE_ENTITY` for a form with errors, as the form of an entity
+- Template of the form (`@AustralAdmin/module/form.html.twig`, `FormPage::TEMPLATE`): variable `save` (true by default); `false` hides the buttons "save" and "save and go back" (a page module showing a form read only to a user without the right to change it)
 - Headband: the picto of the module (`picto` of its configuration) on its list, tiles, page and configuration; on the page of an element (form, missing translation, my account) a back button in its place, to the same page as "cancel" (`backUrl` of `Austral:Headband`, design-bundle)
 - Flash messages of the admin shown as notifications of design-bundle (stack fixed on the screen, `@AustralDesign/components/notification/notifications.html.twig`, block `flashes` of `layout.html.twig`) instead of unstyled `div.austral-admin-flash`; the pages of the firewall keep their alerts in the login card
 - Theme of the interface in the account menu of the header: a switcher (auto, light, dark, design-bundle `Austral:Form:Fields:Switcher`) applies the theme at once and saves it for the user of the session (`assets/modules/interface-theme.js`; route `austral_admin_my_account_theme`, `POST /me/theme` with the CSRF token of the admin, `AccountPage::saveInterfaceTheme()`: 204 for the script, else a redirect to the page of the site it comes from; 400 for an unknown theme)

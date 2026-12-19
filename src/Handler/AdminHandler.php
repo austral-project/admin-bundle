@@ -447,7 +447,7 @@ final class AdminHandler extends HttpHandler
     }
     if (null !== $event->getTemplate())
     {
-      $this->view(new AdminView('action', $event->getTemplate(), $event->getVars() + ['object' => $object, 'action' => $action], Response::HTTP_OK, ListConfigurator::label($object)));
+      $this->view(new AdminView('action', $event->getTemplate(), $event->getVars() + ['object' => $object, 'action' => $action], $event->getStatus(), ListConfigurator::label($object)));
 
       return;
     }
@@ -475,7 +475,7 @@ final class AdminHandler extends HttpHandler
       return;
     }
 
-    $this->view(new AdminView('page', $event->getTemplate() ?? self::TEMPLATE_PAGE, $event->getVars() + ['action' => $action]));
+    $this->view(new AdminView('page', $event->getTemplate() ?? self::TEMPLATE_PAGE, $event->getVars() + ['action' => $action], $event->getStatus()));
   }
 
   /**

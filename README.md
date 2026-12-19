@@ -735,7 +735,9 @@ Before doing it:
 
   `FormPage::handle()` takes the options `url` (where the save redirects) and `cancel_url`;
   `module/form.html.twig` takes `heading` (translation key of the title), `cancel_url`, `save_back` (the button
-  "save and go back") and `languages` (false: no languages of the content).
+  "save and go back"), `save` (false: no button "save" nor "save and go back", a form read only) and `languages`
+  (false: no languages of the content). A page module rendering a form with it gives the status code of a form with
+  errors with `PageAdminEvent::setStatus(Response::HTTP_UNPROCESSABLE_ENTITY)` (200 by default).
 - **Modules** `security/admin-users`, `security/users`, `security/groups`, `security/roles`: in the bridge of
   security-bundle (`Austral\SecurityBundle\Bridge\Admin`), loaded with admin-bundle. The form of the groups uses
   `RoleTree` of this bundle (the roles of the modules, in navigation order).
