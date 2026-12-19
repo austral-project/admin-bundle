@@ -104,6 +104,7 @@ translation:
   missing:
     title:                                      'No translation in %language%'
     text:                                       'This element has no translation in %language% yet. Create it from the reference translation, then edit it.'
+    modal:                                      'This element has no translation in %language% yet: create it first from its page.'
 
 languages:
   title:                                        Languages of the content

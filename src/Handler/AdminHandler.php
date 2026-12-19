@@ -52,7 +52,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *
  * One method per page of the admin, called by AdminController and SecurityController. HttpAdminEventSubscriber
  * gives it the module of the route (already granted) and the template parameters. A method either fills the
- * template parameters with view(), or sets the response to return (redirection, JSON, export).
+ * template parameters with view(), or sets the response to return (redirection, JSON, export). The form of an
+ * entity asked in a modal (view=modal, FormPage::isModalRequest()) is a modal page (isModal()): the controller
+ * renders its template in the JSON of the modals of design-bundle.
  * Shared service, reset between two requests (kernel.reset).
  *
  * @extends HttpHandler<object>
@@ -73,6 +75,11 @@ final class AdminHandler extends HttpHandler
    * @var Response|null
    */
   private ?Response $response = null;
+
+  /**
+   * @var bool
+   */
+  private bool $modal = false;
 
   /**
    * __construct
@@ -187,6 +194,18 @@ final class AdminHandler extends HttpHandler
     $this->response = $response;
 
     return $this;
+  }
+
+  /**
+   * isModal
+   * The page is the form of an entity in a modal (view=modal): its template is rendered in the JSON of the modals
+   * of design-bundle, not as a page.
+   *
+   * @return bool
+   */
+  public function isModal(): bool
+  {
+    return $this->modal;
   }
 
   /**
@@ -328,22 +347,24 @@ final class AdminHandler extends HttpHandler
 
   /**
    * create
+   * The form of a new entity, in a modal with view=modal.
    *
    * @return void
    */
   public function create(): void
   {
-    $this->apply($this->formPage->handle($this->getModule(), $this->request()));
+    $this->form(null);
   }
 
   /**
    * edit
+   * The form of an entity, in a modal with view=modal.
    *
    * @return void
    */
   public function edit(): void
   {
-    $this->apply($this->formPage->handle($this->getModule(), $this->request(), $this->id()));
+    $this->form($this->id());
   }
 
   /**
@@ -486,6 +507,22 @@ final class AdminHandler extends HttpHandler
     parent::reset();
     $this->module = null;
     $this->response = null;
+    $this->modal = false;
+  }
+
+  /**
+   * form
+   * The form of the module (FormPage::handle()), in a modal when the request asks for it (FormPage::isModalRequest()).
+   *
+   * @param string|null $id Null to create an entity
+   *
+   * @return void
+   */
+  private function form(?string $id): void
+  {
+    $request = $this->request();
+    $this->modal = FormPage::isModalRequest($request);
+    $this->apply($this->formPage->handle($this->getModule(), $request, $id, ['modal' => $this->modal]));
   }
 
   /**

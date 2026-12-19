@@ -515,6 +515,41 @@ public function configureFormMapper(FormAdminEvent $event): void
 - An `ActionGroup` is not a menu in the headband: its actions are rendered one after the other.
 - The template receives the views of the actions (variable `actions`), see Templates.
 
+### Create or edit a related entity in a modal
+
+An `EntityField` of form-bundle (a select, not `expanded`) can create its entity or edit the selected one in a
+modal, without leaving the page. During a page of the admin only, `EntityFieldModalListener` (event
+`austral.form.field.build`) gives the field the URLs of the form of the module of its entity:
+
+- the module is the one of `admin_module` (key of the module in `austral_admin.modules`), else the only entity
+  module of the class of the field; no URL when several modules manage the class, nor for a module with variants
+  (the variant cannot be chosen from another form). An `admin_module` that does not exist or does not manage the
+  class of the field throws a `\LogicException`;
+- `create_url` only with `allow.create` and the right `create` of the module, `edit_url` only with `allow.edit` and
+  the right `edit` (`/{id}/edit` with the token `__id__`, replaced by the id of the selected option); the URLs keep
+  the language of the page;
+- nothing outside the admin; the filters of filter-bundle (`EntityFilter`) never have them.
+
+```php
+$mapper->add(Field\EntityField::create('category', Category::class));
+$mapper->add(Field\EntityField::create('author', User::class, ['admin_module' => 'editors', 'allow' => ['create' => false]]));
+```
+
+The buttons and the script that updates the select are rendered by design-bundle. The URLs are the actions `create`
+and `edit` of the module with `view=modal` (any other value of `view` gives the page); the rights and the CSRF token
+are checked as for the page. The answers are the JSON of the modals and of `data-form-ajax` of design-bundle:
+
+| Request | Answer |
+|---|---|
+| GET, or POST with errors (HTTP 422) | `{status: "success", templateHtml}`: the form alone, `@AustralAdmin/module/form-modal.html.twig` |
+| POST saved | `{status: "success", modalClose: true, events: [{name: "entity-field::saved", values: {id, label, create}}]}` |
+| Entity without translation in the language | `{status: "success", templateHtml}`: the message only (HTTP 409 for a POST) |
+
+`label` is the label of the entity in the lists (`ListConfigurator::label()`), `create` is true for a new entity. A
+save in a modal gives no flash message. The form of a modal is named `form_modal_<key of the module>_<8 hex>` (the
+suffix comes back in the query parameter `modal` of its action), so that its ids are not those of the page under it
+nor of another modal; its CSRF token id is `form_modal_<key of the module>`.
+
 ## Variants
 
 A variant is a filtered version of an entity module: the products of a category, the pages of a domain. A

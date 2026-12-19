@@ -275,6 +275,16 @@ services:
       - { name: kernel.event_listener, event: 'austral.security.password_reset.requested', method: onPasswordResetRequested }
       - { name: kernel.event_listener, event: 'austral.security.login_link.requested', method: onLoginLinkRequested }
 
+  # URLs of the form of the module of the entity of an EntityField in a modal (form-bundle, event field.build)
+  Austral\AdminBundle\Listener\EntityFieldModalListener:
+    arguments:
+      $requestStack: '@request_stack'
+      $registry: '@Austral\AdminBundle\Module\ModuleRegistry'
+      $access: '@Austral\AdminBundle\Security\ModuleAccess'
+      $urls: '@Austral\AdminBundle\Routing\AdminUrlGenerator'
+    tags:
+      - { name: kernel.event_listener, event: 'austral.form.field.build' }
+
   Austral\AdminBundle\Listener\ConfigurationCheckListener:
     arguments:
       $environment: '%kernel.environment%'

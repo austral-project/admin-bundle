@@ -1,0 +1,59 @@
+{#
+ # This file is part of the Austral Admin Bundle package.
+ #
+ # (c) Austral <support@austral.dev>
+ #
+ # Form of an entity of a module in a modal (FormPage, view=modal): the content of the modal, given in the JSON of the
+ # modals of design-bundle (templateHtml), without the layout, the headband nor the actions of the entity. Variables:
+ # module, form (null for an entity opened in a language without translation), object, create, title (label of the
+ # object, null to create one), and language (language without translation, when form is null).
+ #
+ # The form is sent by the script form-ajax of design-bundle (data-form-ajax) to its action, the URL of the page with
+ # view=modal (FormPage), not by the ReloadTrigger module (data-reload-trigger false). After the save, the JSON closes
+ # the modal and dispatches the event entity-field::saved (FormPage::EVENT_SAVED). With errors, this template again
+ # (HTTP 422), with a message. "Cancel" closes the modal (data-modal-close).
+ #
+ # An entity opened in a language without translation: the message only, without the button that creates the
+ # translation (it opens the page of the form).
+ #
+ # Classes: austral-admin-form-modal (the content), austral-admin-form-modal-form (the form) and
+ # austral-admin-form-modal-error (the message of a form with errors) are the hooks of the styles and of the scripts.
+ #
+ # Texts and labels: the components Austral:Title and Austral:Text render their value as is: the values are escaped
+ # here (|e). In the attributes of a component, trans_default_domain does not apply: the domain is given.
+ #}
+{%- trans_default_domain 'austral' -%}
+{%- set module_name = ('pages.names.' ~ module.definition.translationKey ~ '.singular')|trans -%}
+<div class="austral-admin-form-modal">
+  {%- if form is not null -%}
+    {%- form_theme form '@AustralDesign/form/austral-layout.html.twig' -%}
+    {%- set heading = create ? 'pages.form.create'|trans({'%module_name%': module_name, '%module_gender%': module.definition.translate}) : title -%}
+    <twig:Austral:Title htmlTag="h2" size="md" value="{{ heading|e }}"/>
+    {#- The attributes of the form (mapper: setAttr(), setHtml5Validate()) are kept: the attr given to form_start replaces them -#}
+    {{- form_start(form, {attr: form.vars.attr|merge({'data-form-ajax': '', 'data-reload-trigger': false, class: ('austral-admin-form austral-admin-form-modal-form ' ~ (form.vars.attr.class ?? ''))|trim})}) -}}
+      {%- if not form.vars.valid -%}
+        <twig:Austral:Text value="{{ 'flash.invalid'|trans({}, 'austral')|e }}" role="alert" class="austral-admin-form-modal-error"/>
+      {%- endif -%}
+      {{- form_widget(form) -}}
+      <twig:Austral:Buttons theme="right">
+        <twig:block name="buttons">
+          <twig:Austral:Button htmlTag="button" type="button" entitled="{{ 'actions.cancel'|trans({}, 'austral') }}" theme="ghost" data-modal-close=""/>
+          <twig:Austral:Button htmlTag="button" type="submit" entitled="{{ 'actions.save'|trans({}, 'austral') }}"/>
+        </twig:block>
+      </twig:Austral:Buttons>
+    {{- form_end(form) -}}
+  {%- else -%}
+    {%- set language_key = 'choices.language.' ~ language -%}
+    {%- set language_name = language_key|trans != language_key ? language_key|trans : language -%}
+    <twig:Austral:Title htmlTag="h2" size="md" value="{{ title|e }}"/>
+    <div class="austral-admin-translation-missing">
+      <twig:Austral:Title htmlTag="h3" size="sm" value="{{ 'translation.missing.title'|trans({'%language%': language_name}, 'austral')|e }}"/>
+      <twig:Austral:Text value="{{ 'translation.missing.modal'|trans({'%language%': language_name}, 'austral')|e }}"/>
+      <twig:Austral:Buttons theme="right">
+        <twig:block name="buttons">
+          <twig:Austral:Button htmlTag="button" type="button" entitled="{{ 'actions.cancel'|trans({}, 'austral') }}" theme="ghost" data-modal-close="" data-modal-autofocus=""/>
+        </twig:block>
+      </twig:Austral:Buttons>
+    </div>
+  {%- endif -%}
+</div>

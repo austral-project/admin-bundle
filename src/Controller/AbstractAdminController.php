@@ -76,6 +76,8 @@ abstract class AbstractAdminController extends HttpController
 
   /**
    * renderTemplateParameters
+   * The page of the template parameters; for a page in a modal (AdminHandler::isModal()), its template in the JSON
+   * of the modals of design-bundle ({status: "success", templateHtml}), with the status of the page.
    *
    * @return Response
    *
@@ -88,6 +90,13 @@ abstract class AbstractAdminController extends HttpController
     if (!$templateParameters instanceof TemplateParameters || null === $path)
     {
       throw new \LogicException('The page of the admin has no template: the handler must call view() or set a response.');
+    }
+    if ($this->handler()->isModal())
+    {
+      return $this->json([
+        'status' => 'success',
+        'templateHtml' => $this->renderView($path, $templateParameters->getParameters()),
+      ], $templateParameters->getStatus());
     }
 
     return $this->render($path, $templateParameters->getParameters(), new Response(status: $templateParameters->getStatus()));

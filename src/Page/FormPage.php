@@ -30,6 +30,7 @@ use Austral\FormBundle\Mapper\FormMapperFactory;
 use Austral\ToolsBundle\Configuration\ConfigurationInterface;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -59,6 +60,18 @@ use Symfony\Component\HttpFoundation\Response;
  * create the translation (ModuleAction::TRANSLATE, POST), when granted. save() refuses to save an entity whose
  * current translation is not one of its translations.
  *
+ * In a modal (option "modal" of handle(), given by AdminHandler for the query parameter view=modal, isModalRequest()):
+ * the form alone (TEMPLATE_MODAL, without layout, headband nor actions), sent to the same URL with view=modal by the
+ * script form-ajax of design-bundle. The save gives no flash message and no redirection: the JSON of form-ajax, which
+ * closes the modal and dispatches EVENT_SAVED with the id and the label of the entity (EntityField of form-bundle, URLs
+ * given by EntityFieldModalListener). An entity opened in a language without translation shows the message only,
+ * without the button that creates the translation (its POST opens the page of the form).
+ *
+ * The form of a modal has a name of its own (modalFormName()): form_modal_<key of the module>_<suffix>, so that its
+ * ids are not those of the form of the page under it, nor those of another modal (even of the same module). The
+ * suffix is random, given to the action of the form (query parameter MODAL_PARAMETER) to be read again by its POST:
+ * a value that does not match MODAL_SUFFIX_PATTERN is never used, a new suffix is made.
+ *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
 final class FormPage
@@ -72,9 +85,38 @@ final class FormPage
   public const string TEMPLATE_TRANSLATION = '@AustralAdmin/module/translation.html.twig';
 
   /**
+   * Form in a modal (view=modal): the form alone, or the message of a missing translation.
+   */
+  public const string TEMPLATE_MODAL = '@AustralAdmin/module/form-modal.html.twig';
+
+  /**
    * Name of the submit buttons, "back" goes back to the list after the save.
    */
   public const string SAVE_PARAMETER = '_save';
+
+  /**
+   * Query parameter of the view of the form, VIEW_MODAL its only value (any other value: the page).
+   */
+  public const string VIEW_PARAMETER = 'view';
+  public const string VIEW_MODAL = 'modal';
+
+  /**
+   * Query parameter of the suffix of the name of the form of a modal (modalFormName()), and the pattern of a valid
+   * suffix.
+   */
+  public const string MODAL_PARAMETER = 'modal';
+  public const string MODAL_SUFFIX_PATTERN = '/^[a-f0-9]{8}\z/';
+
+  /**
+   * Beginning of the name of the form of a modal.
+   */
+  public const string MODAL_FORM_NAME = 'form_modal';
+
+  /**
+   * Event dispatched in the page by the script form-ajax after the save in a modal, with the values id, label and
+   * create.
+   */
+  public const string EVENT_SAVED = 'entity-field::saved';
 
   /**
    * __construct
@@ -127,36 +169,44 @@ final class FormPage
   /**
    * handle
    * Saves the form and redirects (to the list or to the form), else the page of the form; for a translated entity
-   * in a language without translation, the page that offers to create it (missingTranslation()).
+   * in a language without translation, the page that offers to create it (missingTranslation()). In a modal
+   * (option "modal"): the JSON of the save (modalSaved()), else the form alone, without flash message.
    *
-   * @param Module                                   $module
-   * @param Request                                  $request
-   * @param string|null                              $id      Null to create an entity
-   * @param array{url?: string, cancel_url?: string} $options url: the page where the save redirects, without the
-   *                                                          button "save and go back" (my account); cancel_url:
-   *                                                          the button "cancel" (the list by default)
+   * @param Module                                                 $module
+   * @param Request                                                $request
+   * @param string|null                                            $id      Null to create an entity
+   * @param array{url?: string, cancel_url?: string, modal?: bool} $options url: the page where the save redirects,
+   *                                                                        without the button "save and go back" (my
+   *                                                                        account); cancel_url: the button "cancel"
+   *                                                                        (the list by default); modal: the form in a
+   *                                                                        modal (view=modal, see isModalRequest())
    *
    * @return Response|AdminView
    */
   public function handle(Module $module, Request $request, ?string $id = null, array $options = []): Response|AdminView
   {
     $create = null === $id;
+    $modal = true === ($options['modal'] ?? false);
     $object = $create ? $this->newObject($module, $module->getLanguage() ?? $this->contentLanguage()) : $this->query->find($module, $request, $id);
     if ($object instanceof TranslateMasterInterface)
     {
       $language = $module->getLanguage() ?? self::defaultLanguage($object, $request, $this->contentLanguage());
       if (!$create && null !== $object->getTranslateReferent() && null === $object->getTranslateByLanguage($language))
       {
-        return $this->missingTranslation($module, $request, $object, $language);
+        return $this->missingTranslation($module, $request, $object, $language, $modal);
       }
       // Without language in the URL, createForm() keeps the language set here; a new object gets its first
       // translation in this language (the default language with one language)
       $object->setCurrentLanguage($language);
     }
-    $form = $this->createForm($module, $request, $object, $create);
+    $form = $modal ? $this->modalForm($module, $request, $object, $create) : $this->createForm($module, $request, $object, $create);
     $result = $this->formHandler->process($form, $request, function (FormInterface $form) use ($module, $request, $object, $create): void {
       $this->save($module, $request, $form, $object, $create);
     });
+    if ($modal)
+    {
+      return $this->modalView($form, $result, $object, $create);
+    }
 
     if ($result->isSaved())
     {
@@ -202,18 +252,20 @@ final class FormPage
    * @param object               $object  Entity of the module: newObject() to create one
    * @param bool                 $create  True for a new entity (given to the events)
    * @param array<string, mixed> $options Options of the form type added to the mapper (method, csrf_protection...)
+   * @param string               $name    Name of the form (of its mapper), FORM_NAME for the page; the form of a
+   *                                      modal has its own (modalFormName())
    *
    * @return FormInterface<mixed>
    *
    * @throws \LogicException when the form of the module has no field
    */
-  public function createForm(Module $module, Request $request, object $object, bool $create = false, array $options = []): FormInterface
+  public function createForm(Module $module, Request $request, object $object, bool $create = false, array $options = [], string $name = self::FORM_NAME): FormInterface
   {
     if ($object instanceof TranslateMasterInterface && null !== $module->getLanguage())
     {
       $object->setCurrentLanguage($module->getLanguage());
     }
-    $mapper = $this->mapperFactory->create(self::FORM_NAME, $object::class, $object, function (FormMapper $mapper) use ($module, $request, $object, $create): void {
+    $mapper = $this->mapperFactory->create($name, $object::class, $object, function (FormMapper $mapper) use ($module, $request, $object, $create): void {
       $mapper->setTranslationDomain(ListConfigurator::TRANSLATION_DOMAIN);
       if (!$create)
       {
@@ -379,26 +431,185 @@ final class FormPage
   }
 
   /**
+   * isModalRequest
+   * The form is asked in a modal: the query parameter view is VIEW_MODAL (allow list: any other value is the page).
+   *
+   * @param Request $request
+   *
+   * @return bool
+   */
+  public static function isModalRequest(Request $request): bool
+  {
+    return self::VIEW_MODAL === ($request->query->all()[self::VIEW_PARAMETER] ?? null);
+  }
+
+  /**
+   * modalForm
+   * The form of a modal: its own name (modalFormName()), the CSRF token of the modals of the module (the same for
+   * every suffix: one token in the session by module), and its action, the URL of the page with view=modal and the
+   * suffix of its name, read again by the POST (form-ajax sends the form to its action).
+   *
+   * @param Module  $module
+   * @param Request $request
+   * @param object  $object
+   * @param bool    $create
+   *
+   * @return FormInterface<mixed>
+   */
+  private function modalForm(Module $module, Request $request, object $object, bool $create): FormInterface
+  {
+    $suffix = $this->modalSuffix($request);
+
+    return $this->createForm($module, $request, $object, $create, [
+      'action' => $this->modalUrl($module, $object, $create, $suffix),
+      'csrf_token_id' => $this->modalFormName($module),
+    ], $this->modalFormName($module, $suffix));
+  }
+
+  /**
+   * modalView
+   * The answer of the form of a modal: the JSON of the save (modalSaved()), else the form alone (TEMPLATE_MODAL),
+   * HTTP 422 with errors; no flash message.
+   *
+   * @param FormInterface<mixed> $form
+   * @param FormResult           $result
+   * @param object               $object
+   * @param bool                 $create
+   *
+   * @return JsonResponse|AdminView
+   */
+  private function modalView(FormInterface $form, FormResult $result, object $object, bool $create): JsonResponse|AdminView
+  {
+    if ($result->isSaved())
+    {
+      return $this->modalSaved($object, $create);
+    }
+
+    return new AdminView($create ? 'create_modal' : 'edit_modal', self::TEMPLATE_MODAL, [
+      'form' => $form->createView(),
+      'object' => $object,
+      'create' => $create,
+      'title' => $create ? null : ListConfigurator::label($object),
+    ], FormResult::STATUS_INVALID === $result->getStatus() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK);
+  }
+
+  /**
+   * modalUrl
+   * The URL of the form in a modal (action of its form): the page of the creation or of the edition with view=modal
+   * and the suffix of the name of the form (modalFormName()), in the language of the module.
+   *
+   * @param Module $module
+   * @param object $object
+   * @param bool   $create
+   * @param string $suffix Suffix of the name of the form (modalSuffix())
+   *
+   * @return string
+   */
+  private function modalUrl(Module $module, object $object, bool $create, string $suffix): string
+  {
+    $parameters = [self::VIEW_PARAMETER => self::VIEW_MODAL, self::MODAL_PARAMETER => $suffix];
+
+    return $create ? $this->urls->module($module, ModuleAction::CREATE, $parameters) : $this->urls->object($module, ModuleAction::EDIT, $object, $parameters);
+  }
+
+  /**
+   * modalSuffix
+   * The suffix of the name of the form of a modal: the one of the query (MODAL_PARAMETER, the action of the form
+   * rendered before) when it matches MODAL_SUFFIX_PATTERN, else a new random one. A value of the query that does not
+   * match is never used.
+   *
+   * @param Request $request
+   *
+   * @return string
+   */
+  private function modalSuffix(Request $request): string
+  {
+    $suffix = $request->query->all()[self::MODAL_PARAMETER] ?? null;
+
+    return \is_string($suffix) && 1 === preg_match(self::MODAL_SUFFIX_PATTERN, $suffix) ? $suffix : bin2hex(random_bytes(4));
+  }
+
+  /**
+   * modalFormName
+   * The name of the form of a modal: MODAL_FORM_NAME, the key of the module (characters other than letters, digits
+   * and "_" replaced by "_") and the suffix, e.g. form_modal_pages_1a2b3c4d. Unique in the page: its ids are not
+   * those of the form under the modal, nor those of another modal of the same module. Without suffix: the name
+   * without its random part (e.g. form_modal_pages), the id of the CSRF token of the modals of the module.
+   *
+   * @param Module      $module
+   * @param string|null $suffix Suffix checked by modalSuffix()
+   *
+   * @return string
+   */
+  private function modalFormName(Module $module, ?string $suffix = null): string
+  {
+    $name = self::MODAL_FORM_NAME.'_'.preg_replace('/[^A-Za-z0-9_]/', '_', $module->getDefinition()->getKey());
+
+    return null !== $suffix ? $name.'_'.$suffix : $name;
+  }
+
+  /**
+   * modalSaved
+   * The JSON of form-ajax (design-bundle) after the save in a modal: closes the modal and dispatches EVENT_SAVED
+   * with the id of the entity, its label (ListConfigurator::label()) and create (true for a new entity). No flash
+   * message: the page under the modal is not loaded again.
+   *
+   * @param object $object
+   * @param bool   $create
+   *
+   * @return JsonResponse
+   */
+  private function modalSaved(object $object, bool $create): JsonResponse
+  {
+    return new JsonResponse([
+      'status' => 'success',
+      'modalClose' => true,
+      'events' => [
+        [
+          'name' => self::EVENT_SAVED,
+          'values' => [
+            'id' => AdminUrlGenerator::id($object),
+            'label' => ListConfigurator::label($object),
+            'create' => $create,
+          ],
+        ],
+      ],
+    ]);
+  }
+
+  /**
    * missingTranslation
    * Page of an entity opened in a language without translation: no form, a message and the button that creates the
    * translation (POST with the CSRF token of the admin) when the action is granted. A form sent in this language
-   * (POST) is refused: nothing is saved, an error message (HTTP 409).
+   * (POST) is refused: nothing is saved, an error message (HTTP 409). In a modal: the message only (TEMPLATE_MODAL,
+   * without form), without flash message nor the button that creates the translation.
    *
    * @param Module                           $module
    * @param Request                          $request
    * @param TranslateMasterInterface<object> $object
    * @param string                           $language
+   * @param bool                             $modal
    *
    * @return AdminView
    */
-  private function missingTranslation(Module $module, Request $request, TranslateMasterInterface $object, string $language): AdminView
+  private function missingTranslation(Module $module, Request $request, TranslateMasterInterface $object, string $language, bool $modal): AdminView
   {
     $post = $request->isMethod('POST');
+    $title = ListConfigurator::label($object);
+    if ($modal)
+    {
+      return new AdminView('translation_modal', self::TEMPLATE_MODAL, [
+        'form' => null,
+        'object' => $object,
+        'create' => false,
+        'title' => $title,
+        'language' => $language,
+      ], $post ? Response::HTTP_CONFLICT : Response::HTTP_OK);
+    }
     if ($post)
     {
       self::flash($request, 'error', 'flash.translation_missing');
     }
-    $title = ListConfigurator::label($object);
 
     return new AdminView('translation', self::TEMPLATE_TRANSLATION, [
       'object' => $object,

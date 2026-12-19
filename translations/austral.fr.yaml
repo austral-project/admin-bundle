@@ -104,6 +104,7 @@ translation:
   missing:
     title:                                      'Aucune traduction en %language%'
     text:                                       'Cet élément n’a pas encore de traduction en %language%. Créez-la à partir de la traduction de référence, puis modifiez-la.'
+    modal:                                      'Cet élément n’a pas encore de traduction en %language% : créez-la d’abord depuis sa page.'
 
 languages:
   title:                                        Langues du contenu
