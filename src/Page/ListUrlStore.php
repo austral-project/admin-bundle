@@ -21,13 +21,19 @@ use Symfony\Component\HttpFoundation\Request;
  * Austral List Url Store.
  *
  * The last URL of the list of a module (page, filters), kept in the session: the form and the actions go back to
- * it.
+ * it. An action sent from the list of another module (e.g. the status of a URL changed from the list of the pages)
+ * gives the URL to go back to in the query parameter "_back" (BACK_PARAMETER), a path of this site only.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
 final class ListUrlStore
 {
   private const string SESSION_PREFIX = 'austral_admin.list_url.';
+
+  /**
+   * Query parameter of the URL to go back to after an action, a path of this site.
+   */
+  public const string BACK_PARAMETER = '_back';
 
   /**
    * @param AdminUrlGenerator $urls
@@ -61,6 +67,23 @@ final class ListUrlStore
     $url = $request->hasSession() ? $request->getSession()->get($this->key($module)) : null;
 
     return $this->isLocal($url) ? $url : $this->urls->module($module);
+  }
+
+  /**
+   * back
+   * The URL to go back to after an action: the path given in the query parameter "_back" (a path of this site only:
+   * no other site), else the last URL of the list of the module.
+   *
+   * @param Module  $module
+   * @param Request $request
+   *
+   * @return string
+   */
+  public function back(Module $module, Request $request): string
+  {
+    $back = $request->query->get(self::BACK_PARAMETER);
+
+    return $this->isLocal($back) ? $back : $this->get($module, $request);
   }
 
   /**

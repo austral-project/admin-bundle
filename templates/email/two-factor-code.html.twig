@@ -1,0 +1,11 @@
+{#
+ # This file is part of the Austral Admin Bundle package.
+ #
+ # (c) Austral <support@austral.dev>
+ #
+ # Mail of a two-factor code. Variables: user, code, expires_at, locale.
+ #}
+<p>{{ 'email.two_factor.body'|trans({'%name%': user.firstname ?? user.username}, 'austral', locale) }}</p>
+<p><strong>{{ code }}</strong></p>
+<p>{{ 'email.two_factor.expires'|trans({'%date%': expires_at|date('Y-m-d H:i')}, 'austral', locale) }}</p>
+<p>{{ 'email.two_factor.warning'|trans({}, 'austral', locale) }}</p>

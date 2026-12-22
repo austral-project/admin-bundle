@@ -13,8 +13,10 @@ declare(strict_types=1);
 
 namespace Austral\AdminBundle\View;
 
+use Austral\AdminBundle\Module\Module;
 use Austral\AdminBundle\Module\ModuleAction;
 use Austral\AdminBundle\Module\ModuleDefinition;
+use Austral\AdminBundle\Module\ModuleFactory;
 use Austral\AdminBundle\Module\ModuleRegistry;
 use Austral\AdminBundle\Routing\AdminRouteLoader;
 use Austral\AdminBundle\Routing\AdminUrlGenerator;
@@ -31,6 +33,9 @@ use Symfony\Contracts\Service\ResetInterface;
  * Two states of an item: "current", the item of the page (the module of the page, or its nearest module in the
  * navigation when the module of the page is not in it); "open", its sub menu is open (a child is current or open,
  * or the item is current and has children). The parents of the current item are open, not current.
+ * A module whose first level of variants is given by a NavigationVariantProviderInterface (the domains) gets one item
+ * by variant in its sub menu, before its children, when there are at least two: the item of the variant of the page
+ * is current.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  *
@@ -47,16 +52,18 @@ final class Navigation implements ResetInterface
   private ?array $items = null;
 
   /**
-   * @param ModuleRegistry    $registry
-   * @param ModuleAccess      $access
-   * @param AdminUrlGenerator $urls
-   * @param RequestStack      $requestStack
+   * @param ModuleRegistry     $registry
+   * @param ModuleAccess       $access
+   * @param AdminUrlGenerator  $urls
+   * @param RequestStack       $requestStack
+   * @param ModuleFactory|null $factory      Variants of the modules in the menu (NavigationVariantProviderInterface)
    */
   public function __construct(
     private readonly ModuleRegistry $registry,
     private readonly ModuleAccess $access,
     private readonly AdminUrlGenerator $urls,
     private readonly RequestStack $requestStack,
+    private readonly ?ModuleFactory $factory = null,
   ) {
   }
 
@@ -121,7 +128,7 @@ final class Navigation implements ResetInterface
       {
         continue;
       }
-      $children = self::TYPE_NAVIGATION === $typeList ? $this->items($this->registry->children($definition), $current) : [];
+      $children = self::TYPE_NAVIGATION === $typeList ? [...$this->variantItems($definition, $current), ...$this->items($this->registry->children($definition), $current)] : [];
       $path = $definition->getPath();
       $inside = null !== $current && ($current === $path || str_starts_with($current, $path.'/'));
       $childInside = [] !== array_filter($children, static fn (array $child): bool => true === $child['current'] || true === $child['open']);
@@ -136,6 +143,49 @@ final class Navigation implements ResetInterface
         'current' => $isCurrent,
         'open' => $childInside || ($isCurrent && [] !== $children),
         'children' => $children,
+      ];
+    }
+
+    return $items;
+  }
+
+  /**
+   * variantItems
+   * Items of the variants of the first level of a module (ModuleFactory::navigationVariants()), none with fewer than
+   * two (the module opens the only one). The item of the variant of the page (route parameter of the first level) is
+   * current.
+   *
+   * @param ModuleDefinition $definition
+   * @param string|null      $current    Path of the module of the page
+   *
+   * @return list<array<string, mixed>>
+   */
+  private function variantItems(ModuleDefinition $definition, ?string $current): array
+  {
+    if (null === $this->factory || !$definition->hasVariants())
+    {
+      return [];
+    }
+    $variants = $this->factory->navigationVariants($definition);
+    if (\count($variants) < 2)
+    {
+      return [];
+    }
+    $currentKey = $current === $definition->getPath() ? $this->requestStack->getMainRequest()?->attributes->get(AdminUrlGenerator::variantParameter(0)) : null;
+    $module = new Module($definition, $this->access);
+    $items = [];
+    foreach ($variants as $variant)
+    {
+      $items[] = [
+        'keyname' => $definition->getKey().'-'.$variant->key,
+        'path' => $definition->getPath(),
+        'entitled' => $variant->name,
+        'picto' => $variant->picto,
+        'picto_tile' => null,
+        'url' => $this->urls->module($module->withVariants([$variant])),
+        'current' => $currentKey === $variant->key,
+        'open' => false,
+        'children' => [],
       ];
     }
 

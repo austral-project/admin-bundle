@@ -16,17 +16,22 @@ namespace Austral\AdminBundle\Listener;
 use Austral\SecurityBundle\Entity\Interfaces\UserInterface;
 use Austral\SecurityBundle\Event\LoginLinkRequestedEvent;
 use Austral\SecurityBundle\Event\PasswordResetRequestedEvent;
+use Austral\SecurityBundle\Event\TwoFactorEmailCodeRequestedEvent;
+use Austral\SecurityBundle\Event\TwoFactorEvent;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
+use Symfony\Component\Mime\Exception\ExceptionInterface as MimeExceptionInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 
 /**
  * Austral Security Mail Listener.
  *
- * Sends the password reset link and the login link (events of security-bundle). Registered when symfony/mailer
- * is installed and "austral_admin.mail.from" is set.
+ * Sends the password reset link, the login link, the two-factor code and its changes (events of security-bundle). Registered when
+ * symfony/mailer is installed and "austral_admin.mail.from" is set.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
@@ -38,6 +43,7 @@ final class SecurityMailListener
    * @param string                   $from
    * @param string|null              $fromName
    * @param TranslatorInterface|null $translator
+   * @param LoggerInterface|null     $logger
    */
   public function __construct(
     private readonly MailerInterface $mailer,
@@ -45,6 +51,7 @@ final class SecurityMailListener
     private readonly string $from,
     private readonly ?string $fromName = null,
     private readonly ?TranslatorInterface $translator = null,
+    private readonly ?LoggerInterface $logger = null,
   ) {
   }
 
@@ -72,6 +79,51 @@ final class SecurityMailListener
       'url' => $event->getUrl(),
       'expires_at' => $event->getExpiresAt(),
     ]);
+  }
+
+  /**
+   * onTwoFactorEmailCodeRequested
+   *
+   * @param TwoFactorEmailCodeRequestedEvent $event
+   *
+   * @return void
+   */
+  public function onTwoFactorEmailCodeRequested(TwoFactorEmailCodeRequestedEvent $event): void
+  {
+    $this->send($event->getUser(), 'email.two_factor.subject', '@AustralAdmin/email/two-factor-code.html.twig', [
+      'code' => $event->getCode(),
+      'expires_at' => $event->getExpiresAt(),
+    ]);
+  }
+
+  /**
+   * onTwoFactorChanged
+   * Tells the user that his two-factor authentication was enabled, changed or removed, in case he did not do it. The
+   * change is already saved: a mail that cannot be sent is logged, the user must still see his recovery codes.
+   *
+   * @param TwoFactorEvent $event
+   *
+   * @return void
+   */
+  public function onTwoFactorChanged(TwoFactorEvent $event): void
+  {
+    $state = match (true)
+    {
+      null === $event->getMethod() => 'disabled',
+      null === $event->getPreviousMethod() => 'enabled',
+      default => 'changed',
+    };
+    try
+    {
+      $this->send($event->getUser(), "email.two_factor_changed.subject.{$state}", '@AustralAdmin/email/two-factor-changed.html.twig', [
+        'state' => $state,
+        'method' => $event->getMethod(),
+      ]);
+    }
+    catch (TransportExceptionInterface|MimeExceptionInterface $exception)
+    {
+      $this->logger?->error('The mail of the change of the two-factor authentication was not sent.', ['exception' => $exception]);
+    }
   }
 
   /**

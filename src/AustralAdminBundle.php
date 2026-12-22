@@ -15,6 +15,7 @@ namespace Austral\AdminBundle;
 
 use Austral\AdminBundle\DependencyInjection\Compiler\LoginLinkPass;
 use Austral\AdminBundle\DependencyInjection\Compiler\ModuleRegistryPass;
+use Austral\AdminBundle\DependencyInjection\Compiler\TwoFactorPass;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\HttpKernel\Bundle\Bundle;
 
@@ -40,6 +41,7 @@ class AustralAdminBundle extends Bundle
     parent::build($container);
     $container->addCompilerPass(new ModuleRegistryPass());
     $container->addCompilerPass(new LoginLinkPass());
+    $container->addCompilerPass(new TwoFactorPass());
   }
 
   /**

@@ -41,15 +41,17 @@ final class AdminController extends AbstractAdminController
 
   /**
    * account
-   * My account.
+   * My account: the key and the recovery codes of the two-factor authentication are not kept by the browser.
    *
    * @return Response
    */
   public function account(): Response
   {
     $this->handler()->account();
+    $response = $this->respond();
+    $response->headers->set('Cache-Control', 'no-store, private');
 
-    return $this->respond();
+    return $response;
   }
 
   /**
@@ -61,6 +63,19 @@ final class AdminController extends AbstractAdminController
   public function accountTheme(): Response
   {
     $this->handler()->accountTheme();
+
+    return $this->respond();
+  }
+
+  /**
+   * twoFactorReset
+   * Removes the two-factor authentication of a user (root, POST).
+   *
+   * @return Response
+   */
+  public function twoFactorReset(): Response
+  {
+    $this->handler()->twoFactorReset();
 
     return $this->respond();
   }

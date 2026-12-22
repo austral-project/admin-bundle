@@ -1,0 +1,38 @@
+# Two-factor authentication, loaded only with "austral_admin.security.two_factor: true" (AustralAdminExtension).
+services:
+
+  # Second step of the login (SecurityController)
+  Austral\AdminBundle\Page\TwoFactorLoginPage:
+    arguments:
+      $tokenStorage: '@security.token_storage'
+      $authenticationUtils: '@security.authentication_utils'
+      $firewallContext: '@scheb_two_factor.firewall_context'
+      $twoFactor: '@austral.security.two_factor'
+      $csrf: '@Austral\AdminBundle\Security\CsrfGuard'
+      $urls: '@Austral\AdminBundle\Routing\AdminUrlGenerator'
+      $trustedDevice: '%scheb_two_factor.trusted_device.enabled%'
+      $logger: '@?logger'
+
+  # My account: enable, change or disable the two-factor authentication
+  Austral\AdminBundle\Page\TwoFactorPage:
+    arguments:
+      $tokenStorage: '@security.token_storage'
+      $users: '@Austral\SecurityBundle\EntityManager\Interfaces\UserEntityManagerInterface'
+      $twoFactor: '@austral.security.two_factor'
+      $mapperFactory: '@Austral\FormBundle\Mapper\FormMapperFactory'
+      $formFactory: '@form.factory'
+      $formHandler: '@Austral\FormBundle\Handler\FormHandler'
+      $urls: '@Austral\AdminBundle\Routing\AdminUrlGenerator'
+      $csrf: '@Austral\AdminBundle\Security\CsrfGuard'
+      $translator: '@translator'
+      $logger: '@?logger'
+
+  # The users whose role needs the two-factor authentication: after the firewall (8), before http-bundle (0)
+  Austral\AdminBundle\Listener\TwoFactorSetupListener:
+    arguments:
+      $firewallMap: '@security.firewall.map'
+      $tokenStorage: '@security.token_storage'
+      $twoFactor: '@austral.security.two_factor'
+      $urls: '@Austral\AdminBundle\Routing\AdminUrlGenerator'
+    tags:
+      - { name: kernel.event_listener, event: kernel.request, method: onKernelRequest, priority: 7 }

@@ -42,6 +42,8 @@ use Symfony\Component\HttpFoundation\Request;
  * A sortable module (option sortable) whose user can sort gets a first column with the handle of each row and a
  * sortable list (body_attr of list-bundle, component sortable of design-bundle): after a move, the new order is sent by
  * the form #austral-admin-sort of the list page (POST + CSRF to the action sort, by the ReloadTrigger module).
+ * A list with children is sortable in the layout list only (each <ol> of children is a sortable list of siblings), and
+ * an Admin may give its own column "sort" (SORT_COLUMN) with the handles: it is kept as is.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
@@ -122,8 +124,12 @@ final class ListConfigurator
   }
 
   /**
-   * The column of the handles, first, and the sortable rows, when the module is sortable and the user can sort. Not
-   * for a list with children (a tree is not sorted by a flat list of ids).
+   * The column of the handles, first, and the sortable rows, when the module is sortable and the user can sort.
+   *
+   * A list with children: in the layout list only, whose rows are sorted level by level (the ids of the siblings, by
+   * the action sort); never for a table (a tree is not sorted by a flat list of ids). A column SORT_COLUMN already
+   * given by the Admin (its own handles) is kept as is. The attributes of body_attr given by the Admin are kept (e.g.
+   * data-sortable-group, data-sortable-form-values, data-sortable-confirm), the ones of the admin are added when missing.
    *
    * @param ListMapper $mapper
    * @param Module     $module
@@ -132,26 +138,33 @@ final class ListConfigurator
    */
   private function addSort(ListMapper $mapper, Module $module): void
   {
-    if (null === $module->getDefinition()->getSortableField() || !$module->isGranted(ModuleAction::SORT) || null !== $mapper->getOption('children') || $mapper->has(self::SORT_COLUMN))
+    if (null === $module->getDefinition()->getSortableField() || !$module->isGranted(ModuleAction::SORT))
     {
       return;
     }
-    $identifier = $module->getEntityManager()->getClassMetadata()?->getSingleIdentifierFieldName() ?? 'id';
-    $columns = $mapper->getColumns();
-    foreach (array_keys($columns) as $name)
+    if (null !== $mapper->getOption('children') && ListMapper::LAYOUT_LIST !== $mapper->getLayout())
     {
-      $mapper->remove($name);
+      return;
     }
-    $mapper->add(new TemplateColumn(self::SORT_COLUMN, [
-      'label' => 'list.sort.entitled',
-      'property_path' => $identifier,
-      'template' => '@AustralAdmin/list/sort-handle.html.twig',
-      'class' => 'austral-list-sort',
-      'header_class' => 'austral-list-sort',
-    ]));
-    foreach ($columns as $column)
+    if (!$mapper->has(self::SORT_COLUMN))
     {
-      $mapper->add($column);
+      $identifier = $module->getEntityManager()->getClassMetadata()?->getSingleIdentifierFieldName() ?? 'id';
+      $columns = $mapper->getColumns();
+      foreach (array_keys($columns) as $name)
+      {
+        $mapper->remove($name);
+      }
+      $mapper->add(new TemplateColumn(self::SORT_COLUMN, [
+        'label' => 'list.sort.entitled',
+        'property_path' => $identifier,
+        'template' => '@AustralAdmin/list/sort-handle.html.twig',
+        'class' => 'austral-list-sort',
+        'header_class' => 'austral-list-sort',
+      ]));
+      foreach ($columns as $column)
+      {
+        $mapper->add($column);
+      }
     }
     $bodyAttr = $mapper->getOption('body_attr');
     $mapper->setOptions(['body_attr' => (\is_array($bodyAttr) ? $bodyAttr : []) + [

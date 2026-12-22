@@ -17,13 +17,17 @@ use Austral\AdminBundle\Admin\Admin;
 use Austral\AdminBundle\Controller\SecurityController;
 use Austral\AdminBundle\DependencyInjection\Compiler\LoginLinkPass;
 use Austral\AdminBundle\DependencyInjection\Compiler\ModuleRegistryPass;
+use Austral\AdminBundle\DependencyInjection\Compiler\TwoFactorPass;
 use Austral\AdminBundle\EventSubscriber\HttpAdminEventSubscriber;
 use Austral\AdminBundle\Export\Exporter;
 use Austral\AdminBundle\Handler\AdminHandler;
 use Austral\AdminBundle\Listener\ConfigurationCheckListener;
 use Austral\AdminBundle\Listener\SecurityMailListener;
+use Austral\AdminBundle\Page\AccountPage;
 use Austral\AdminBundle\Page\FormPage;
 use Austral\AdminBundle\Page\ListConfigurator;
+use Austral\AdminBundle\Page\TwoFactorLoginPage;
+use Austral\AdminBundle\Page\TwoFactorPage;
 use Austral\AdminBundle\Routing\AdminRouteLoader;
 use Austral\AdminBundle\Twig\AdminExtension;
 use Austral\AdminBundle\Twig\BuildExtension;
@@ -33,6 +37,7 @@ use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\Extension\Extension;
 use Symfony\Component\DependencyInjection\Extension\PrependExtensionInterface;
 use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
+use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\Mailer\MailerInterface;
 
 /**
@@ -52,8 +57,21 @@ class AustralAdminExtension extends Extension implements PrependExtensionInterfa
   public const string PARAMETER_MODULES = '.austral_admin.modules';
 
   /**
+   * Directives of the Content Security Policy of the admin (http-bundle, context "admin"), before the configuration of
+   * the application, which replaces a directive that it gives: SunEditor (the wysiwyg of design-bundle) sets style
+   * attributes (setAttribute('style'), innerHTML), which a nonce cannot allow. The <style> and <script> elements keep
+   * their nonce (style-src, script-src).
+   *
+   * @var array<string, list<string>>
+   */
+  public const array CONTENT_SECURITY_POLICY_DIRECTIVES = [
+    'style-src-attr' => ["'unsafe-inline'"],
+  ];
+
+  /**
    * prepend
-   * The modules of the admin (security, configuration), before the configuration of the application. The
+   * The modules of the admin (security, configuration) and the directives of the Content Security Policy of the admin
+   * (CONTENT_SECURITY_POLICY_DIRECTIVES, with http-bundle), before the configuration of the application. The
    * parameters "austral_admin.path" and "austral_admin.host" are set here, before the other extensions are loaded:
    * security.yaml uses them (pattern: ^%austral_admin.path%, host: %austral_admin.host%). load() sets them again
    * from the validated configuration.
@@ -65,6 +83,12 @@ class AustralAdminExtension extends Extension implements PrependExtensionInterfa
   public function prepend(ContainerBuilder $container): void
   {
     AdminModulesPrepender::prepend($container, \dirname(__DIR__, 2).'/config/austral_admin.yaml');
+    if ($container->hasExtension('austral_http'))
+    {
+      $container->prependExtensionConfig('austral_http', [
+        'content_security_policy' => ['admin' => ['directives' => self::CONTENT_SECURITY_POLICY_DIRECTIVES]],
+      ]);
+    }
 
     $path = '/austral-admin';
     $host = null;
@@ -108,6 +132,7 @@ class AustralAdminExtension extends Extension implements PrependExtensionInterfa
     $container->setParameter(self::PARAMETER_MODULES, array_values(array_filter(array_map(static fn (mixed $config): mixed => \is_array($config) ? ($config['modules'] ?? null) : null, $configs), 'is_array')));
     $container->setParameter(ModuleRegistryPass::PARAMETER_ROUTES_HASH, '');
     $container->setParameter(LoginLinkPass::PARAMETER, $config['security']['login_link']);
+    $container->setParameter(TwoFactorPass::PARAMETER, $config['security']['two_factor']);
 
     $loader = new YamlFileLoader($container, new FileLocator(\dirname(__DIR__, 2).'/config'));
     $loader->load('services.yaml');
@@ -121,6 +146,15 @@ class AustralAdminExtension extends Extension implements PrependExtensionInterfa
     $container->getDefinition(SecurityController::class)
       ->setArgument('$passwordResetEnabled', $config['security']['password_reset'])
       ->setArgument('$loginLinkEnabled', $config['security']['login_link']);
+    if ($config['security']['two_factor'])
+    {
+      $loader->load('two_factor.yaml');
+      $container->getDefinition(SecurityController::class)
+        ->setArgument('$twoFactorLoginPage', new Reference(TwoFactorLoginPage::class))
+        ->setArgument('$twoFactor', new Reference('austral.security.two_factor'));
+      $container->getDefinition(AdminHandler::class)->setArgument('$twoFactorPage', new Reference(TwoFactorPage::class));
+      $container->getDefinition(AccountPage::class)->setArgument('$twoFactorPage', new Reference(TwoFactorPage::class));
+    }
     $container->getDefinition(HttpAdminEventSubscriber::class)
       ->setArgument('$interfaceLanguages', $interfaceLanguages)
       ->setArgument('$contentLanguages', $contentLanguages);

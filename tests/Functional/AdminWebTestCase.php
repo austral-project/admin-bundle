@@ -39,7 +39,7 @@ abstract class AdminWebTestCase extends WebTestCase
    */
   protected static function createKernel(array $options = []): KernelInterface
   {
-    return new AdminKernel('test', false, static::adminConfig(), static::httpConfig());
+    return new AdminKernel('test', false, static::adminConfig(), static::httpConfig(), static::twoFactorConfig());
   }
 
   /**
@@ -56,6 +56,17 @@ abstract class AdminWebTestCase extends WebTestCase
    * @return array<string, mixed>
    */
   protected static function httpConfig(): array
+  {
+    return [];
+  }
+
+  /**
+   * twoFactorConfig
+   * Configuration of austral_security.two_factor (required_roles...).
+   *
+   * @return array<string, mixed>
+   */
+  protected static function twoFactorConfig(): array
   {
     return [];
   }

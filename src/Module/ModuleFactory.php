@@ -18,6 +18,7 @@ use Austral\AdminBundle\Exception\VariantNotFoundException;
 use Austral\AdminBundle\Security\ModuleAccess;
 use Austral\AdminBundle\Variant\ModuleVariant;
 use Austral\AdminBundle\Variant\ModuleVariantProviderInterface;
+use Austral\AdminBundle\Variant\NavigationVariantProviderInterface;
 use Austral\EntityBundle\EntityManager\EntityManagerORMInterface;
 use Psr\Container\ContainerInterface;
 
@@ -143,6 +144,44 @@ final class ModuleFactory
     $parents = \array_slice($module->getVariants(), 0, $level);
     $variants = [];
     foreach ($provider->variants($module->withVariants($parents), $parents) as $variant)
+    {
+      $variants[] = $variant;
+    }
+
+    return $variants;
+  }
+
+  /**
+   * navigationVariants
+   * Variants of the first level of a module for the menu of the admin: only when its provider implements
+   * NavigationVariantProviderInterface (e.g. the domains), none otherwise. The module given to the provider has neither
+   * Admin nor entity manager (its entity class is the one of its definition): building the menu creates no service of
+   * the module.
+   *
+   * @param ModuleDefinition $definition
+   *
+   * @return list<ModuleVariant>
+   *
+   * @throws \LogicException when the provider does not implement ModuleVariantProviderInterface
+   */
+  public function navigationVariants(ModuleDefinition $definition): array
+  {
+    $providerId = $definition->getVariantProviders()[0] ?? null;
+    if (null === $providerId)
+    {
+      return [];
+    }
+    $provider = $this->variantProviders->get($providerId);
+    if (!$provider instanceof ModuleVariantProviderInterface)
+    {
+      throw new \LogicException(\sprintf('The variant provider "%s" must implement %s.', $providerId, ModuleVariantProviderInterface::class));
+    }
+    if (!$provider instanceof NavigationVariantProviderInterface)
+    {
+      return [];
+    }
+    $variants = [];
+    foreach ($provider->variants(new Module($definition, $this->access), []) as $variant)
     {
       $variants[] = $variant;
     }

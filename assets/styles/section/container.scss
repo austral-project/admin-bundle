@@ -38,10 +38,10 @@
 }
 .austral-admin-main {
   flex: 1;
-  padding: 0 4rem 5rem;
+  padding: 0 var(--margin-md) 5rem;
 }
 
-// Above the list of a section: the number of elements on the left, the filters on the right
+// Above the list of a section: its title and the number of elements below it on the left, the filters on the right
 .austral-admin-section-bar {
   @include flex.display();
   @include flex.align-items(flex-end);
@@ -49,11 +49,50 @@
   gap: var(--margin-md);
   margin-bottom: var(--margin-md);
 }
+.austral-admin-section-heading {
+  @include flex.display();
+  @include flex.direction(column);
+  gap: var(--margin-2xs);
+  min-width: 0;
+  .austral-admin-count {
+    --font-color: var(--content-description-color);
+  }
+}
+.austral-admin-section + .austral-admin-section {
+  margin-top: var(--margin-xl);
+}
+
+// Page of a list: its sections, and the column of the filters on the right (Austral:Aside docked, from
+// $breakpoints-aside-docked: the width and the padding of the column of a form); below, a panel opened by the buttons
+// "Filters" of the sections, hidden when the column is docked.
+.austral-admin-main:has(> .austral-admin-list) {
+  padding: 0;
+}
+.austral-admin-list {
+  @include flex.display();
+  flex: 1;
+}
+.austral-admin-list-main {
+  flex: 1;
+  min-width: 0;
+  padding: 0 var(--margin-md) 5rem;
+}
+.aside-container.austral-admin-list-aside {
+  --aside-width: var(--austral-admin-aside-width);
+  @media #{config.$media-aside-docked} {
+    --aside-padding: var(--margin-xl) var(--margin-md) calc(var(--margin-md) + 6rem);
+  }
+}
+.austral-admin-filters-open {
+  @media #{config.$media-aside-docked} {
+    display: none;
+  }
+}
 
 // Page of a form: the form wraps the page, its column on the right (fieldsets "right", buttons of the form) the height
 // of the screen, as in 3.1. Width: --austral-admin-aside-width.
 .austral-admin-form-main {
-  padding: 0 4rem 5rem;
+  padding: 0 var(--margin-md) 5rem;
 }
 .austral-admin-aside {
   @include flex.display();

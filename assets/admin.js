@@ -10,8 +10,13 @@
 // Entry of the administration (built by the project, see encore.mjs): the design system, then the admin styles.
 import "@austral/design/styles/app.scss";
 import "@austral/admin/styles/admin.scss";
-import { Loader, DomEventManager } from "@austral/design";
+import { Loader, DomEventManager, Config } from "@austral/design";
 import initInterfaceTheme from "./modules/interface-theme.js";
+
+if(window.STORYBOOK === undefined)
+{
+  Config.disableModule("Storybook");
+}
 
 DomEventManager.addListener("DOMContentLoaded", async () => {
   await Loader.initialize();

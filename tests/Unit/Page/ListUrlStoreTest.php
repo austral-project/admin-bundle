@@ -54,6 +54,27 @@ final class ListUrlStoreTest extends TestCase
     self::assertSame('/admin/pages?page=3', $store->get($module, $request));
   }
 
+  /**
+   * After an action sent from the list of another module: the path given in "_back", never another site.
+   */
+  public function testBackToThePathGivenByTheAction(): void
+  {
+    $routes = new RouteCollection();
+    $routes->add('austral_admin.module.pages.list', new Route('/admin/pages'));
+    $store = new ListUrlStore(new AdminUrlGenerator(new UrlGenerator($routes, new RequestContext())));
+    $module = new Module(ModuleDefinitions::entity(), new ModuleAccess($this->createStub(AuthorizationCheckerInterface::class)));
+
+    $request = Request::create('/admin/seo/url/1/toggle/status?'.ListUrlStore::BACK_PARAMETER.'='.rawurlencode('/admin/news?page=2'), 'POST');
+    self::assertSame('/admin/news?page=2', $store->back($module, $request));
+
+    foreach (['//evil.example', '/\\evil.example', 'https://evil.example', ''] as $url)
+    {
+      $request = Request::create('/admin/seo/url/1/toggle/status?'.ListUrlStore::BACK_PARAMETER.'='.rawurlencode($url), 'POST');
+      self::assertSame('/admin/pages', $store->back($module, $request), $url);
+    }
+    self::assertSame('/admin/pages', $store->back($module, Request::create('/admin/seo/url/1/toggle/status', 'POST')), 'Without "_back": the list of the module.');
+  }
+
   public function testAnUrlOfAnotherSiteIsNotUsed(): void
   {
     $routes = new RouteCollection();

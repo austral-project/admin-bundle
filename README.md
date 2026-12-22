@@ -245,6 +245,7 @@ austral_admin:
     security:
         password_reset:     false            # pages "password forgotten" and "reset"
         login_link:         false            # page "login link", needs login_link in the firewall austral_admin
+        two_factor:         false            # two-factor authentication, needs two_factor in the firewall austral_admin
         background:         /bundles/australdesign/images/austral.jpg   # image of the login pages, null for none
         website_url:        /                # link "Back to the website", null to hide it
         credits:                             # line at the bottom of the login pages, hidden when label is null
@@ -447,7 +448,13 @@ other events: `event => method`, `[method, priority]` or a list of them; protect
 - **List** (`ListAdminEvent`): the list mapper of list-bundle, the default actions already added (create,
   export, delete all, edit, extra actions, duplicate, delete; remove them with `removeAction()` /
   `removeRowAction()`), the sections (`addSection()`, one query, pagination and filter group each) and the number
-  by page (`setPerPage()`). Without column, the entities are shown as strings.
+  by page (`setPerPage()`). Without column, the entities are shown as strings. The label of a section is its title,
+  above its number of elements.
+- **Sort** (`sortable`): the handles are a first column `sort` (`ListConfigurator::SORT_COLUMN`) added to the list,
+  sortable through its `body_attr`. A list with children is sortable in the layout `list` of list-bundle only, level by
+  level (never a table with children). An Admin can give its own column `sort` (its own handles, with the class
+  `austral-list-sort-handle` and `data-sortable-id`): it is kept as is. Its own attributes in `body_attr`
+  (`data-sortable-group`, `data-sortable-form-values`...) are kept, the ones of the admin are added when missing.
 - **Toggle**: `$event->toggle('field')` gives the `url` and `granted` options of a `SwitchColumn` or a
   `ChoicesColumn`. Only these columns can be changed from the list, with their values only, in a POST with the
   CSRF token; without the right the column is displayed only.
@@ -624,6 +631,10 @@ list them); the form of the groups also creates a role when it is given.
 | `austral_admin_security_login_link_check` | `/login/link/check` | GET (confirmation), POST (login) |
 | `austral_admin_security_password_forgot` | `/password/forgot` | GET, POST |
 | `austral_admin_security_password_reset` | `/password/reset/{token}` | GET, POST |
+| `austral_admin_security_two_factor` | `/login/2fa` | GET |
+| `austral_admin_security_two_factor_check` | `/login/2fa/check` | POST (firewall) |
+| `austral_admin_security_two_factor_resend` | `/login/2fa/resend` | POST + CSRF |
+| `austral_admin_two_factor_reset` | `/two-factor/{id}/reset` | POST + CSRF (root) |
 | `austral_admin_my_account` | `/me` | GET, POST |
 | `austral_admin.module.<path>.list` | `/pages` | GET |
 | `….create` | `/pages/new` | GET, POST |
@@ -685,6 +696,12 @@ security:
         - { path: '^%austral_admin.path%', host: '%austral_admin.host%', roles: ROLE_ADMIN_ACCESS }
 ```
 
+With the two-factor authentication, its rule comes first, with the same `host`:
+
+```yaml
+        - { path: '^%austral_admin.path%/login/2fa', host: '%austral_admin.host%', roles: IS_AUTHENTICATED_2FA_IN_PROGRESS }
+```
+
 `host` in `security.yaml` is a regular expression that is not anchored: `admin.example.com` also matches
 `admin.example.com.other.net`. It only makes the firewall of the admin wider, never the admin reachable without it;
 set `framework.trusted_hosts` in production, so that the application only answers on its own hosts:
@@ -741,6 +758,12 @@ Before doing it:
   (`framework.session.name`) to start clean.
 - The remember-me cookie (`remember_me` of the firewall) has its own `domain` option; leave it on the host of the
   admin unless the website needs it.
+- **Two-factor authentication**: a login on `main` opens the admin without the code when `main` has no `two_factor`. With
+  `austral_admin.security.two_factor: true`, the container does not compile in this case: add `two_factor` to every
+  firewall of the same `context` that logs users in, or give it another `context`. A firewall with `remember_me` only is
+  accepted. The "remember me" cookies of the admin are signed with a secret of their own: the cookie of another firewall
+  does not open the admin. With `token_provider` or `service`, the cookies are not signed: the container does not
+  compile when the admin and a firewall without `two_factor` both use one of them.
 
 ## Security screens
 
@@ -751,11 +774,12 @@ Before doing it:
   confirmation page whose POST logs in (`check_post_only`).
 - **Password forgotten / reset** (`security.password_reset: true`): `PasswordResetManager` of security-bundle,
   the new password at least 8 characters with a lowercase, an uppercase and a digit.
+- **Two-factor authentication** (`security.two_factor: true`): see the next section.
 - **Mails**: with symfony/mailer and `mail.from`, the links are sent by mail (templates `email/*.html.twig`).
   Without, listen to `SecurityEvents::PASSWORD_RESET_REQUESTED` and `LOGIN_LINK_REQUESTED`.
 - **Theme of the interface**: the account menu of the header has a switcher (automatic, light, dark) that applies
   the theme at once and saves it for the user of the session (`POST /me/theme`, CSRF token of the admin).
-- **My account** (`/me`): name, email, username, language, theme and password, the current password required only to change it. It is
+- **My account** (`/me`): name, email, username, language, theme and password, the current password required to change it. It is
   the form of the module `account` of the bridge of security-bundle (`AccountAdmin`), drawn by `FormPage` as any
   form: every user of the admin opens it without a role (the roles of the module guard its own routes `/account`
   only), every query of the module is restricted to his account. Change its fields with an Admin class of your own:
@@ -773,9 +797,105 @@ Before doing it:
   "save and go back"), `save` (false: no button "save" nor "save and go back", a form read only) and `languages`
   (false: no languages of the content). A page module rendering a form with it gives the status code of a form with
   errors with `PageAdminEvent::setStatus(Response::HTTP_UNPROCESSABLE_ENTITY)` (200 by default).
+  The current password is also required to change the email, which must be a valid address.
 - **Modules** `security/admin-users`, `security/users`, `security/groups`, `security/roles`: in the bridge of
   security-bundle (`Austral\SecurityBundle\Bridge\Admin`), loaded with admin-bundle. The form of the groups uses
   `RoleTree` of this bundle (the roles of the modules, in navigation order).
+
+## Two-factor authentication
+
+After the password or the login link, the user gives the code of an authenticator application or a code received by email.
+He chooses one of the two, never both. security-bundle has the mechanism and its full configuration (section "Two-factor
+authentication" of its README); this bundle has the pages. It is disabled by default.
+
+### Enable it
+
+1. Run the migration of the columns `two_factor_*` (`doctrine:migrations:diff`, then `doctrine:migrations:migrate`).
+2. Enable the bundle in `config/bundles.php`. If Flex created `config/routes/scheb_2fa.yaml`, delete it: the pages are
+   those of the admin.
+
+   ```php
+   Scheb\TwoFactorBundle\SchebTwoFactorBundle::class => ['all' => true],
+   ```
+
+3. Put the result of `openssl rand -base64 32` in `AUSTRAL_TWO_FACTOR_KEY` (`.env.local` or the secrets of the server, never
+   in the repository). `APP_SECRET` must be set too: it signs the trusted devices.
+4. Configure both bundles:
+
+   ```yaml
+   # config/packages/austral_security.yaml
+   austral_security:
+       two_factor:
+           issuer:             Austral          # name of the account in the application
+           encryption_key:     '%env(default::AUSTRAL_TWO_FACTOR_KEY)%'
+           # required_roles:   [ ROLE_ADMIN_ACCESS ]   # these users must enable a method
+
+   # config/packages/austral_admin.yaml
+   austral_admin:
+       mail:
+           from:               admin@example.com   # needed for the codes by email, with symfony/mailer
+       security:
+           two_factor:         true
+   ```
+
+5. Add `two_factor` to the firewall and its rule to `access_control`. Only the first matching rule is used: `/login/2fa`
+   must come **before** `/(login|logout|password)`.
+
+   ```yaml
+   # config/packages/security.yaml
+   security:
+       firewalls:
+           austral_admin:
+               # ...
+               two_factor:
+                   auth_form_path:         austral_admin_security_two_factor
+                   check_path:             austral_admin_security_two_factor_check
+                   default_target_path:    austral_admin_index
+                   enable_csrf:            true
+               remember_me:
+                   # ...
+                   signature_properties:   [ password, isActive, trustedTokenVersion ]
+
+       access_control:
+           - { path: '^%austral_admin.path%/login/2fa', roles: IS_AUTHENTICATED_2FA_IN_PROGRESS }
+           - { path: '^%austral_admin.path%/(login|logout|password)', roles: PUBLIC_ACCESS }
+           - { path: '^%austral_admin.path%', roles: ROLE_ADMIN_ACCESS }
+   ```
+
+The container does not compile when `SchebTwoFactorBundle` or `two_factor` of the firewall is missing, or when
+`remember_me` of this firewall has no `trustedTokenVersion` in `signature_properties`. Enabling the option cancels the
+existing "remember me" cookies of the admin once.
+
+### Screens
+
+- **Code** (`/login/2fa`), between the login and the admin: the code or a recovery code, "Trust this device" (30 days) and,
+  for the codes by email, "Send the code again" (one code by minute).
+- **Forget the trusted devices**: box "Forget my trusted devices" in "my account" and on the password reset page, not checked
+  by default, only for a user with a method. Every device asks for the code again, the other sessions are closed.
+- **My account** (`/me`), fieldset "Two-factor authentication": the method and the number of recovery codes left. The user
+  chooses an operation and gives his current password: use an application, receive a code by email, create new
+  recovery codes, disable. A new method is enabled with its first code, within 10 minutes: the QR code (or the key to
+  type) for an application, the code just sent for the email. The previous method works until then.
+- **Recovery codes**: shown once, in a modal of my account, after a method is enabled or when they are created again.
+- **Page of a user** (security-bundle), for a root user: "Remove the two-factor authentication", for another user who has
+  a method. A root user who lost his own access uses `austral:security:two-factor --email=... --reset`.
+- **Mails**: the code (`email/two-factor-code.html.twig`), and a notice when the method is enabled, changed or removed
+  (`email/two-factor-changed.html.twig`).
+
+With `required_roles`, a user without method is redirected to `/me` from every URL of the firewall
+`austral_admin`, the routes of the other bundles included; only my account, the logout and the theme switcher stay open. He cannot
+disable his method. If `email` is the only method, set `mail.from`: without it, he has no method to choose.
+
+### Limits
+
+- **Login link and codes by email use the same mailbox**: whoever reads it has both steps. To avoid it, set
+  `austral_admin.security.login_link: false` or `austral_security.two_factor.methods: [ totp ]`. The users who already
+  have the method `email` keep it: remove it with the command, or make a method required.
+- **The tokens of mcp-bundle do not go through the two-factor authentication**: a token gives access to the MCP server
+  without code.
+- **New application just after a login**: a code of the same 30 seconds as the last code used is refused. The first code
+  of the new application can be refused for up to 30 seconds: wait for the next one.
+- **A shared firewall `context`** can open the admin without code: see "Sharing the login with the website".
 
 ## Dashboard and configuration
 
@@ -878,7 +998,9 @@ The pages are `module/list`, `module/form`, `module/tiles`, `module/page`, `dash
 `security/*` and `email/*`. To add scripts, components or styles to the administration, or to change its theme,
 add them to the build of the project (`webpack.config.mjs`, after `configureAustralAdmin()`); a file of
 `assets/theme` in the project overrides the theme of design-bundle. The list theme `@AustralAdmin/list/austral-admin-list.html.twig` extends the list theme of design-bundle and renders the actions
-with `data-method="post"`, the switches and the choices as forms with the CSRF token. A form that changes data
+with `data-method="post"`, the switches and the choices as forms with the CSRF token (the choices in the menu of
+`Austral:SelectStatus` of design-bundle: the color of a choice is its `status`, `confirm: true` asks for a
+confirmation, keys of a choice of `ChoicesColumn`). A form that changes data
 asks for a confirmation (`data-confirm`, component `confirm` of design-bundle): the deletion and the truncate have
 a text after the question (`confirm.delete_text`, `confirm.truncate_text`) and their confirm button in the danger
 color (`tertiary`); an action of an Admin class does the same with its `attr`:

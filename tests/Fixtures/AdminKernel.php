@@ -18,12 +18,17 @@ use Austral\AdminBundle\Tests\Fixtures\Admin\FormStatusAdmin;
 use Austral\AdminBundle\Tests\Fixtures\Admin\PageAdmin;
 use Austral\AdminBundle\Tests\Fixtures\Admin\PostAdmin;
 use Austral\AdminBundle\Tests\Fixtures\Admin\ReportAdmin;
+use Austral\AdminBundle\Tests\Fixtures\Admin\SectionsFilterAdmin;
+use Austral\AdminBundle\Tests\Fixtures\Admin\TreeAdmin;
+use Austral\AdminBundle\Tests\Fixtures\Admin\TreeHandlesAdmin;
+use Austral\AdminBundle\Tests\Fixtures\Admin\TreeTableAdmin;
 use Austral\AdminBundle\Tests\Fixtures\Entity\Group;
 use Austral\AdminBundle\Tests\Fixtures\Entity\Page;
 use Austral\AdminBundle\Tests\Fixtures\Entity\Post;
 use Austral\AdminBundle\Tests\Fixtures\Entity\Role;
 use Austral\AdminBundle\Tests\Fixtures\Entity\User;
 use Austral\AdminBundle\Tests\Fixtures\EntityManager\PostEntityManager;
+use Austral\AdminBundle\Tests\Fixtures\Variant\AgendaVariantProvider;
 use Austral\AdminBundle\Tests\Fixtures\Variant\CategoryVariantProvider;
 use Austral\DesignBundle\AustralDesignBundle;
 use Austral\EntityBundle\AustralEntityBundle;
@@ -43,6 +48,7 @@ use Austral\ToolsBundle\AustralToolsBundle;
 use Composer\InstalledVersions;
 use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use Psr\Log\LogLevel;
+use Scheb\TwoFactorBundle\SchebTwoFactorBundle;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\FrameworkBundle\Kernel\MicroKernelTrait;
 use Symfony\Bundle\SecurityBundle\SecurityBundle;
@@ -57,20 +63,25 @@ use Symfony\UX\TwigComponent\TwigComponentBundle;
 
 /**
  * Application of the functional tests: the admin on SQLite, the modules "pages" (with restriction, toggle,
- * sort, export, extra action), "articles" (variants by category), the container "library" and "report"
- * (attribute); the module "posts" of the translated entity Post (entity-translate-bundle) is added by the tests
- * that need it (TranslationTest), as the page module "statuses" (PageStatusTest), their entity managers and their
- * Admins are always registered.
+ * sort, export, extra action), "articles" (variants by category), "agenda" (variants in the menu), the container
+ * "library" and "report" (attribute); the module "posts" of the translated entity Post (entity-translate-bundle) is added by the tests
+ * that need it (TranslationTest), as the page module "statuses" (PageStatusTest) and the trees "tree", "branches"
+ * and "treetable" (ListTreeTest), "sections" (ListFiltersTest), their entity managers and their Admins are always
+ * registered. With "security.two_factor" in the configuration of austral_admin, SchebTwoFactorBundle and the firewall
+ * of the two-factor authentication (as the security.yaml of security-bundle).
  */
 final class AdminKernel extends Kernel
 {
   use MicroKernelTrait;
 
   /**
-   * @param array<string, mixed> $adminConfig Merged into the configuration of austral_admin
-   * @param array<string, mixed> $httpConfig  Configuration of austral_http
+   * @param array<string, mixed> $adminConfig     Merged into the configuration of austral_admin
+   * @param array<string, mixed> $httpConfig      Configuration of austral_http
+   * @param array<string, mixed> $twoFactorConfig Merged into austral_security.two_factor
+   * @param bool                 $website         Another firewall with the same users (/website), without two-factor
+   *                                              authentication, that remembers them
    */
-  public function __construct(string $environment = 'test', bool $debug = false, private readonly array $adminConfig = [], private readonly array $httpConfig = [])
+  public function __construct(string $environment = 'test', bool $debug = false, private readonly array $adminConfig = [], private readonly array $httpConfig = [], private readonly array $twoFactorConfig = [], private readonly bool $website = false)
   {
     parent::__construct($environment, $debug);
   }
@@ -79,6 +90,10 @@ final class AdminKernel extends Kernel
   {
     yield new FrameworkBundle();
     yield new SecurityBundle();
+    if ($this->isTwoFactorEnabled())
+    {
+      yield new SchebTwoFactorBundle();
+    }
     yield new TwigBundle();
     yield new TwigComponentBundle();
     yield new DoctrineBundle();
@@ -102,7 +117,7 @@ final class AdminKernel extends Kernel
 
   public function getCacheDir(): string
   {
-    return sys_get_temp_dir().'/austral-admin-tests/'.md5(serialize([$this->adminConfig, $this->httpConfig])).'/cache';
+    return sys_get_temp_dir().'/austral-admin-tests/'.md5(serialize([$this->adminConfig, $this->httpConfig, $this->twoFactorConfig, $this->website])).'/cache';
   }
 
   public function getLogDir(): string
@@ -113,6 +128,16 @@ final class AdminKernel extends Kernel
   public function getDatabasePath(): string
   {
     return \dirname($this->getCacheDir()).'/test.sqlite';
+  }
+
+  /**
+   * isTwoFactorEnabled
+   *
+   * @return bool
+   */
+  private function isTwoFactorEnabled(): bool
+  {
+    return true === ($this->adminConfig['security']['two_factor'] ?? false);
   }
 
   protected function configureContainer(ContainerBuilder $container, LoaderInterface $loader): void
@@ -145,6 +170,7 @@ final class AdminKernel extends Kernel
       ]);
       $container->loadFromExtension('austral_security', [
         'entities' => ['user' => User::class, 'role' => Role::class, 'group' => Group::class],
+        'two_factor' => $this->twoFactorConfig + ['encryption_key' => base64_encode(str_repeat('k', 32))],
       ]);
       $container->loadFromExtension('security', [
         'role_hierarchy' => ['ROLE_ROOT' => ['ROLE_ADMIN_ACCESS', 'ROLE_USER_ACCESS']],
@@ -173,9 +199,23 @@ final class AdminKernel extends Kernel
               'default_target_path' => 'austral_admin_index',
             ],
             'logout' => ['path' => 'austral_admin_security_logout', 'target' => 'austral_admin_security_login'],
-          ],
-        ],
+          ] + ($this->isTwoFactorEnabled() ? [
+            'two_factor' => [
+              'auth_form_path' => 'austral_admin_security_two_factor',
+              'check_path' => 'austral_admin_security_two_factor_check',
+              'default_target_path' => 'austral_admin_index',
+              'enable_csrf' => true,
+            ],
+            'remember_me' => ['secret' => 'test', 'signature_properties' => ['password', 'isActive', 'trustedTokenVersion']],
+          ] : []),
+        ] + ($this->website ? ['website' => [
+          'pattern' => '^/website',
+          'provider' => 'austral_security_user',
+          'form_login' => ['login_path' => '/website/login', 'check_path' => '/website/login'],
+          'remember_me' => ['secret' => 'test', 'signature_properties' => ['password', 'isActive', 'trustedTokenVersion'], 'always_remember_me' => true],
+        ]] : []),
         'access_control' => [
+          ...$this->isTwoFactorEnabled() ? [['path' => '^%austral_admin.path%/login/2fa', 'host' => '%austral_admin.host%', 'roles' => 'IS_AUTHENTICATED_2FA_IN_PROGRESS']] : [],
           ['path' => '^%austral_admin.path%/(login|logout|password)', 'host' => '%austral_admin.host%', 'roles' => 'PUBLIC_ACCESS'],
           ['path' => '^%austral_admin.path%', 'host' => '%austral_admin.host%', 'roles' => 'ROLE_ADMIN_ACCESS'],
         ],
@@ -210,6 +250,12 @@ final class AdminKernel extends Kernel
             'disabledActions' => ['duplicate', 'change'],
             'navigation' => ['position' => 20],
           ],
+          'agenda' => [
+            'name' => 'Agenda',
+            'class' => PageAdmin::class,
+            'entity_manager' => 'test.entity_manager.page',
+            'navigation' => ['position' => 22],
+          ],
         ],
       ], $this->adminConfig));
 
@@ -220,6 +266,10 @@ final class AdminKernel extends Kernel
         ->setArguments([new Reference('doctrine.orm.entity_manager'), new Reference('event_dispatcher'), Page::class])
         ->setPublic(true);
       $container->register(PageAdmin::class, PageAdmin::class)->addTag('austral.admin')->setPublic(true);
+      $container->register(TreeAdmin::class, TreeAdmin::class)->addTag('austral.admin')->setPublic(true);
+      $container->register(SectionsFilterAdmin::class, SectionsFilterAdmin::class)->addTag('austral.admin')->setPublic(true);
+      $container->register(TreeHandlesAdmin::class, TreeHandlesAdmin::class)->addTag('austral.admin')->setPublic(true);
+      $container->register(TreeTableAdmin::class, TreeTableAdmin::class)->addTag('austral.admin')->setPublic(true);
       $container->register('test.entity_manager.post', EntityManager::class)
         ->setArguments([new Reference('doctrine.orm.entity_manager'), new Reference('event_dispatcher'), Post::class])
         ->setPublic(true);
@@ -232,8 +282,10 @@ final class AdminKernel extends Kernel
         ->setArguments([new Reference(FormMapperFactory::class), new Reference('form.factory')]);
       $container->register(MailCollector::class, MailCollector::class)->setPublic(true)
         ->addTag('kernel.event_listener', ['event' => 'austral.security.password_reset.requested', 'method' => 'onPasswordReset'])
-        ->addTag('kernel.event_listener', ['event' => 'austral.security.login_link.requested', 'method' => 'onLoginLink']);
+        ->addTag('kernel.event_listener', ['event' => 'austral.security.login_link.requested', 'method' => 'onLoginLink'])
+        ->addTag('kernel.event_listener', ['event' => 'austral.security.two_factor.email_code_requested', 'method' => 'onTwoFactorEmailCode']);
       $container->register(CategoryVariantProvider::class, CategoryVariantProvider::class)->addTag('austral.admin.module_variants');
+      $container->register(AgendaVariantProvider::class, AgendaVariantProvider::class)->addTag('austral.admin.module_variants');
     });
   }
 
@@ -252,5 +304,9 @@ final class AdminKernel extends Kernel
   protected function configureRoutes(RoutingConfigurator $routes): void
   {
     $routes->import('.', 'austral_admin');
+    if ($this->website)
+    {
+      $routes->add('website_login', '/website/login')->methods(['POST']);
+    }
   }
 }

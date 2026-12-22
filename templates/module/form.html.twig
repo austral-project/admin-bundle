@@ -17,8 +17,8 @@
 # (#austral-admin-form: the fields and the column); the forms of the POST actions (duplicate, delete) are after it:
 # a form is never in a form.
 #
-# Blocks to extend the page: form_main (the fields of the main column, in the form: append a block of the page in
-# it), form_after (after the form, outside of it: the forms of the buttons of a block).
+# Blocks to extend the page: form_fieldsets (fieldsets of the page after those of the form, in the container of its
+# fields), form_main (the whole main column under the headband, in the form), form_after (after the form, outside of it: the forms of the buttons of a block).
 #
 # POST actions: an action is sent in POST when its method is "post" (FormAction) or its attribute data-method is
 # "post" (as in the list); the attributes data-method, data-confirm, data-confirm-text and data-confirm-color are not
@@ -121,7 +121,10 @@
         </twig:block>
       </twig:Austral:Headband>
       {%- block form_main -%}
-        {{- form_widget(form, {austral_part: 'main'}) -}}
+        {%- set fieldsets_html -%}
+          {%- block form_fieldsets -%}{%- endblock -%}
+        {%- endset -%}
+        {{- form_widget(form, {austral_part: 'main', austral_append: fieldsets_html}) -}}
       {%- endblock -%}
     </div>
     {{- aside_html -}}

@@ -4,9 +4,11 @@
     "PhpOffice\\PhpSpreadsheet\\Cell\\DataType",
     "PhpOffice\\PhpSpreadsheet\\Spreadsheet",
     "PhpOffice\\PhpSpreadsheet\\Writer\\Xlsx",
+    "Symfony\\Component\\Mailer\\Exception\\TransportExceptionInterface",
     "Symfony\\Component\\Mailer\\MailerInterface",
     "Symfony\\Component\\Mime\\Address",
-    "Symfony\\Component\\Mime\\Email"
+    "Symfony\\Component\\Mime\\Email",
+    "Symfony\\Component\\Mime\\Exception\\ExceptionInterface"
   ],
   "php-core-extensions": [
     "Core",

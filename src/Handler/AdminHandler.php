@@ -30,6 +30,7 @@ use Austral\AdminBundle\Page\FormPage;
 use Austral\AdminBundle\Page\ListConfigurator;
 use Austral\AdminBundle\Page\ListPage;
 use Austral\AdminBundle\Page\ListUrlStore;
+use Austral\AdminBundle\Page\TwoFactorPage;
 use Austral\AdminBundle\Routing\AdminRouteLoader;
 use Austral\AdminBundle\Routing\AdminUrlGenerator;
 use Austral\AdminBundle\Security\CsrfGuard;
@@ -44,6 +45,7 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -105,6 +107,7 @@ final class AdminHandler extends HttpHandler
    * @param ListUrlStore             $listUrls
    * @param CsrfGuard                $csrf
    * @param array{enabled: bool}     $reloadTrigger   austral_admin.reload_trigger
+   * @param TwoFactorPage|null       $twoFactorPage   austral_admin.security.two_factor
    *
    * @return void
    */
@@ -130,6 +133,7 @@ final class AdminHandler extends HttpHandler
     private readonly ListUrlStore $listUrls,
     private readonly CsrfGuard $csrf,
     private readonly array $reloadTrigger = ['enabled' => true],
+    private readonly ?TwoFactorPage $twoFactorPage = null,
   ) {
     parent::__construct($dispatcher, $translator, $router, $requestStack, $environment, $debug);
   }
@@ -276,6 +280,17 @@ final class AdminHandler extends HttpHandler
   public function accountTheme(): void
   {
     $this->setResponse($this->accountPage->saveInterfaceTheme($this->request()));
+  }
+
+  /**
+   * twoFactorReset
+   * Removes the two-factor authentication of the user of the route.
+   *
+   * @return void
+   */
+  public function twoFactorReset(): void
+  {
+    $this->setResponse($this->twoFactorPage()->reset($this->request(), $this->id()));
   }
 
   /**
@@ -582,5 +597,17 @@ final class AdminHandler extends HttpHandler
   private function id(): string
   {
     return (string) $this->request()->attributes->get('id');
+  }
+
+  /**
+   * twoFactorPage
+   *
+   * @return TwoFactorPage
+   *
+   * @throws NotFoundHttpException when the two-factor authentication is not enabled
+   */
+  private function twoFactorPage(): TwoFactorPage
+  {
+    return $this->twoFactorPage ?? throw new NotFoundHttpException('The two-factor authentication is not enabled.');
   }
 }

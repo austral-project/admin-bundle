@@ -425,7 +425,8 @@ final class EntityActions
   }
 
   /**
-   * JSON for an asynchronous request, the last URL of the list otherwise.
+   * JSON for an asynchronous request, otherwise the URL given in "_back" (a path of this site) or the last URL of the
+   * list (ListUrlStore::back()).
    *
    * @param Module               $module
    * @param Request              $request
@@ -440,6 +441,6 @@ final class EntityActions
       return new JsonResponse($data);
     }
 
-    return new RedirectResponse($this->listUrls->get($module, $request));
+    return new RedirectResponse($this->listUrls->back($module, $request));
   }
 }

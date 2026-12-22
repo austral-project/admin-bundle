@@ -1,0 +1,24 @@
+{#
+ # This file is part of the Austral Admin Bundle package.
+ #
+ # (c) Austral <support@austral.dev>
+ #
+ # Two-factor authentication of the user, in the form of TwoFactorPage (TemplateField). Variables: method (null when
+ # disabled), enabled_at, recovery_codes (number of codes left), required, modal (id of the modal of the new recovery
+ # codes, null when they are not in the page).
+ #}
+{%- trans_default_domain 'austral' -%}
+<li class="field-row">
+  {%- if required and not method -%}
+    <twig:Austral:Text value="{{ 'two_factor.required'|trans({}, 'austral')|e }}"/>
+  {%- endif -%}
+  <twig:Austral:Details title="{{ 'two_factor.status.title'|trans({}, 'austral') }}" items="{{ [
+    {label: 'two_factor.status.state'|trans, status: method ? 'success' : 'warning', statusLabel: (method ? 'two_factor.methods.' ~ method : 'two_factor.status.disabled')|trans},
+  ]|merge(method ? [
+    {label: 'two_factor.status.enabled_at'|trans, value: enabled_at ? enabled_at|date('Y-m-d H:i') : ''},
+    {label: 'two_factor.status.recovery_codes'|trans, value: recovery_codes},
+  ] : []) }}"/>
+  {%- if modal -%}
+    <twig:Austral:Button htmlTag="button" type="button" size="sm" theme="outline" entitled="{{ 'two_factor.recovery_codes.show'|trans({}, 'austral') }}" pictoLoad="{{ false }}" data-modal-open="{{ modal }}" aria-haspopup="dialog" aria-controls="{{ modal }}"/>
+  {%- endif -%}
+</li>

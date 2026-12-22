@@ -15,6 +15,7 @@ namespace Austral\AdminBundle\Controller;
 
 use Austral\AdminBundle\AustralAdminBundle;
 use Austral\AdminBundle\Page\FormPage;
+use Austral\AdminBundle\Page\TwoFactorLoginPage;
 use Austral\AdminBundle\Routing\AdminRouteLoader;
 use Austral\AdminBundle\Routing\AdminUrlGenerator;
 use Austral\AdminBundle\Security\CsrfGuard;
@@ -24,6 +25,7 @@ use Austral\SecurityBundle\Entity\Interfaces\UserInterface;
 use Austral\SecurityBundle\Exception\InvalidPasswordResetTokenException;
 use Austral\SecurityBundle\LoginLink\LoginLinkRequester;
 use Austral\SecurityBundle\Password\PasswordResetManager;
+use Austral\SecurityBundle\TwoFactor\TwoFactorManager;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -37,9 +39,9 @@ use Twig\Environment;
 /**
  * Austral Security Controller.
  *
- * The pages of the firewall of the admin: login, login link (with a confirmation page, check_post_only), password
- * forgotten and reset. The answers do not tell whether an account exists. Like every route of the admin, they go
- * through the AdminHttpEvent (language, compression, template parameters), without module.
+ * The pages of the firewall of the admin: login, login link (with a confirmation page, check_post_only),
+ * two-factor code, password forgotten and reset. The answers do not tell whether an account exists. Like every route of
+ * the admin, they go through the AdminHttpEvent (language, compression, template parameters), without module.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
@@ -63,6 +65,8 @@ final class SecurityController extends AbstractAdminController
    * @param bool                          $passwordResetEnabled
    * @param bool                          $loginLinkEnabled     austral_admin.security.login_link
    * @param string                        $passwordPattern      Regular expression of a new password
+   * @param TwoFactorLoginPage|null       $twoFactorLoginPage   austral_admin.security.two_factor
+   * @param TwoFactorManager|null         $twoFactor            austral_admin.security.two_factor
    *
    * @return void
    */
@@ -78,6 +82,8 @@ final class SecurityController extends AbstractAdminController
     private readonly bool $passwordResetEnabled = false,
     private readonly bool $loginLinkEnabled = false,
     private readonly string $passwordPattern = PasswordField::MATCH_DEFAULT,
+    private readonly ?TwoFactorLoginPage $twoFactorLoginPage = null,
+    private readonly ?TwoFactorManager $twoFactor = null,
   ) {
     parent::__construct($router, $twig);
   }
@@ -228,7 +234,8 @@ final class SecurityController extends AbstractAdminController
     {
       throw new NotFoundHttpException('The password reset is not enabled.');
     }
-    $valid = null !== $this->passwordResetManager->verify($token);
+    $user = $this->passwordResetManager->verify($token);
+    $valid = null !== $user;
     $errors = [];
     if ($valid && $request->isMethod('POST'))
     {
@@ -247,7 +254,11 @@ final class SecurityController extends AbstractAdminController
       {
         try
         {
-          $this->passwordResetManager->reset($token, $password);
+          $user = $this->passwordResetManager->reset($token, $password);
+          if ($request->request->has('forget_trusted_devices'))
+          {
+            $this->twoFactor?->forgetTrustedDevices($user);
+          }
           FormPage::flash($request, 'success', 'flash.password_reset');
 
           return new RedirectResponse($this->urls->route(AdminRouteLoader::ROUTE_LOGIN));
@@ -264,9 +275,60 @@ final class SecurityController extends AbstractAdminController
       'errors' => $errors,
       'token' => $token,
       'token_id' => self::TOKEN_PASSWORD_RESET,
+      'forget_trusted_devices' => null !== $this->twoFactor && null !== $user?->getTwoFactorMethod(),
     ], $valid ? ($errors ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK) : Response::HTTP_NOT_FOUND));
     $response->headers->set('Referrer-Policy', 'no-referrer');
 
     return $response;
+  }
+
+  /**
+   * twoFactor
+   * Second step of the login: the code is checked by two_factor of the firewall (check_path: ROUTE_TWO_FACTOR_CHECK).
+   *
+   * @return Response
+   */
+  public function twoFactor(): Response
+  {
+    return $this->renderPage($this->twoFactorLoginPage()->build());
+  }
+
+  /**
+   * twoFactorCheck
+   *
+   * @return never
+   *
+   * @throws \LogicException when the two-factor authentication is enabled: the firewall checks the code before this
+   *                         controller
+   */
+  public function twoFactorCheck(): never
+  {
+    $this->twoFactorLoginPage();
+
+    throw new \LogicException('The two-factor code of the admin is checked by the firewall: set "two_factor.check_path: austral_admin_security_two_factor_check" in security.yaml.');
+  }
+
+  /**
+   * twoFactorResend
+   *
+   * @param Request $request
+   *
+   * @return Response
+   */
+  public function twoFactorResend(Request $request): Response
+  {
+    return $this->twoFactorLoginPage()->resend($request);
+  }
+
+  /**
+   * twoFactorLoginPage
+   *
+   * @return TwoFactorLoginPage
+   *
+   * @throws NotFoundHttpException when the two-factor authentication is not enabled
+   */
+  private function twoFactorLoginPage(): TwoFactorLoginPage
+  {
+    return $this->twoFactorLoginPage ?? throw new NotFoundHttpException('The two-factor authentication is not enabled.');
   }
 }

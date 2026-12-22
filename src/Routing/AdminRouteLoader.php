@@ -65,6 +65,10 @@ final class AdminRouteLoader extends Loader
   public const string ROUTE_LOGIN_LINK_CHECK = 'austral_admin_security_login_link_check';
   public const string ROUTE_PASSWORD_FORGOT = 'austral_admin_security_password_forgot';
   public const string ROUTE_PASSWORD_RESET = 'austral_admin_security_password_reset';
+  public const string ROUTE_TWO_FACTOR = 'austral_admin_security_two_factor';
+  public const string ROUTE_TWO_FACTOR_CHECK = 'austral_admin_security_two_factor_check';
+  public const string ROUTE_TWO_FACTOR_RESEND = 'austral_admin_security_two_factor_resend';
+  public const string ROUTE_TWO_FACTOR_RESET = 'austral_admin_two_factor_reset';
   public const string ROUTE_ACCOUNT = 'austral_admin_my_account';
   public const string ROUTE_ACCOUNT_THEME = 'austral_admin_my_account_theme';
 
@@ -131,6 +135,11 @@ final class AdminRouteLoader extends Loader
       self::ROUTE_PASSWORD_RESET => ['/password/reset/{token}', SecurityController::class.'::passwordReset', ['GET', 'POST']],
       self::ROUTE_ACCOUNT => ['/me', AdminController::class.'::account', ['GET', 'POST']],
       self::ROUTE_ACCOUNT_THEME => ['/me/theme', AdminController::class.'::accountTheme', ['POST']],
+      // Always there, 404 without austral_admin.security.two_factor: the cache of the routes does not depend on it
+      self::ROUTE_TWO_FACTOR => ['/login/2fa', SecurityController::class.'::twoFactor', ['GET']],
+      self::ROUTE_TWO_FACTOR_CHECK => ['/login/2fa/check', SecurityController::class.'::twoFactorCheck', ['POST']],
+      self::ROUTE_TWO_FACTOR_RESEND => ['/login/2fa/resend', SecurityController::class.'::twoFactorResend', ['POST']],
+      self::ROUTE_TWO_FACTOR_RESET => ['/two-factor/{id}/reset', AdminController::class.'::twoFactorReset', ['POST']],
     ];
     foreach ($pages as $name => [$path, $controller, $methods])
     {

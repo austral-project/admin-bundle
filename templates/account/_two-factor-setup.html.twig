@@ -1,0 +1,20 @@
+{#
+ # This file is part of the Austral Admin Bundle package.
+ #
+ # (c) Austral <support@austral.dev>
+ #
+ # What the user needs to give the first code of a new method, in the form of TwoFactorPage (TemplateField). Variables:
+ # qr_code (data URI) and secret for an application, both null for the codes by email; email, restart_url.
+ #}
+{%- trans_default_domain 'austral' -%}
+<li class="field-row">
+  {%- if qr_code -%}
+    <twig:Austral:Text value="{{ 'two_factor.setup.totp'|trans({}, 'austral')|e }}"/>
+    <p><img src="{{ qr_code }}" alt="{{ 'two_factor.setup.qr_code'|trans }}" width="240" height="240"></p>
+    <twig:Austral:Text value="{{ 'two_factor.setup.secret'|trans({}, 'austral')|e }}"/>
+    <pre class="austral-admin-code" tabindex="0">{{ secret }}</pre>
+  {%- else -%}
+    <twig:Austral:Text value="{{ 'two_factor.setup.email'|trans({'%email%': email}, 'austral')|e }}"/>
+  {%- endif -%}
+  <twig:Austral:Button htmlTag="a" size="sm" theme="link" href="{{ restart_url }}" entitled="{{ 'two_factor.setup.restart'|trans({}, 'austral') }}"/>
+</li>

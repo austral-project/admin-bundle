@@ -134,6 +134,10 @@ fields:
     entitled:                                   Langue
   interfaceTheme:
     entitled:                                   Thème
+  operation:
+    entitled:                                   Action
+  code:
+    entitled:                                   Code
   currentPassword:
     entitled:                                   Mot de passe actuel
 
@@ -173,6 +177,61 @@ authentication:
 account:
   title:                                        Mon compte
 
+two_factor:
+  title:                                        'Double authentification'
+  required:                                     'Votre compte doit utiliser la double authentification : activez-la pour accéder à l’administration.'
+  methods:
+    totp:                                       'Application d’authentification'
+    email:                                      'Code par email'
+  operations:
+    totp:                                       'Utiliser une application d’authentification'
+    email:                                      'Recevoir un code par email'
+    recovery_codes:                             'Créer de nouveaux codes de récupération'
+    disable:                                    'Désactiver la double authentification'
+  actions:
+    enable:                                     'Activer'
+    apply:                                      'Valider'
+    confirm:                                    'Confirmer'
+  status:
+    title:                                      'État'
+    state:                                      'Méthode'
+    disabled:                                   'Désactivée'
+    enabled_at:                                 'Activée le'
+    recovery_codes:                             'Codes de récupération restants'
+  setup:
+    totp:                                       'Scannez ce QR code avec votre application (Google Authenticator, Bitwarden…), puis saisissez le code qu’elle affiche.'
+    qr_code:                                    'QR code à scanner avec l’application d’authentification'
+    secret:                                     'Vous ne pouvez pas le scanner ? Saisissez cette clé dans l’application :'
+    email:                                      'Un code a été envoyé à %email% : saisissez-le pour activer cette méthode.'
+    restart:                                    'Choisir une autre méthode'
+  login:
+    totp:                                       'Saisissez le code affiché par votre application, ou un code de récupération.'
+    email:                                      'Saisissez le code reçu par email, ou un code de récupération.'
+    code:                                       'Code'
+    trusted:                                    'Faire confiance à cet appareil'
+    forget_trusted:                             'Oublier mes appareils de confiance'
+    resend:                                     'Renvoyer le code'
+  recovery_codes:
+    title:                                      'Codes de récupération'
+    warning:                                    'Gardez ces codes en lieu sûr, ils ne seront plus affichés. Chacun permet de se connecter une seule fois sans votre application ou votre email.'
+    copy:                                       'Copier les codes'
+    copied:                                     'Codes copiés'
+    show:                                       'Afficher les codes'
+    done:                                       'J’ai gardé mes codes'
+  reset:
+    action:                                     'Retirer la double authentification'
+    confirm:                                    'Retirer la double authentification de cet utilisateur ?'
+    confirm_text:                               'Sa méthode, ses codes de récupération et ses appareils de confiance sont supprimés.'
+  flash:
+    sent:                                       'Un nouveau code a été envoyé.'
+    too_soon:                                   'Le dernier code envoyé est encore valable, patientez avant d’en demander un autre.'
+    disabled:                                   'La double authentification est désactivée.'
+    reset:                                      'La double authentification de l’utilisateur est retirée.'
+  errors:
+    invalid:                                    'Ce code n’est pas valide, a expiré ou a déjà été utilisé.'
+    attempts:                                   'Trop de codes essayés, recommencez dans %minutes% minutes.'
+    key:                                        'La double authentification n’est pas disponible, prévenez votre administrateur.'
+
 email:
   password_reset:
     subject:                                    Changez votre mot de passe
@@ -180,6 +239,21 @@ email:
   login_link:
     subject:                                    Votre lien de connexion
     body:                                       'Bonjour %name%, ouvrez ce lien pour vous connecter :'
+  two_factor:
+    subject:                                    'Votre code de connexion'
+    body:                                       'Bonjour %name%, voici votre code de double authentification :'
+    expires:                                    'Le code expire le %date%.'
+    warning:                                    'Vous n’avez rien demandé ? Changez votre mot de passe : quelqu’un d’autre le connaît peut-être.'
+  two_factor_changed:
+    subject:
+      enabled:                                  'Double authentification activée'
+      changed:                                  'Double authentification modifiée'
+      disabled:                                 'Double authentification retirée'
+    body:
+      enabled:                                  'Bonjour %name%, la double authentification de votre compte est activée (%method%).'
+      changed:                                  'Bonjour %name%, la double authentification de votre compte est modifiée (%method%).'
+      disabled:                                 'Bonjour %name%, la double authentification de votre compte est retirée.'
+    warning:                                    'Ce n’est pas vous ? Changez votre mot de passe et prévenez votre administrateur.'
   expires:                                      'Le lien expire le %date%.'
 
 configuration:

@@ -17,6 +17,7 @@ use Austral\AdminBundle\Module\Module;
 use Austral\AdminBundle\Module\ModuleAction;
 use Austral\AdminBundle\Module\ModuleDefinition;
 use Austral\ListBundle\Column\ChoicesColumn;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
@@ -127,16 +128,33 @@ final class AdminUrlGenerator
   /**
    * URL of the toggle action (POST) of a column, the value in the query string.
    *
-   * @param Module $module
-   * @param object $object
-   * @param string $field
-   * @param mixed  $value
+   * @param Module               $module
+   * @param object               $object
+   * @param string               $field
+   * @param mixed                $value
+   * @param array<string, mixed> $parameters Other parameters of the query (e.g. "_back", ListUrlStore::BACK_PARAMETER)
    *
    * @return string
    */
-  public function toggle(Module $module, object $object, string $field, mixed $value): string
+  public function toggle(Module $module, object $object, string $field, mixed $value, array $parameters = []): string
   {
-    return $this->object($module, ModuleAction::TOGGLE, $object, ['field' => $field, 'value' => ChoicesColumn::choiceKey($value) ?? '']);
+    return $this->object($module, ModuleAction::TOGGLE, $object, ['field' => $field, 'value' => ChoicesColumn::choiceKey($value) ?? ''] + $parameters);
+  }
+
+  /**
+   * back
+   * The page the request comes from when it is a page of the site, else the dashboard.
+   *
+   * @param Request $request
+   *
+   * @return string
+   */
+  public function back(Request $request): string
+  {
+    $referer = $request->headers->get('referer');
+    $site = $request->getSchemeAndHttpHost().$request->getBasePath().'/';
+
+    return \is_string($referer) && str_starts_with($referer, $site) ? $referer : $this->route(AdminRouteLoader::ROUTE_INDEX);
   }
 
   /**

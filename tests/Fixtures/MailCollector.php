@@ -15,9 +15,10 @@ namespace Austral\AdminBundle\Tests\Fixtures;
 
 use Austral\SecurityBundle\Event\LoginLinkRequestedEvent;
 use Austral\SecurityBundle\Event\PasswordResetRequestedEvent;
+use Austral\SecurityBundle\Event\TwoFactorEmailCodeRequestedEvent;
 
 /**
- * Keeps the links of the security events (instead of a mail).
+ * Keeps the links and the codes of the security events (instead of a mail).
  */
 final class MailCollector
 {
@@ -31,6 +32,11 @@ final class MailCollector
    */
   public array $loginLinkUrls = [];
 
+  /**
+   * @var list<string>
+   */
+  public array $twoFactorCodes = [];
+
   public function onPasswordReset(PasswordResetRequestedEvent $event): void
   {
     $this->passwordResetUrls[] = $event->getUrl();
@@ -39,5 +45,17 @@ final class MailCollector
   public function onLoginLink(LoginLinkRequestedEvent $event): void
   {
     $this->loginLinkUrls[] = $event->getUrl();
+  }
+
+  /**
+   * onTwoFactorEmailCode
+   *
+   * @param TwoFactorEmailCodeRequestedEvent $event
+   *
+   * @return void
+   */
+  public function onTwoFactorEmailCode(TwoFactorEmailCodeRequestedEvent $event): void
+  {
+    $this->twoFactorCodes[] = $event->getCode();
   }
 }

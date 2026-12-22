@@ -107,6 +107,33 @@ final class EntityModuleTest extends AdminWebTestCase
     self::assertCount(1, $crawler->filter('h1'), 'The title of the list.');
   }
 
+  public function testListRendersTheChoicesInASelectStatusSentInPost(): void
+  {
+    $page = $this->page('Alpha');
+    $id = $page->getId();
+    $crawler = $this->client->request('GET', '/austral-admin/pages');
+
+    $select = $crawler->filter('tbody [data-select-status]');
+    self::assertCount(1, $select, 'The column "status" with its URL: a menu of the choices; the column "display" without URL: none.');
+    $toggle = $select->filter('button[type="button"][data-select-status-toggle][aria-haspopup="menu"]');
+    self::assertCount(1, $toggle);
+    self::assertSame('false', $toggle->attr('aria-expanded'));
+    self::assertCount(1, $crawler->filter('[id="'.$toggle->attr('aria-controls').'"][role="menu"]'), 'The button controls the menu.');
+
+    $online = $select->filter('form[method="post"][action="/austral-admin/pages/'.$id.'/toggle/status?value=online"][data-reload-trigger]');
+    self::assertCount(1, $online, 'A choice: a form sent in POST by ReloadTrigger.');
+    self::assertSame('false', $online->filter('button[type="submit"][role="menuitemradio"]')->attr('aria-checked'));
+    $current = $select->filter('[role="menuitemradio"][aria-checked="true"]');
+    self::assertCount(1, $current, 'The current value (draft) checked.');
+    self::assertSame('true', $current->attr('aria-disabled'));
+    self::assertCount(0, $select->filter('form[action$="value=draft"]'), 'No form for the current value.');
+    self::assertCount(0, $crawler->filter('tbody a[href*="/toggle/"]'), 'No link changes data.');
+
+    $this->client->submit($online->form());
+    self::assertTrue($this->client->getResponse()->isRedirection(), 'With the CSRF token of the admin.');
+    self::assertSame('online', $this->reload($page)?->getStatus());
+  }
+
   public function testCreate(): void
   {
     $crawler = $this->client->request('GET', '/austral-admin/pages/new');

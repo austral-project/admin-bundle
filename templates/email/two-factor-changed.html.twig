@@ -1,0 +1,10 @@
+{#
+ # This file is part of the Austral Admin Bundle package.
+ #
+ # (c) Austral <support@austral.dev>
+ #
+ # Mail of a change of the two-factor authentication, without code nor key. Variables: user, state (enabled, changed or
+ # disabled), method (null when disabled), locale.
+ #}
+<p>{{ ('email.two_factor_changed.body.' ~ state)|trans({'%name%': user.firstname ?? user.username, '%method%': method ? ('two_factor.methods.' ~ method)|trans({}, 'austral', locale) : ''}, 'austral', locale) }}</p>
+<p>{{ 'email.two_factor_changed.warning'|trans({}, 'austral', locale) }}</p>

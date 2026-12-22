@@ -6,6 +6,16 @@
  # List of an entity module. Variables: module, sections (name, label, list, total), filters (views by group),
  # actions (toolbar), sort (url, field) or null. The language of the content is module.language.
  #
+ # Section: its label as a title (Austral:Title) with the number of elements below it, the number only without a label;
+ # on the right the active values of its filters (chips) and the button "Filters" that opens the column of the filters
+ # (hidden from $breakpoints-aside-docked, where the column is always visible).
+ #
+ # Filters: a column on the right (Austral:Aside docked, #austral-admin-filters), as the column of a form: from 1440px a
+ # column of the page, below a panel opened by the buttons "Filters". The default group first (the sections without
+ # their own group), then the group of each section, then the other groups; with several groups, a collapsible
+ # Austral:Card by group (the label of its section, else the label of the group), open when it has values (the default
+ # group always). Each group has its form (GET): it keeps the values of the other groups as hidden fields.
+ #
  # Sortable module: the rows have a handle (first column, ListConfigurator); after a move, the component sortable of
  # design-bundle writes the ids in the new order in the form #austral-admin-sort and sends it (POST + CSRF, ReloadTrigger).
  #}
@@ -27,32 +37,93 @@
       {%- endwith -%}
     {%- endif -%}
   {%- endset -%}
-  <twig:Austral:Headband title="{{ module_name }}" picto="{{ module.definition.picto }}">
-    <twig:block name="bottom">
-      {{- include('@AustralAdmin/module/_languages.html.twig') -}}
-    </twig:block>
-    <twig:block name="actions">{{ actions_html }}</twig:block>
-  </twig:Austral:Headband>
+  {#- The groups of filters of the column, in their order: default, those of the sections, the others -#}
+  {%- set aside_id = 'austral-admin-filters' -%}
+  {%- set filter_names = filters.default is defined ? ['default'] : [] -%}
+  {%- set section_labels = {} -%}
   {%- for section in sections -%}
-    <section class="austral-admin-section austral-admin-section--{{ section.name }}">
-      {%- if section.label -%}
-        <h2>{{ section.label|trans }}</h2>
-      {%- endif -%}
-      {#- Above the list: the number of elements, in front of the filters of the section (its group, or the default
-       # group on the first section when no section is named "default": a filter is rendered once only). The actions
-       # of the list are in the headband. -#}
-      {%- set filter = filters[section.name] ?? (loop.first and sections|filter(other => other.name == 'default') is empty ? filters.default ?? null : null) -%}
-      <div class="austral-admin-section-bar">
-        <twig:Austral:Text size="sm" value="{{ 'list.count'|trans({'%count%': section.total})|e }}" class="austral-admin-count"/>
-        {%- if filter -%}
-          <section class="austral-admin-filter" aria-label="{{ 'filter.title'|trans }}">
-            {{- include('@AustralDesign/filter/austral-filter.html.twig', {filter: filter}) -}}
-          </section>
-        {%- endif -%}
-      </div>
-      {{- include('@AustralAdmin/list/austral-admin-list.html.twig', {list: section.list}) -}}
-    </section>
+    {%- if filters[section.name] is defined and section.name not in filter_names -%}
+      {%- set filter_names = filter_names|merge([section.name]) -%}
+    {%- endif -%}
+    {%- if section.label -%}
+      {%- set section_labels = section_labels|merge({(section.name): section.label}) -%}
+    {%- endif -%}
   {%- endfor -%}
+  {%- for name in filters|keys -%}
+    {%- if name not in filter_names -%}
+      {%- set filter_names = filter_names|merge([name]) -%}
+    {%- endif -%}
+  {%- endfor -%}
+  {#- The forms of the groups, rendered before the aside: the blocks of a component do not see the blocks of the theme,
+   # nor trans_default_domain. A form without its title (filter_show_title): the title of the column or of its card -#}
+  {%- set filters_html -%}
+    {%- for name in filter_names -%}
+      {%- set filter = filters[name] -%}
+      {%- set domain = filter.translation_domain ?? null -%}
+      {%- set title = (filter.label is same as(false) or filter.label is null ? 'filter.title' : filter.label)|trans({}, domain) -%}
+      {%- set form_html -%}
+        <div id="{{ filter.id }}" class="austral-filter">
+          {%- with {filter: filter, domain: domain, title: title, filter_show_title: false} -%}
+            {{- block('austral_filter_form', '@AustralDesign/filter/austral-filter.html.twig') -}}
+          {%- endwith -%}
+        </div>
+      {%- endset -%}
+      {%- if filter_names|length == 1 -%}
+        {{- form_html -}}
+      {%- else -%}
+        <twig:Austral:Card id="{{ aside_id ~ '-' ~ name }}" title="{{ section_labels[name] is defined ? section_labels[name]|trans : title }}" collapsible="{{ true }}" open="{{ filter.has_values or name == 'default' }}" class="austral-admin-filters-group">
+          <twig:block name="content">{{ form_html }}</twig:block>
+        </twig:Austral:Card>
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endset -%}
+  <div class="austral-admin-list">
+    <div class="austral-admin-list-main">
+      <twig:Austral:Headband title="{{ module_name }}" picto="{{ module.definition.picto }}">
+        <twig:block name="bottom">
+          {{- include('@AustralAdmin/module/_languages.html.twig') -}}
+        </twig:block>
+        <twig:block name="actions">{{ actions_html }}</twig:block>
+      </twig:Austral:Headband>
+      {%- for section in sections -%}
+        <section class="austral-admin-section austral-admin-section--{{ section.name }}">
+          {#- Above the list: the title of the section and the number of elements, in front of the filters of the section
+           # (its group, or the default group on the first section when no section is named "default": a filter is
+           # rendered once only). The actions of the list are in the headband. -#}
+          {%- set filter = filters[section.name] ?? (loop.first and sections|filter(other => other.name == 'default') is empty ? filters.default ?? null : null) -%}
+          <div class="austral-admin-section-bar">
+            <div class="austral-admin-section-heading">
+              {%- if section.label -%}
+                <twig:Austral:Title htmlTag="h2" size="md" value="{{ section.label|trans|e }}" class="austral-admin-section-title"/>
+              {%- endif -%}
+              <twig:Austral:Text size="sm" value="{{ 'list.count'|trans({'%count%': section.total})|e }}" class="austral-admin-count"/>
+            </div>
+            {%- if filter -%}
+              {#- The active values of the group (chips), and the button that opens the column of the filters (hidden from
+               # 1440px: the column is always visible) -#}
+              {%- set count = filter.active|length -%}
+              <section class="austral-filter austral-admin-filter" aria-label="{{ 'filter.title'|trans }}">
+                <div class="austral-filter-bar">
+                  {%- with {filter: filter, domain: filter.translation_domain ?? null} -%}
+                    {{- block('austral_filter_active', '@AustralDesign/filter/austral-filter.html.twig') -}}
+                  {%- endwith -%}
+                  <twig:Austral:Button htmlTag="button" type="button" entitled="{{ 'filter.title'|trans({}, 'austral') ~ (count ? ' (' ~ count ~ ')' : '') }}" theme="outline" size="sm" class="austral-admin-filters-open" pictoLoad="{{ false }}" data-aside-container="#{{ aside_id }}">
+                    <twig:block name="picto"><twig:Austral:Picto name="austral-picto/filter"/></twig:block>
+                  </twig:Austral:Button>
+                </div>
+              </section>
+            {%- endif -%}
+          </div>
+          {{- include('@AustralAdmin/list/austral-admin-list.html.twig', {list: section.list}) -}}
+        </section>
+      {%- endfor -%}
+    </div>
+    {%- if filter_names -%}
+      <twig:Austral:Aside id="{{ aside_id }}" title="{{ 'filter.title'|trans }}" position="right" docked="{{ true }}" class="austral-admin-list-aside">
+        <twig:block name="content">{{ filters_html }}</twig:block>
+      </twig:Austral:Aside>
+    {%- endif -%}
+  </div>
   {%- if sort -%}
     {#- The form of the new order: its fields ids[] are written by the component sortable before it sends it -#}
     <form id="austral-admin-sort" method="post" action="{{ sort.url }}" data-reload-trigger="" hidden>

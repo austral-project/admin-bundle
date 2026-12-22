@@ -1,0 +1,11 @@
+{#
+ # This file is part of the Austral Admin Bundle package.
+ #
+ # (c) Austral <support@austral.dev>
+ #
+ # Button of a step of the two-factor authentication of my account (TemplateField of TwoFactorPage). Variables: form_id
+ # (the form of the step, outside of the form of the account), label (translation key).
+ #}
+<li class="field-row">
+  <twig:Austral:Button htmlTag="button" type="submit" form="{{ form_id }}" entitled="{{ label|trans({}, 'austral') }}" size="md" pictoLoad="{{ false }}"/>
+</li>

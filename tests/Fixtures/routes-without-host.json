@@ -38,6 +38,149 @@
     },
     "condition": ""
   },
+  "austral_admin.module.agenda.create": {
+    "path": "/austral-admin/agenda/{variant0}/new",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::create",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "agenda",
+      "_austral_admin_action": "create"
+    },
+    "requirements": {
+      "id": "[^/]+",
+      "variant0": "[A-Za-z0-9][A-Za-z0-9_-]*"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.agenda.delete": {
+    "path": "/austral-admin/agenda/{variant0}/{id}/delete",
+    "host": "",
+    "methods": [
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::delete",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "agenda",
+      "_austral_admin_action": "delete"
+    },
+    "requirements": {
+      "id": "[^/]+",
+      "variant0": "[A-Za-z0-9][A-Za-z0-9_-]*"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.agenda.duplicate": {
+    "path": "/austral-admin/agenda/{variant0}/{id}/duplicate",
+    "host": "",
+    "methods": [
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::duplicate",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "agenda",
+      "_austral_admin_action": "duplicate"
+    },
+    "requirements": {
+      "id": "[^/]+",
+      "variant0": "[A-Za-z0-9][A-Za-z0-9_-]*"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.agenda.edit": {
+    "path": "/austral-admin/agenda/{variant0}/{id}/edit",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::edit",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "agenda",
+      "_austral_admin_action": "edit"
+    },
+    "requirements": {
+      "id": "[^/]+",
+      "variant0": "[A-Za-z0-9][A-Za-z0-9_-]*"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.agenda.list": {
+    "path": "/austral-admin/agenda/{variant0}",
+    "host": "",
+    "methods": [
+      "GET"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::list",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "agenda",
+      "_austral_admin_action": "list"
+    },
+    "requirements": {
+      "id": "[^/]+",
+      "variant0": "[A-Za-z0-9][A-Za-z0-9_-]*"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.agenda.toggle": {
+    "path": "/austral-admin/agenda/{variant0}/{id}/toggle/{field}",
+    "host": "",
+    "methods": [
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::toggle",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "agenda",
+      "_austral_admin_action": "toggle"
+    },
+    "requirements": {
+      "id": "[^/]+",
+      "variant0": "[A-Za-z0-9][A-Za-z0-9_-]*",
+      "field": "[A-Za-z_][A-Za-z0-9_.]*"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.agenda.variants0": {
+    "path": "/austral-admin/agenda",
+    "host": "",
+    "methods": [
+      "GET"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::variants",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "agenda",
+      "_austral_admin_action": "variants0"
+    },
+    "requirements": {
+      "id": "[^/]+",
+      "variant0": "[A-Za-z0-9][A-Za-z0-9_-]*"
+    },
+    "condition": ""
+  },
   "austral_admin.module.articles.create": {
     "path": "/austral-admin/articles/{variant0}/new",
     "host": "",
@@ -1240,6 +1383,66 @@
     "requirements": {
       "token": "[0-9a-f]+"
     },
+    "condition": ""
+  },
+  "austral_admin_security_two_factor": {
+    "path": "/austral-admin/login/2fa",
+    "host": "",
+    "methods": [
+      "GET"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\SecurityController::twoFactor",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent"
+    },
+    "requirements": [],
+    "condition": ""
+  },
+  "austral_admin_security_two_factor_check": {
+    "path": "/austral-admin/login/2fa/check",
+    "host": "",
+    "methods": [
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\SecurityController::twoFactorCheck",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent"
+    },
+    "requirements": [],
+    "condition": ""
+  },
+  "austral_admin_security_two_factor_resend": {
+    "path": "/austral-admin/login/2fa/resend",
+    "host": "",
+    "methods": [
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\SecurityController::twoFactorResend",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent"
+    },
+    "requirements": [],
+    "condition": ""
+  },
+  "austral_admin_two_factor_reset": {
+    "path": "/austral-admin/two-factor/{id}/reset",
+    "host": "",
+    "methods": [
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::twoFactorReset",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent"
+    },
+    "requirements": [],
     "condition": ""
   }
 }

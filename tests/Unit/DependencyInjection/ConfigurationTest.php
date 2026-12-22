@@ -43,6 +43,7 @@ final class ConfigurationTest extends TestCase
     self::assertNull($config['mail']['from']);
     self::assertFalse($config['security']['password_reset']);
     self::assertFalse($config['security']['login_link']);
+    self::assertFalse($config['security']['two_factor']);
     self::assertSame('/bundles/australdesign/images/austral.jpg', $config['security']['background']);
     self::assertSame('/', $config['security']['website_url']);
     self::assertSame(['label' => 'Powered by', 'link_entitled' => 'Austral', 'link_url' => 'https://austral.dev'], $config['security']['credits']);

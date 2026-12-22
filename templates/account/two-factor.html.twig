@@ -1,0 +1,48 @@
+{#
+ # This file is part of the Austral Admin Bundle package.
+ #
+ # (c) Austral <support@austral.dev>
+ #
+ # My account with the fieldset of the two-factor authentication (AccountPage, TwoFactorPage), after the fieldsets of
+ # the account. Variable two_factor: form (its fields belong to the form #austral-two-factor-form by their attribute
+ # "form": a form is never in a form), recovery_codes (shown once, in a modal open with the page; empty otherwise).
+ #}
+{%- extends '@AustralAdmin/module/form.html.twig' -%}
+{%- trans_default_domain 'austral' -%}
+
+{%- block form_fieldsets -%}
+  {{- parent() -}}
+  {%- form_theme two_factor.form '@AustralDesign/form/austral-layout.html.twig' -%}
+  {%- import '@AustralDesign/form/austral-layout.html.twig' as austral_form -%}
+  <section id="{{ constant('Austral\\AdminBundle\\Page\\TwoFactorPage::ID') }}" aria-label="{{ 'two_factor.title'|trans }}">
+    {{- form_errors(two_factor.form) -}}
+    {%- for node in two_factor.form.vars.austral_layout -%}
+      {{- austral_form.node(node, two_factor.form) -}}
+    {%- endfor -%}
+    {{- form_widget(two_factor.form._token) -}}
+  </section>
+{%- endblock -%}
+
+{%- block form_after -%}
+  {{- parent() -}}
+  <form id="{{ constant('Austral\\AdminBundle\\Page\\TwoFactorPage::FORM_ID') }}" name="{{ two_factor.form.vars.name }}" method="post" action="{{ path('austral_admin_my_account') }}" hidden></form>
+  {%- if two_factor.recovery_codes -%}
+    {%- set modal_id = constant('Austral\\AdminBundle\\Page\\TwoFactorPage::RECOVERY_CODES_ID') -%}
+    {%- set codes = two_factor.recovery_codes|join("\n") -%}
+    <twig:Austral:Modal modalId="{{ modal_id }}" theme="center" open="{{ true }}" hasLoader="{{ false }}" aria-labelledby="{{ modal_id }}-title">
+      <twig:block name="content">
+        <twig:Austral:Title htmlTag="h2" size="md" value="{{ 'two_factor.recovery_codes.title'|trans({}, 'austral') }}" id="{{ modal_id }}-title"/>
+        <twig:Austral:Text value="{{ 'two_factor.recovery_codes.warning'|trans({}, 'austral')|e }}"/>
+        <pre class="austral-admin-code" tabindex="0">{{ codes }}</pre>
+        <twig:Austral:Buttons theme="full">
+          <twig:block name="buttons">
+            <twig:Austral:Button htmlTag="button" type="button" entitled="{{ 'two_factor.recovery_codes.copy'|trans({}, 'austral') }}" theme="outline" pictoLoad="{{ false }}" data-clipboard="" data-clipboard-value="{{ codes }}" data-clipboard-message="{{ 'two_factor.recovery_codes.copied'|trans({}, 'austral') }}" data-modal-autofocus="">
+              <twig:block name="picto"><twig:Austral:Picto name="austral-picto/copy"/></twig:block>
+            </twig:Austral:Button>
+            <twig:Austral:Button htmlTag="button" type="button" entitled="{{ 'two_factor.recovery_codes.done'|trans({}, 'austral') }}" data-modal-close=""/>
+          </twig:block>
+        </twig:Austral:Buttons>
+      </twig:block>
+    </twig:Austral:Modal>
+  {%- endif -%}
+{%- endblock -%}

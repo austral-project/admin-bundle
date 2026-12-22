@@ -134,6 +134,10 @@ fields:
     entitled:                                   Language
   interfaceTheme:
     entitled:                                   Theme
+  operation:
+    entitled:                                   Action
+  code:
+    entitled:                                   Code
   currentPassword:
     entitled:                                   Current password
 
@@ -173,6 +177,61 @@ authentication:
 account:
   title:                                        My account
 
+two_factor:
+  title:                                        'Two-factor authentication'
+  required:                                     'Your account needs the two-factor authentication: enable it to use the administration.'
+  methods:
+    totp:                                       'Authenticator application'
+    email:                                      'Code by email'
+  operations:
+    totp:                                       'Use an authenticator application'
+    email:                                      'Receive a code by email'
+    recovery_codes:                             'Create new recovery codes'
+    disable:                                    'Disable the two-factor authentication'
+  actions:
+    enable:                                     'Enable'
+    apply:                                      'Apply'
+    confirm:                                    'Confirm'
+  status:
+    title:                                      'Status'
+    state:                                      'Method'
+    disabled:                                   'Disabled'
+    enabled_at:                                 'Enabled at'
+    recovery_codes:                             'Recovery codes left'
+  setup:
+    totp:                                       'Scan this QR code with your application (Google Authenticator, Bitwarden…), then type the code it shows.'
+    qr_code:                                    'QR code to scan with the authenticator application'
+    secret:                                     'You cannot scan it? Type this key in the application:'
+    email:                                      'A code was sent to %email%: type it to enable this method.'
+    restart:                                    'Choose another method'
+  login:
+    totp:                                       'Type the code shown by your application, or a recovery code.'
+    email:                                      'Type the code received by email, or a recovery code.'
+    code:                                       'Code'
+    trusted:                                    'Trust this device'
+    forget_trusted:                             'Forget my trusted devices'
+    resend:                                     'Send the code again'
+  recovery_codes:
+    title:                                      'Recovery codes'
+    warning:                                    'Keep these codes in a safe place, they will not be shown again. Each one logs you in once, without your application or your email.'
+    copy:                                       'Copy the codes'
+    copied:                                     'Codes copied'
+    show:                                       'Show the codes'
+    done:                                       'I kept my codes'
+  reset:
+    action:                                     'Remove the two-factor authentication'
+    confirm:                                    'Remove the two-factor authentication of this user?'
+    confirm_text:                               'The method, the recovery codes and the trusted devices of the user are deleted.'
+  flash:
+    sent:                                       'A new code was sent.'
+    too_soon:                                   'The last code sent is still valid, wait before you ask for another one.'
+    disabled:                                   'The two-factor authentication is disabled.'
+    reset:                                      'The two-factor authentication of the user is removed.'
+  errors:
+    invalid:                                    'This code is not valid, has expired or was already used.'
+    attempts:                                   'Too many codes, try again in %minutes% minutes.'
+    key:                                        'The two-factor authentication is not available, tell your administrator.'
+
 email:
   password_reset:
     subject:                                    Change your password
@@ -180,6 +239,21 @@ email:
   login_link:
     subject:                                    Your login link
     body:                                       'Hello %name%, open this link to log in:'
+  two_factor:
+    subject:                                    'Your login code'
+    body:                                       'Hello %name%, here is your two-factor code:'
+    expires:                                    'The code expires on %date%.'
+    warning:                                    'You did not ask for it? Change your password: someone else may know it.'
+  two_factor_changed:
+    subject:
+      enabled:                                  'Two-factor authentication enabled'
+      changed:                                  'Two-factor authentication changed'
+      disabled:                                 'Two-factor authentication removed'
+    body:
+      enabled:                                  'Hello %name%, the two-factor authentication of your account is enabled (%method%).'
+      changed:                                  'Hello %name%, the two-factor authentication of your account is changed (%method%).'
+      disabled:                                 'Hello %name%, the two-factor authentication of your account is removed.'
+    warning:                                    'It was not you? Change your password and tell your administrator.'
   expires:                                      'The link expires on %date%.'
 
 configuration:

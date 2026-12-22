@@ -35,6 +35,9 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
  * module: the roles of the module only guard its own routes. The fields are changed as for any module (its Admin
  * class, AdminEvents::FORM_CONFIGURE). Called by AdminHandler::account().
  *
+ * With austral_admin.security.two_factor, the fieldset of the two-factor authentication (TwoFactorPage) is under the
+ * fieldsets of the form (TEMPLATE_TWO_FACTOR); its forms are sent to this page too.
+ *
  * The theme of the interface is also changed from the account menu (switcher of the header, POST to
  * /me/theme with the CSRF token of the admin): AdminHandler::accountTheme().
  *
@@ -45,6 +48,8 @@ final class AccountPage
   public const string MODULE = 'account';
 
   public const string TITLE = 'account.title';
+
+  public const string TEMPLATE_TWO_FACTOR = '@AustralAdmin/account/two-factor.html.twig';
 
   /**
    * Field of the theme of the interface (switcher of the account menu).
@@ -73,6 +78,7 @@ final class AccountPage
    * @param ModuleFactory              $moduleFactory
    * @param AdminUrlGenerator          $urls
    * @param CsrfGuard                  $csrf
+   * @param TwoFactorPage|null         $twoFactorPage austral_admin.security.two_factor
    *
    * @return void
    */
@@ -83,6 +89,7 @@ final class AccountPage
     private readonly ModuleFactory $moduleFactory,
     private readonly AdminUrlGenerator $urls,
     private readonly CsrfGuard $csrf,
+    private readonly ?TwoFactorPage $twoFactorPage = null,
   ) {
   }
 
@@ -104,6 +111,12 @@ final class AccountPage
       throw new \LogicException(\sprintf('My account needs the admin module "%s" (the Admin bridge of austral/security-bundle).', self::MODULE));
     }
 
+    $twoFactor = $this->twoFactorPage?->handle($request);
+    if ($twoFactor instanceof Response)
+    {
+      return $twoFactor;
+    }
+
     $module = $this->moduleFactory->create(self::MODULE);
     $result = $this->formPage->handle($module, $request, (string) $user->getId(), [
       'url' => $this->urls->route(AdminRouteLoader::ROUTE_ACCOUNT),
@@ -119,11 +132,12 @@ final class AccountPage
       $this->users->refresh($user);
     }
 
-    return new AdminView('account', $result->template, [
+    return new AdminView('account', null !== $twoFactor ? self::TEMPLATE_TWO_FACTOR : $result->template, [
       'module' => $module,
       'heading' => self::TITLE,
       'languages' => false,
-    ] + $result->vars, $result->status, self::TITLE, true);
+      'two_factor' => $twoFactor,
+    ] + $result->vars, $twoFactor['invalid'] ?? false ? Response::HTTP_UNPROCESSABLE_ENTITY : $result->status, self::TITLE, true);
   }
 
   /**
@@ -154,10 +168,8 @@ final class AccountPage
     {
       return new Response(null, Response::HTTP_NO_CONTENT);
     }
-    $referer = $request->headers->get('referer');
-    $site = $request->getSchemeAndHttpHost().$request->getBasePath().'/';
 
-    return new RedirectResponse(\is_string($referer) && str_starts_with($referer, $site) ? $referer : $this->urls->route(AdminRouteLoader::ROUTE_INDEX));
+    return new RedirectResponse($this->urls->back($request));
   }
 
   /**

@@ -149,6 +149,7 @@ services:
       $access: '@Austral\AdminBundle\Security\ModuleAccess'
       $urls: '@Austral\AdminBundle\Routing\AdminUrlGenerator'
       $requestStack: '@request_stack'
+      $factory: '@Austral\AdminBundle\Module\ModuleFactory'
     tags:
       - { name: kernel.reset, method: reset }
 
@@ -271,9 +272,13 @@ services:
       $from: ~
       $fromName: ~
       $translator: '@?translator'
+      $logger: '@?logger'
     tags:
       - { name: kernel.event_listener, event: 'austral.security.password_reset.requested', method: onPasswordResetRequested }
       - { name: kernel.event_listener, event: 'austral.security.login_link.requested', method: onLoginLinkRequested }
+      - { name: kernel.event_listener, event: 'austral.security.two_factor.email_code_requested', method: onTwoFactorEmailCodeRequested }
+      - { name: kernel.event_listener, event: 'austral.security.two_factor.enabled', method: onTwoFactorChanged }
+      - { name: kernel.event_listener, event: 'austral.security.two_factor.disabled', method: onTwoFactorChanged }
 
   # URLs of the form of the module of the entity of an EntityField in a modal (form-bundle, event field.build)
   Austral\AdminBundle\Listener\EntityFieldModalListener:

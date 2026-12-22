@@ -344,6 +344,28 @@ of `save()` creates the translation first).
 - `Listener\Security\AuthenticationListener` is removed: the login is handled by the firewall.
 - The command `austral:admin:roles` creates the missing roles of the modules; the form of the groups creates a
   role when it is given.
+- The users have the columns `two_factor_*`: run `doctrine:migrations:diff` and `doctrine:migrations:migrate`, **even
+  without the two-factor authentication** (see the UPGRADE-4.0 of security-bundle).
+- The email, the username and the password of the user of the session are changed in "my account" only:
+
+  | Before | After |
+  |---|---|
+  | "My account": the current password is required to change the password | also required to change the email |
+  | Own page in the modules of the users and administrators: email, username and password | these fields are removed |
+
+- The two-factor authentication is disabled by default (`austral_admin.security.two_factor: false`), and the login does not
+  change. To enable it, follow the README, "Two-factor authentication": the rule of `/login/2fa` comes first.
+
+  ```diff
+    access_control:
+  +     - { path: '^%austral_admin.path%/login/2fa', roles: IS_AUTHENTICATED_2FA_IN_PROGRESS }
+        - { path: '^%austral_admin.path%/(login|logout|password)', roles: PUBLIC_ACCESS }
+        - { path: '^%austral_admin.path%', roles: ROLE_ADMIN_ACCESS }
+  ```
+
+  A website firewall that shares the `context` of the admin and logs users in needs `two_factor` too, or another
+  `context`: the container does not compile otherwise. With `remember_me` in the firewall of the admin, add
+  `trustedTokenVersion` to its `signature_properties`: the container does not compile without it.
 
 ### Removed
 
@@ -369,6 +391,10 @@ of `save()` creates the translation first).
   (`.tiles-area`, `.tile`); the templates `tiles` of the admin are removed. The picto of a tile is `pictoTile`, then `picto`.
 - The `<form>` of the edit pages has `data-reload-trigger` (sent in ajax), set `'data-reload-trigger' => false` with
   `FormMapper::setAttr()` for a classic submit; `reload_trigger.enabled: false` disables the module.
+- The choices of a `ChoicesColumn` in the list are the menu of `Austral:SelectStatus` of design-bundle, each choice a
+  form in POST with the CSRF token of the admin; the list `ul.austral-list-choices` is no longer rendered and the key
+  `style` of a choice is ignored (strict CSP): give the color with the key `status` of the choice (`success`,
+  `warning`, `error`, `info`, `neutral`), and `confirm: true` for a confirmation (see the UPGRADE-4.0 of design-bundle).
 
 The templates are rewritten on design-bundle 4 (its build and its form theme, no inline style nor script): an
 override of a 3.1 template must be written again. The translations stay in the domain `austral`; the keys of the pages (`pages.names.*`) are
