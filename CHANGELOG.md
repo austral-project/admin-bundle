@@ -119,6 +119,7 @@ every page goes through http-bundle (`AdminHttpEvent`, `HttpAdminEventSubscriber
 
 ### Changed
 
+- Container module (`AdminHandler::container()`): with one tile only (one child shown to the user, after the rights and `tile`), the page redirects to the URL of this child, as a level with one variant only; the menu, the tiles of the dashboard and the breadcrumb are unchanged
 - **BREAKING** With security-bundle, the users have the columns `two_factor_*`: a migration is needed, even without the two-factor authentication (see its UPGRADE-4.0)
 - **BREAKING** My account: the current password is required to change the email, as for the password (`AccountAdmin` of security-bundle). On his own page in the modules of the users and administrators, a user no longer has the email, the username and the password
 - `SecurityController`, `AdminHandler`, `AccountPage` and `SecurityMailListener` take more optional arguments in their constructor (`$twoFactorLoginPage` and `$twoFactor`, `$twoFactorPage`, `$twoFactorEnabled`, `$logger`)

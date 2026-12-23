@@ -341,7 +341,8 @@ final class AdminHandler extends HttpHandler
 
   /**
    * container
-   * Tiles of the children of a container module.
+   * Tiles of the children of a container module. A container with one tile only (one child shown to the user,
+   * after the rights) is skipped: redirection to its URL.
    *
    * @return void
    */
@@ -356,6 +357,12 @@ final class AdminHandler extends HttpHandler
       'url' => $item['url'],
       'attributes' => [],
     ], $this->navigation->children($this->getModule()->getDefinition(), Navigation::TYPE_TILE));
+    if (1 === \count($tiles))
+    {
+      $this->setResponse(new RedirectResponse($tiles[0]['url']));
+
+      return;
+    }
 
     $this->view(new AdminView('container', self::TEMPLATE_TILES, ['tiles' => $tiles]));
   }

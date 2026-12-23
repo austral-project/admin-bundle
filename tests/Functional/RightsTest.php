@@ -13,6 +13,10 @@ declare(strict_types=1);
 
 namespace Austral\AdminBundle\Tests\Functional;
 
+use Austral\AdminBundle\Tests\Fixtures\Entity\Group;
+use Austral\AdminBundle\Tests\Fixtures\Entity\Role;
+use Austral\SecurityBundle\Entity\Interfaces\UserInterface;
+
 /**
  * The editor has the roles ROLE_PAGES (list) and ROLE_PAGES_CHANGE (toggle) only: the roles of the 3.1.
  */
@@ -81,6 +85,26 @@ final class RightsTest extends AdminWebTestCase
       $this->client->request('GET', $url);
       self::assertResponseStatusCodeSame(403, $url);
     }
+  }
+
+  public function testAContainerWithOneGrantedChildGoesToIt(): void
+  {
+    $user = $this->user('librarian', UserInterface::USER_TYPE_ADMIN);
+    $group = new Group();
+    $group->setName('Librarians')->setKeyname('librarians');
+    $role = new Role();
+    $role->setRole('ROLE_LIBRARY_BOOKS')->setName('ROLE_LIBRARY_BOOKS');
+    $this->doctrine()->persist($role);
+    $group->addRole($role);
+    $this->doctrine()->persist($group);
+    $user->addGroup($group);
+    $this->doctrine()->flush();
+    $this->login('librarian');
+
+    $this->client->request('GET', '/austral-admin/library');
+    self::assertResponseRedirects('/austral-admin/library/books', 302, 'One child granted out of two: the container opens it.');
+    $this->client->request('GET', '/austral-admin/library/authors');
+    self::assertResponseStatusCodeSame(403);
   }
 
   public function testMyAccountNeedsNoRole(): void

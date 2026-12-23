@@ -13,6 +13,7 @@
 @use '@austral/design/styles/config/variables/austral' as austral;
 
 #austral-body-container {
+  --austral-admin-aside-width: 30rem;
   @include flex.display();
   opacity: 1;
   position: relative;
@@ -140,5 +141,22 @@
     margin-top: var(--margin-md);
     padding-top: var(--margin-md);
     border-top: 1px solid var(--content-border-color);
+  }
+}
+
+.austral-admin-form-modal {
+  @include flex.display();
+  @include flex.direction(column);
+  height: 100%;
+  .austral-admin-form {
+    padding-top: var(--margin-lg);
+  }
+  .fields-container {
+    flex: 1;
+    padding-right: var(--margin-md);
+    .fieldset-content,
+    .fieldset {
+      height: 100%;
+    }
   }
 }
