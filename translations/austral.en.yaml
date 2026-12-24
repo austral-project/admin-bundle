@@ -256,6 +256,19 @@ email:
     warning:                                    'It was not you? Change your password and tell your administrator.'
   expires:                                      'The link expires on %date%.'
 
+dashboard:
+  tiles:
+    title:                                      Key figures
+  statuses:
+    title:                                      Settings of the site
+    'yes':                                      'Yes'
+    'no':                                       'No'
+    https:
+      entitled:                                 HTTPS
+      description:                              The HTTPS protocol secures the exchanges on the internet.
+  actions:
+    title:                                      Shortcuts
+
 configuration:
   descriptions:
     security:                                   The protections of the administration and the sending of the emails.

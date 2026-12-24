@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Austral\AdminBundle\Page;
 
+use Austral\AdminBundle\Dashboard\Status;
 use Austral\AdminBundle\Event\AdminEventDispatcher;
 use Austral\AdminBundle\Event\AdminEvents;
 use Austral\AdminBundle\Event\DashboardEvent;
@@ -26,7 +27,9 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 /**
  * Austral Dashboard Page.
  *
- * The index of the admin (ROLE_ADMIN_ACCESS): the blocks of AdminEvents::DASHBOARD, the tiles of the modules first.
+ * The index of the admin (ROLE_ADMIN_ACCESS), as in 3.1: the tiles, the statuses and the actions of
+ * AdminEvents::DASHBOARD (DashboardEvent), then its blocks, the tiles of the modules last (Navigation::tiles(): the
+ * option tile.enabled of a module hides its tile). The admin adds the status "https" of the request.
  * Called by AdminHandler::dashboard().
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
@@ -71,9 +74,15 @@ final class DashboardPage
       throw $exception;
     }
     $event = new DashboardEvent($request);
-    $event->addBlock('modules', self::TEMPLATE_MODULES, ['modules' => \array_slice($this->navigation->build(), 1)], 0);
+    $event->addStatus(new Status('https', 'dashboard.statuses.https.entitled', $request->isSecure(), 'dashboard.statuses.https.description', 900));
+    $event->addBlock('modules', self::TEMPLATE_MODULES, ['modules' => $this->navigation->tiles()], 1000);
     $this->dispatcher->dispatchGlobal($event, AdminEvents::DASHBOARD);
 
-    return new AdminView('dashboard', self::TEMPLATE, ['blocks' => $event->getBlocks()]);
+    return new AdminView('dashboard', self::TEMPLATE, [
+      'tiles' => $event->getTiles(),
+      'statuses' => $event->getStatuses(),
+      'actions' => $event->getActions(),
+      'blocks' => $event->getBlocks(),
+    ]);
   }
 }

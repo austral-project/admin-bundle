@@ -249,12 +249,14 @@ final class AdminKernel extends Kernel
             'entity_manager' => 'test.entity_manager.page',
             'disabledActions' => ['duplicate', 'change'],
             'navigation' => ['position' => 20],
+            'tile' => ['position' => -1],
           ],
           'agenda' => [
             'name' => 'Agenda',
             'class' => PageAdmin::class,
             'entity_manager' => 'test.entity_manager.page',
             'navigation' => ['position' => 22],
+            'tile' => ['enabled' => false],
           ],
         ],
       ], $this->adminConfig));
@@ -284,6 +286,8 @@ final class AdminKernel extends Kernel
         ->addTag('kernel.event_listener', ['event' => 'austral.security.password_reset.requested', 'method' => 'onPasswordReset'])
         ->addTag('kernel.event_listener', ['event' => 'austral.security.login_link.requested', 'method' => 'onLoginLink'])
         ->addTag('kernel.event_listener', ['event' => 'austral.security.two_factor.email_code_requested', 'method' => 'onTwoFactorEmailCode']);
+      $container->register(DashboardListener::class, DashboardListener::class)
+        ->addTag('kernel.event_listener', ['event' => 'austral.admin.dashboard', 'method' => 'dashboard']);
       $container->register(CategoryVariantProvider::class, CategoryVariantProvider::class)->addTag('austral.admin.module_variants');
       $container->register(AgendaVariantProvider::class, AgendaVariantProvider::class)->addTag('austral.admin.module_variants');
     });

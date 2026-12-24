@@ -13,6 +13,8 @@ every page goes through http-bundle (`AdminHttpEvent`, `HttpAdminEventSubscriber
 
 ### Added
 
+- Dashboard as in 3.1: `DashboardEvent::addTile()`, `addStatus()` and `addAction()` with the values `Dashboard\Tile` (a number, its link or a tile of information), `Dashboard\Status` (a setting, "Yes" / "No") and `Dashboard\Action` (a shortcut); the bundles fill the three blocks of the admin (tiles and statuses side by side, the tiles the size of the tiles of the modules, the actions under them), by position, the same keyname replaces a value; the admin adds the status `https`. Texts `dashboard.tiles.title`, `dashboard.statuses.*`, `dashboard.actions.title` (en/fr).
+- Dashboard: the tiles of the modules follow the option `tile` of a module (`tile: { enabled: false }` hides its tile, the module stays in the navigation; `tile.position` orders the tiles), `Navigation::tiles()`.
 - Two-factor authentication (`security.two_factor`, false by default), with security-bundle and scheb/2fa-bundle: an authenticator application or a code by email, one method by user. See the README, "Two-factor authentication"
   - Page of the code after the login (`/login/2fa`, `TwoFactorLoginPage`): code or recovery code, trusted device, new code by email
   - Fieldset "Two-factor authentication" of my account (`/me`, `TwoFactorPage`, `@AustralAdmin/account/two-factor.html.twig`): enable, change or disable a method and create new recovery codes, with the current password; the recovery codes are shown once, in a modal
@@ -119,6 +121,7 @@ every page goes through http-bundle (`AdminHttpEvent`, `HttpAdminEventSubscriber
 
 ### Changed
 
+- Dashboard: the tiles of the modules (block `modules`) are under the values of the bundles (position 1000, 0 before); `addBlock()` is for a content that is no tile, status or action (e.g. an alert), shown under them.
 - Container module (`AdminHandler::container()`): with one tile only (one child shown to the user, after the rights and `tile`), the page redirects to the URL of this child, as a level with one variant only; the menu, the tiles of the dashboard and the breadcrumb are unchanged
 - **BREAKING** With security-bundle, the users have the columns `two_factor_*`: a migration is needed, even without the two-factor authentication (see its UPGRADE-4.0)
 - **BREAKING** My account: the current password is required to change the email, as for the password (`AccountAdmin` of security-bundle). On his own page in the modules of the users and administrators, a user no longer has the email, the username and the password

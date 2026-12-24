@@ -229,7 +229,7 @@ The variable `actions` of `@AustralAdmin/module/form.html.twig` holds the views 
 
 | 3.1 | 4.0 |
 |---|---|
-| `austral.event.admin.dashboard` (`DashboardEvent`) | `austral.admin.dashboard` (`DashboardEvent::addBlock()`) |
+| `austral.event.admin.dashboard` (`DashboardEvent`) | `austral.admin.dashboard` (`DashboardEvent::addTile()`, `addStatus()`, `addAction()`; `addBlock()` for another content) |
 | `austral.event.admin.configuration_checker` | `austral.admin.configuration_check` (`ConfigurationCheckEvent::add(ConfigurationCheck)`) |
 | `AdminHttpEvent` on `austral.event.http.*` | unchanged: every route of the admin has `_austral_http_event: AdminHttpEvent`; check `$httpEvent instanceof AdminHttpEvent` in a subscriber, the events are shared with website-bundle |
 | | `austral.admin.page.render` (`PageRenderEvent`): template and variables of a page |
@@ -367,6 +367,12 @@ of `save()` creates the translation first).
   `context`: the container does not compile otherwise. With `remember_me` in the firewall of the admin, add
   `trustedTokenVersion` to its `signature_properties`: the container does not compile without it.
 
+### Changed
+
+| 3.1 | 4.0 |
+|---|---|
+| `Dashboard\Values\Tile`, `OnOff`, `Action` (`getDashboardBlock()->getChild('austral_tiles_values')->addValue()`) | `Dashboard\Tile`, `Status`, `Action` (`DashboardEvent::addTile()`, `addStatus()`, `addAction()`): readonly values, their constructor in place of the setters (`setEntitled()`, `setIsEnabled()`…), the entitled a translation key of the domain `austral` |
+
 ### Removed
 
 | 3.1 | 4.0 |
@@ -374,7 +380,6 @@ of `save()` creates the translation first).
 | `Module\Modules`, `Module\Module`, `Admin\AdminModuleInterface`, `Admin\DefaultAdmin` | `ModuleRegistry`, `ModuleFactory`, `Module`, `Page\*` |
 | `Admin\ConfigurationStatusAdmin`, `Configuration\ConfigurationChecker*` | `Admin\ConfigurationAdmin`, `ConfigurationCheckEvent` |
 | `Template\Elements\Navigation`, `Template\Elements\Breadcrumb` | `View\Navigation`, `View\Breadcrumb` |
-| `Dashboard\*` (Tile, OnOff, Action values) | `DashboardEvent::addBlock()` with a template |
 | `Services\Download` | `Export\Exporter` |
 | `Services\Deployment`, `ConflictDetect`, `Guideline`, Mercure, HTTP cache clear | removed |
 | `Command\AdminModulesCommand`, `AdminConflictDetectCommand` | removed |

@@ -29,9 +29,37 @@ final class PagesTest extends AdminWebTestCase
 
     self::assertResponseIsSuccessful();
     $tiles = $crawler->filter('.austral-admin-dashboard-block--modules a')->each(static fn ($link): string => (string) $link->attr('href'));
-    // The modules of the test application, in navigation order (the bridges of other bundles can add theirs).
-    $tiles = array_values(array_intersect($tiles, ['/austral-admin/pages', '/austral-admin/articles', '/austral-admin/library', '/austral-admin/report', '/austral-admin/status-configuration']));
-    self::assertSame(['/austral-admin/pages', '/austral-admin/articles', '/austral-admin/library', '/austral-admin/report', '/austral-admin/status-configuration'], $tiles);
+    // The modules of the test application, by tile position (articles: -1), then in navigation order (the bridges of
+    // other bundles can add theirs).
+    $tiles = array_values(array_intersect($tiles, ['/austral-admin/pages', '/austral-admin/articles', '/austral-admin/library', '/austral-admin/agenda', '/austral-admin/report', '/austral-admin/status-configuration']));
+    self::assertSame(['/austral-admin/articles', '/austral-admin/pages', '/austral-admin/library', '/austral-admin/report', '/austral-admin/status-configuration'], $tiles, 'The tile of the agenda is disabled (tile.enabled).');
+    self::assertCount(1, $crawler->filter('#austral-admin-header a[href="/austral-admin/agenda"]'), 'The agenda stays in the navigation.');
+  }
+
+  public function testTheDashboardShowsTheValuesOfTheBundles(): void
+  {
+    $this->login('root');
+    $crawler = $this->client->request('GET', '/austral-admin/');
+
+    self::assertResponseIsSuccessful();
+    $grid = $crawler->filter('.austral-admin-dashboard-grid');
+    self::assertCount(1, $grid);
+    self::assertSame(['tile tile--color-5 tile--authors', 'tile tile--color-4 tile--books'], $grid->filter('.austral-admin-dashboard-block--tiles li')->each(static fn ($tile): string => (string) $tile->attr('class')), 'By position.');
+    self::assertSame('0', $grid->filter('.tile--authors .tile-info .tile-value')->text(), 'Without url: a tile of information.');
+    self::assertSame('/austral-admin/library/books', $grid->filter('.tile--books a')->attr('href'));
+    self::assertSame('Books <b>', $grid->filter('.tile--books .tile-title')->text(), 'Escaped.');
+
+    $statuses = $grid->filter('.austral-admin-dashboard-block--statuses');
+    self::assertStringContainsString('HTTPS', $statuses->text(), 'The status of the admin.');
+    self::assertSame('No', $statuses->filter('.status-error')->text(), 'The test client is not on HTTPS.');
+
+    $action = $grid->filter('.austral-admin-dashboard-block--actions.austral-admin-dashboard-block--full a.austral-admin-dashboard-action--page');
+    self::assertSame('/austral-admin/pages/create', $action->attr('href'));
+    self::assertSame('Add a page', $action->filter('.entitled')->text());
+    self::assertCount(1, $action->filter('.picto'));
+
+    $sections = $crawler->filter('main .austral-admin-dashboard-grid, main .austral-admin-dashboard-block--modules')->each(static fn ($section): string => (string) $section->attr('class'));
+    self::assertStringContainsString('austral-admin-dashboard-grid', $sections[0], 'The tiles of the modules under the values.');
   }
 
   public function testAContainerModuleShowsItsChildren(): void

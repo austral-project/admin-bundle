@@ -92,6 +92,21 @@ final class Navigation implements ResetInterface
   }
 
   /**
+   * tiles
+   * The tiles of the dashboard: the modules of the first level that the user opens, shown in the navigation and with
+   * their tile (option tile.enabled of the module), by tile.position, then in the order of the navigation.
+   *
+   * @return list<array<string, mixed>>
+   */
+  public function tiles(): array
+  {
+    $definitions = array_values(array_filter($this->registry->roots(), static fn (ModuleDefinition $definition): bool => $definition->isNavigationEnabled()));
+    usort($definitions, static fn (ModuleDefinition $a, ModuleDefinition $b): int => $a->getTilePosition() <=> $b->getTilePosition());
+
+    return $this->items($definitions, null, self::TYPE_TILE);
+  }
+
+  /**
    * @return void
    */
   public function reset(): void

@@ -256,6 +256,19 @@ email:
     warning:                                    'Ce n’est pas vous ? Changez votre mot de passe et prévenez votre administrateur.'
   expires:                                      'Le lien expire le %date%.'
 
+dashboard:
+  tiles:
+    title:                                      Chiffres clés
+  statuses:
+    title:                                      Configuration du site
+    'yes':                                      Oui
+    'no':                                       Non
+    https:
+      entitled:                                 HTTPS
+      description:                              Le protocole HTTPS permet la sécurisation des échanges sur internet.
+  actions:
+    title:                                      Actions rapides
+
 configuration:
   descriptions:
     security:                                   "Les protections de l'administration et l'envoi des emails."

@@ -899,8 +899,28 @@ disable his method. If `email` is the only method, set `mail.from`: without it, 
 
 ## Dashboard and configuration
 
-The dashboard shows the blocks of `AdminEvents::DASHBOARD` (`DashboardEvent::addBlock(name, template, vars,
-position)`), the tiles of the modules first. The page module `status-configuration` shows the checks of
+The dashboard shows the values of `AdminEvents::DASHBOARD`, as in 3.1: the tiles (`DashboardEvent::addTile()`, a
+number with its link, or a tile of information without url) and the statuses (`addStatus()`, a setting, "Yes" or
+"No") side by side, the actions under them (`addAction()`, a shortcut: add it only when the user is granted it). Each
+value has a keyname (the same keyname replaces it) and a position; the entitled is a translation key of the domain
+`austral`. A content that is none of them is a block (`addBlock(name, template, vars, position)`, e.g. an alert),
+shown under them; the tiles of the modules come last (block `modules`, position 1000). The admin adds the status
+`https`.
+
+```php
+use Austral\AdminBundle\Dashboard\Action;
+use Austral\AdminBundle\Dashboard\Status;
+use Austral\AdminBundle\Dashboard\Tile;
+
+public function dashboard(DashboardEvent $event): void
+{
+    $event->addTile(new Tile('orders', 'dashboard.tiles.orders', $count, $ordersUrl, 'cart', 4, ['count' => $count]))
+        ->addStatus(new Status('payments', 'dashboard.statuses.payments', $this->payments->isEnabled()))
+        ->addAction(new Action('order', 'dashboard.actions.order', $createOrderUrl, 'austral-picto/plus'));
+}
+```
+
+The page module `status-configuration` shows the checks of
 `AdminEvents::CONFIGURATION_CHECK` (`ConfigurationCheck`: HTTPS, environment, debug, mails, login link, and the
 checks of the other bundles). The checks are shown by category, then by group: a group is a card
 (`Austral:Details` of design-bundle), each check a line with its value (a text or a list) and its status
