@@ -18,12 +18,17 @@
   max-width: 28rem;
   width: 100%;
   border-right: 1px solid var(--content-border-color);
-  min-height: 100vh;
-  min-height: 100svh;
+  height: 100vh;
+  height: 100svh;
   position:sticky;
   top:0;
   z-index: 1000;
-
+  overflow: auto;
+  scrollbar-width: none;      /* Firefox */
+  -ms-overflow-style: none;   /* IE / Edge legacy */
+  &::-webkit-scrollbar {
+    display: none;              /* Chrome, Safari, Opera */
+  }
   .header-top {
     padding: 0 1.2rem;
     .link-logo {

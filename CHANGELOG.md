@@ -156,6 +156,7 @@ every page goes through http-bundle (`AdminHttpEvent`, `HttpAdminEventSubscriber
 
 ### Fixed
 
+- Action "delete all" of a module: only the entities that exist when the action starts are deleted. An entity created by the deletion itself (an error recorded by log-bundle while the errors are deleted) was deleted in turn, without end (`EntityActions::truncate()`).
 - List: the filters of the group "default" are rendered once, on the section "default" when a later section has this name ("Field already rendered" error before).
 - `austral:admin:roles` checks the names of the roles before writing (unique column): two roles to create with the same name, or a role to create with the name of a role of the database, stop the command with an error listing them (also with `--dry-run`), nothing is written
 - Translated entity opened in a language without translation: the form wrote into a copy of the reference translation made in memory by entity-translate-bundle (never added to the entity nor saved) and said "The changes are saved." while nothing was saved. The page now offers to create the translation; a form sent in this language is refused (HTTP 409, `flash.translation_missing`); `FormPage::save()` throws a `\LogicException` when the current translation of the entity is not one of its translations (nothing saved, no event)

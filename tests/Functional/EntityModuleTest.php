@@ -13,7 +13,9 @@ declare(strict_types=1);
 
 namespace Austral\AdminBundle\Tests\Functional;
 
+use Austral\AdminBundle\Event\AdminEvents;
 use Austral\AdminBundle\Tests\Fixtures\Entity\Page;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 
 /**
  * The actions of an entity module, as root: list, form, delete, duplicate, toggle, sort, truncate, export.
@@ -353,6 +355,26 @@ final class EntityModuleTest extends AdminWebTestCase
     self::assertResponseRedirects('/austral-admin/pages');
     self::assertSame(1, $this->doctrine()->getRepository(Page::class)->count([]));
     self::assertNotNull($this->reload($secret));
+  }
+
+  public function testTruncateDoesNotDeleteTheEntitiesCreatedMeanwhile(): void
+  {
+    $this->page('Page');
+    $created = 0;
+    $dispatcher = static::getContainer()->get('event_dispatcher');
+    self::assertInstanceOf(EventDispatcherInterface::class, $dispatcher);
+    $dispatcher->addListener(AdminEvents::DELETE_AFTER, function () use (&$created): void {
+      // The limit stops the test when the action never ends
+      if ($created < 10)
+      {
+        $this->page('Created '.++$created);
+      }
+    });
+
+    $this->client->request('POST', '/austral-admin/pages/delete-all', ['_token' => $this->csrfToken()]);
+    self::assertResponseRedirects('/austral-admin/pages');
+    self::assertSame(1, $created, 'The entity created by the deletion is not deleted in turn.');
+    self::assertSame(1, $this->doctrine()->getRepository(Page::class)->count([]));
   }
 
   public function testExportCsvAndJson(): void

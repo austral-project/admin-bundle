@@ -186,8 +186,8 @@ final class EntityActions
   }
 
   /**
-   * Deletes the entities of the module in batches, through the entity manager (its events, the cascades and the
-   * restrictions of the module apply).
+   * Deletes the entities of the module, those that exist when the action starts, in batches, through the entity
+   * manager (its events, the cascades and the restrictions of the module apply).
    *
    * @param Module  $module
    * @param Request $request
@@ -199,23 +199,21 @@ final class EntityActions
     $this->csrf->check($request);
     $entityManager = $module->getEntityManager();
     $identifier = $this->query->identifier($module);
-    $deleted = [];
-    while (true)
+    $root = EntityQuery::ROOT_ALIAS;
+    // The ids first: an entity created during the deletion (an error logged by a listener) must not be deleted in turn,
+    // or the loop never ends
+    $ids = $this->query->queryBuilder($module, $request, QueryAdminEvent::CONTEXT_TRUNCATE)
+      ->select("{$root}.{$identifier}")
+      ->resetDQLPart('orderBy')
+      ->getQuery()
+      ->getSingleColumnResult();
+    $ids = array_values(array_unique(array_map('strval', $ids)));
+    $deleted = 0;
+    foreach (array_chunk($ids, self::TRUNCATE_BATCH) as $batch)
     {
-      $queryBuilder = $this->query->queryBuilder($module, $request, QueryAdminEvent::CONTEXT_TRUNCATE)->setMaxResults(self::TRUNCATE_BATCH);
-      $objects = array_filter($queryBuilder->getQuery()->getResult(), 'is_object');
-      $objects = array_filter($objects, function (object $object) use ($identifier, &$deleted): bool {
-        $id = (string) $this->propertyAccessor->getValue($object, $identifier);
-
-        return !isset($deleted[$id]);
-      });
-      if (!$objects)
-      {
-        break;
-      }
+      $objects = $this->query->findByIds($module, $request, $batch, QueryAdminEvent::CONTEXT_TRUNCATE);
       foreach ($objects as $object)
       {
-        $deleted[(string) $this->propertyAccessor->getValue($object, $identifier)] = true;
         $this->dispatcher->dispatch(new ObjectAdminEvent($module, $request, $object), AdminEvents::DELETE_BEFORE);
         if ($object instanceof EntityInterface)
         {
@@ -227,6 +225,7 @@ final class EntityActions
         }
       }
       $entityManager->flush();
+      $deleted += \count($objects);
       foreach ($objects as $object)
       {
         $this->dispatcher->dispatch(new ObjectAdminEvent($module, $request, $object), AdminEvents::DELETE_AFTER);
@@ -234,7 +233,7 @@ final class EntityActions
     }
     FormPage::flash($request, 'success', 'flash.truncated');
 
-    return $this->back($module, $request, ['status' => 'truncated', 'count' => \count($deleted)]);
+    return $this->back($module, $request, ['status' => 'truncated', 'count' => $deleted]);
   }
 
   /**
