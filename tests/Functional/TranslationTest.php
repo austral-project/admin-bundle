@@ -216,12 +216,12 @@ final class TranslationTest extends AdminWebTestCase
     $post->setCurrentLanguage('en');
 
     $form = $formPage->createForm($module, $request, $post, false, ['csrf_protection' => false]);
-    $form->submit(['name' => 'Changed', 'title' => 'Hello']);
-    self::assertTrue($form->isValid());
     try
     {
+      // entity-translate-bundle refuses the value as soon as the form writes it into the copy; save() refuses it too
+      $form->submit(['name' => 'Changed', 'title' => 'Hello']);
       $formPage->save($module, $request, $form, $post);
-      self::fail('save() must refuse a translation that is not one of the translations of the entity.');
+      self::fail('A translation that is not one of the translations of the entity must be refused.');
     }
     catch (\LogicException $exception)
     {
