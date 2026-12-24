@@ -111,7 +111,10 @@
 
   // The fieldsets "right" without their box: the fields only
   .austral-admin-aside-fields {
+    @include flex.display();
+    @include flex.direction(column);
     flex: 1;
+    gap: var(--margin-md);
     .fieldset {
       margin: 0;
       .fieldset-content {
