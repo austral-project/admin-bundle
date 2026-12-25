@@ -29,6 +29,7 @@ use Austral\AdminBundle\Page\ListConfigurator;
 use Austral\AdminBundle\Page\TwoFactorLoginPage;
 use Austral\AdminBundle\Page\TwoFactorPage;
 use Austral\AdminBundle\Routing\AdminRouteLoader;
+use Austral\AdminBundle\Security\ObjectRightRuleInterface;
 use Austral\AdminBundle\Twig\AdminExtension;
 use Austral\AdminBundle\Twig\BuildExtension;
 use Austral\AdminBundle\Variant\ModuleVariantProviderInterface;
@@ -49,6 +50,7 @@ class AustralAdminExtension extends Extension implements PrependExtensionInterfa
 {
   public const string TAG_ADMIN = 'austral.admin';
   public const string TAG_VARIANT_PROVIDER = 'austral.admin.module_variants';
+  public const string TAG_OBJECT_RIGHT = 'austral.admin.object_right';
 
   /**
    * The "modules" of each configuration (bundles, application), merged by ModuleRegistryPass with the attributes
@@ -130,6 +132,8 @@ class AustralAdminExtension extends Extension implements PrependExtensionInterfa
     $container->setParameter('austral_admin.languages.content', $contentLanguages);
     // The configurations are merged again with the attributes AsAdminModule by ModuleRegistryPass (the YAML wins).
     $container->setParameter(self::PARAMETER_MODULES, array_values(array_filter(array_map(static fn (mixed $config): mixed => \is_array($config) ? ($config['modules'] ?? null) : null, $configs), 'is_array')));
+    $container->setParameter(ModuleRegistryPass::PARAMETER_BATCH_ACTIONS, $config['batch_actions']);
+    $container->setParameter(ModuleRegistryPass::PARAMETER_OBJECT_RIGHTS, $config['object_rights']);
     $container->setParameter(ModuleRegistryPass::PARAMETER_ROUTES_HASH, '');
     $container->setParameter(LoginLinkPass::PARAMETER, $config['security']['login_link']);
     $container->setParameter(TwoFactorPass::PARAMETER, $config['security']['two_factor']);
@@ -192,6 +196,7 @@ class AustralAdminExtension extends Extension implements PrependExtensionInterfa
 
     $container->registerForAutoconfiguration(Admin::class)->addTag(self::TAG_ADMIN);
     $container->registerForAutoconfiguration(ModuleVariantProviderInterface::class)->addTag(self::TAG_VARIANT_PROVIDER);
+    $container->registerForAutoconfiguration(ObjectRightRuleInterface::class)->addTag(self::TAG_OBJECT_RIGHT);
   }
 
   /**

@@ -21,6 +21,7 @@ use Austral\AdminBundle\Module\ModuleRegistry;
 use Austral\AdminBundle\Routing\AdminRouteLoader;
 use Austral\AdminBundle\Tests\Fixtures\Admin\PageAdmin;
 use Austral\AdminBundle\Tests\Fixtures\Entity\Page;
+use Austral\AdminBundle\Tests\Fixtures\Security\PageObjectRight;
 use Austral\AdminBundle\Tests\Fixtures\Variant\CategoryVariantProvider;
 use Austral\EntityBundle\EntityManager\EntityManager;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -143,6 +144,8 @@ final class ModuleRegistryPassTest extends TestCase
     }
     yield 'key used by a page of the admin' => [['me' => []], 'cannot have the route "me"'];
     yield 'unknown format' => [['pages' => ['class' => PageAdmin::class, 'entity_manager' => 'app.entity_manager.page', 'downloadFormats' => ['pdf']]], 'is unknown'];
+    yield 'all the objects disabled' => [['pages' => ['class' => PageAdmin::class, 'entity_manager' => 'app.entity_manager.page', 'disabledActions' => ['all-objects']]], 'cannot be disabled'];
+    yield 'rights by object without rule' => [['pages' => ['class' => PageAdmin::class, 'entity_manager' => 'app.entity_manager.page', 'objectRights' => true]], 'on the admin modules "pages" ("objectRights", or "austral_admin.object_rights") without any rule'];
     yield 'list disabled' => [['pages' => ['class' => PageAdmin::class, 'entity_manager' => 'app.entity_manager.page', 'disabledActions' => ['list']]], 'cannot be disabled'];
   }
 
@@ -372,5 +375,78 @@ final class ModuleRegistryPassTest extends TestCase
       'preview' => ['picto' => 'austral-picto/eye', 'target' => '_blank', 'is_internal' => false, 'post' => false, 'confirm' => null],
       'resend' => ['picto' => 'austral-picto/send', 'target' => null, 'is_internal' => true, 'post' => true, 'confirm' => 'confirm.resend'],
     ], $definitions['previews']['extend_action_options']);
+  }
+
+  /**
+   * @return iterable<string, array{bool, list<string>}>
+   */
+  public static function defaultsOfTheObjects(): iterable
+  {
+    yield 'disabled' => [false, ['with-options', 'enabled']];
+    yield 'enabled' => [true, ['with-options', 'by-default', 'enabled', 'inherited']];
+  }
+
+  /**
+   * testTheBatchActionsAndTheRightsByObject
+   * The option of the module (YAML or attribute), else the default value of austral_admin; the entity modules only.
+   *
+   * @param bool         $default
+   * @param list<string> $expected The modules with the options
+   *
+   * @return void
+   */
+  #[DataProvider('defaultsOfTheObjects')]
+  public function testTheBatchActionsAndTheRightsByObject(bool $default, array $expected): void
+  {
+    $entity = ['class' => PageAdmin::class, 'entity_manager' => 'app.entity_manager.page'];
+    $options = static fn (?bool $value): array => ['batchActions' => $value, 'objectRights' => $value];
+    $container = self::container([
+      'enabled' => $entity + $options(true),
+      'disabled' => $entity + $options(false),
+      'inherited' => $entity + $options(null),
+      'container' => $options(true),
+      'tools' => ['class' => ToolAdmin::class, 'actions' => ['index' => 'index']] + $options(true),
+    ]);
+    $container->register(OptionsAdmin::class, OptionsAdmin::class)->addTag(AustralAdminExtension::TAG_ADMIN);
+    $container->register(PageObjectRight::class, PageObjectRight::class)->addTag(AustralAdminExtension::TAG_OBJECT_RIGHT);
+    $container->setParameter(ModuleRegistryPass::PARAMETER_BATCH_ACTIONS, $default);
+    $container->setParameter(ModuleRegistryPass::PARAMETER_OBJECT_RIGHTS, $default);
+    $definitions = self::definitions($container);
+
+    self::assertSame($expected, array_keys(array_filter($definitions, static fn (array $definition): bool => $definition['batch_actions'])));
+    self::assertSame($expected, array_keys(array_filter($definitions, static fn (array $definition): bool => $definition['object_rights'])));
+  }
+
+  /**
+   * testTheConfirmationsOfTheBatchActions
+   *
+   * @return void
+   */
+  public function testTheConfirmationsOfTheBatchActions(): void
+  {
+    $definitions = self::definitions(self::container([
+      'pages' => ['class' => PageAdmin::class, 'entity_manager' => 'app.entity_manager.page', 'batchConfirm' => ['change.enabled' => [false], 'change.level' => [2, 'high'], 'send' => true]],
+      'container' => ['batchConfirm' => ['send' => true]],
+    ]));
+
+    self::assertSame(['change.enabled' => ['0'], 'change.level' => ['2', 'high'], 'send' => true], $definitions['pages']['batch_confirm']);
+    self::assertSame([], $definitions['container']['batch_confirm'], 'The entity modules only.');
+  }
+
+  /**
+   * testMyAccountDoesNotTakeTheDefaultRightsByObject
+   *
+   * @return void
+   */
+  public function testMyAccountDoesNotTakeTheDefaultRightsByObject(): void
+  {
+    $entity = ['class' => PageAdmin::class, 'entity_manager' => 'app.entity_manager.page'];
+    foreach ([[$entity, false], [$entity + ['objectRights' => true], true]] as [$module, $enabled])
+    {
+      $container = self::container(['account' => $module]);
+      $container->register(PageObjectRight::class, PageObjectRight::class)->addTag(AustralAdminExtension::TAG_OBJECT_RIGHT);
+      $container->setParameter(ModuleRegistryPass::PARAMETER_OBJECT_RIGHTS, true);
+      self::assertSame($enabled, self::definitions($container)['account']['object_rights']);
+    }
   }
 }

@@ -1,0 +1,72 @@
+{#
+ # This file is part of the Austral Admin Bundle package.
+ #
+ # (c) Austral <support@austral.dev>
+ #
+ # Bar of the actions on the entities selected in a list, at the bottom of the page, hidden while nothing is selected, and
+ # the form that sends them (POST + CSRF, ReloadTrigger): the checkboxes of the rows belong to it (attribute form), the
+ # name of the action and its value are written by assets/modules/batch-actions.js, after the confirmation modal of the
+ # layout. Variable: batch (url, actions: the views of the BatchAction, max: number of entities by request).
+ #
+ # An action with choices (e.g. the change of a status) is a button that opens the menu of its choices.
+ #}
+{%- set buttons_html -%}
+  {%- for action in batch.actions -%}
+    {%- set domain = action.translation_domain ?? 'austral' -%}
+    {%- set label = action.label|trans(action.label_parameters, domain) -%}
+    {%- set confirm_attr = action.confirm ? {
+      'data-batch-confirm': action.confirm|trans(action.confirm_parameters, domain),
+      'data-batch-confirm-text': action.confirm_text ? action.confirm_text|trans(action.confirm_parameters, domain) : null,
+      'data-batch-confirm-color': action.color,
+    }|filter(value => value is not null) : {} -%}
+    {%- set class = ['austral-admin-batch-action', action.class]|filter(class => class)|join(' ') -%}
+    {%- set button_attr = action.attr|austral_admin_action_attr -%}
+    {%- if action.choices -%}
+      {%- set menu_id = 'austral-admin-batch-' ~ action.name|replace({'.': '-'}) -%}
+      <div class="austral-admin-batch-group">
+        <twig:Austral:Button {{ ...button_attr }} htmlTag="button" type="button" entitled="{{ label }}" title="{{ label }}" theme="{{ action.theme ?? 'outline' }}" color="{{ action.color ?? 'primary' }}" size="sm" class="{{ class }}" pictoLoad="{{ false }}" data-toast-container="#{{ menu_id }}">
+          <twig:block name="picto">{% if action.picto %}<twig:Austral:Picto name="{{ action.picto }}"/>{% endif %}</twig:block>
+        </twig:Austral:Button>
+        <div id="{{ menu_id }}" class="toast-container austral-admin-batch-menu" data-toast="" data-toast-position="top-center">
+          {%- set choices_html -%}
+            {%- for choice in action.choices -%}
+              {%- set choice_label = choice.label|trans({}, domain) -%}
+              {%- set choice_attr = choice.confirm ? confirm_attr : {} -%}
+              <twig:Austral:Button {{ ...choice_attr }} htmlTag="button" type="button" entitled="{{ choice_label }}" title="{{ choice_label }}" theme="ghost" color="{{ action.color ?? 'primary' }}" size="sm" align="extended" full="{{ true }}" pictoLoad="{{ false }}" data-batch-action="{{ action.name }}" data-batch-value="{{ choice.value }}">
+                <twig:block name="picto">{% if choice.picto %}<twig:Austral:Picto name="{{ choice.picto }}"/>{% endif %}</twig:block>
+              </twig:Austral:Button>
+            {%- endfor -%}
+          {%- endset -%}
+          <twig:Austral:Buttons theme="full" direction="columns">
+            <twig:block name="buttons">{{ choices_html }}</twig:block>
+          </twig:Austral:Buttons>
+        </div>
+      </div>
+    {%- else -%}
+      <twig:Austral:Button {{ ...button_attr }} {{ ...confirm_attr }} htmlTag="button" type="button" entitled="{{ label }}" title="{{ label }}" theme="{{ action.theme ?? 'outline' }}" color="{{ action.color ?? 'primary' }}" size="sm" class="{{ class }}" pictoLoad="{{ false }}" data-batch-action="{{ action.name }}">
+        <twig:block name="picto">{% if action.picto %}<twig:Austral:Picto name="{{ action.picto }}"/>{% endif %}</twig:block>
+      </twig:Austral:Button>
+    {%- endif -%}
+  {%- endfor -%}
+  <twig:Austral:Button htmlTag="button" type="button" entitled="{{ 'list.batch.clear'|trans({}, 'austral') }}" title="{{ 'list.batch.clear'|trans({}, 'austral') }}" theme="ghost" size="sm" pictoLoad="{{ false }}" data-batch-clear="">
+    <twig:block name="picto"><twig:Austral:Picto name="austral-picto/cross"/></twig:block>
+  </twig:Austral:Button>
+{%- endset -%}
+{#- The number selected for the screen readers: outside of the bar, a region that is hidden is not announced -#}
+<p class="visually-hidden" role="status" data-batch-status=""></p>
+<div class="austral-admin-batch-bar" role="group" aria-label="{{ 'list.batch.title'|trans({}, 'austral') }}" hidden
+  data-batch="#austral-admin-batch"
+  data-batch-max="{{ batch.max }}"
+  data-batch-label="{{ 'list.batch.selected'|trans({}, 'austral') }}"
+  data-batch-max-label="{{ 'list.batch.maximum'|trans({'%max%': batch.max}, 'austral') }}"
+  data-batch-yes="{{ 'confirm.yes'|trans({}, 'austral') }}"
+  data-batch-no="{{ 'confirm.no'|trans({}, 'austral') }}"
+>
+  <twig:Austral:Text size="sm" value="" class="austral-admin-batch-count" data-batch-count=""/>
+  <div class="austral-admin-batch-actions">{{ buttons_html }}</div>
+</div>
+<form id="austral-admin-batch" method="post" action="{{ batch.url }}" data-reload-trigger="" hidden>
+  <input type="hidden" name="_token" value="{{ austral_admin_csrf_token() }}">
+  <input type="hidden" name="action" value="" data-batch-field="action">
+  <input type="hidden" name="value" value="" data-batch-field="value">
+</form>

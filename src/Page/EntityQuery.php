@@ -17,6 +17,7 @@ use Austral\AdminBundle\Event\AdminEventDispatcher;
 use Austral\AdminBundle\Event\AdminEvents;
 use Austral\AdminBundle\Event\QueryAdminEvent;
 use Austral\AdminBundle\Module\Module;
+use Austral\AdminBundle\Security\ObjectAccess;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -25,8 +26,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * Austral Entity Query.
  *
  * Queries of an entity module, root alias "root": the restrictions of the variants, then of the query event
- * (Admin::configureQuery() and the listeners), then of the section. Every entity read by an action goes
- * through here: an entity outside the restrictions is not found.
+ * (Admin::configureQuery() and the listeners), then of the section, then the rights by object (ObjectAccess, option
+ * objectRights of the module), last: no other condition can widen them. Every entity read by an action goes through here:
+ * an entity outside the restrictions is not found.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
@@ -36,8 +38,9 @@ final class EntityQuery
 
   /**
    * @param AdminEventDispatcher $dispatcher
+   * @param ObjectAccess         $objectAccess
    */
-  public function __construct(private readonly AdminEventDispatcher $dispatcher)
+  public function __construct(private readonly AdminEventDispatcher $dispatcher, private readonly ObjectAccess $objectAccess)
   {
   }
 
@@ -65,6 +68,7 @@ final class EntityQuery
     {
       ($section->query)($queryBuilder, self::ROOT_ALIAS);
     }
+    $this->objectAccess->restrict($module, $queryBuilder, self::ROOT_ALIAS, $context);
 
     return $queryBuilder;
   }

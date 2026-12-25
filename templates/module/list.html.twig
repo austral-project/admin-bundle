@@ -4,7 +4,7 @@
  # (c) Austral <support@austral.dev>
  #
  # List of an entity module. Variables: module, sections (name, label, list, total), filters (views by group),
- # actions (toolbar), sort (url, field) or null. The language of the content is module.language.
+ # actions (toolbar), sort (url, field) or null, batch (url, actions, max) or null. The language of the content is module.language.
  #
  # Section: its label as a title (Austral:Title) with the number of elements below it, the number only without a label;
  # on the right the active values of its filters (chips) and the button "Filters" that opens the column of the filters
@@ -18,6 +18,9 @@
  #
  # Sortable module: the rows have a handle (first column, ListConfigurator); after a move, the component sortable of
  # design-bundle writes the ids in the new order in the form #austral-admin-sort and sends it (POST + CSRF, ReloadTrigger).
+ #
+ # Batch actions (option batchActions): the rows have a checkbox (first column, ListConfigurator), the actions are in a bar
+ # below the sections (_batch.html.twig), one selection for all the sections.
  #}
 {%- extends '@AustralAdmin/layout.html.twig' -%}
 {%- trans_default_domain 'austral' -%}
@@ -114,9 +117,12 @@
               </section>
             {%- endif -%}
           </div>
-          {{- include('@AustralAdmin/list/austral-admin-list.html.twig', {list: section.list}) -}}
+          {{- include('@AustralAdmin/list/austral-admin-list.html.twig', {list: section.list|merge({section: section.name})}) -}}
         </section>
       {%- endfor -%}
+      {%- if batch -%}
+        {{- include('@AustralAdmin/module/_batch.html.twig', {batch: batch}, with_context = false) -}}
+      {%- endif -%}
     </div>
     {%- if filter_names -%}
       <twig:Austral:Aside id="{{ aside_id }}" title="{{ 'filter.title'|trans }}" position="right" docked="{{ true }}" class="austral-admin-list-aside">

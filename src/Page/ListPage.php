@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Austral\AdminBundle\Page;
 
+use Austral\AdminBundle\Event\ListAdminEvent;
 use Austral\AdminBundle\Event\QueryAdminEvent;
 use Austral\AdminBundle\Module\Module;
 use Austral\AdminBundle\Module\ModuleAction;
@@ -105,6 +106,7 @@ final class ListPage
       'sections' => $views,
       'filters' => $filterMapper->getGroups() ? $this->filterViewBuilder->build($filterState, $request) : [],
       'actions' => $views ? reset($views)['list']['actions'] : [],
+      'batch' => $this->batch($module, $listEvent),
       'sort' => null !== $sortField && $module->isGranted(ModuleAction::SORT) ? ['url' => $this->urls->module($module, ModuleAction::SORT), 'field' => $sortField] : null,
     ]);
   }
@@ -164,6 +166,30 @@ final class ListPage
     {
       $queryBuilder->addOrderBy($identifier, 'ASC');
     }
+  }
+
+  /**
+   * batch
+   * The bar of the actions on the entities selected: the URL of the action batch, the views of the actions granted and the
+   * number of entities by request; null without checkboxes in the list (ListConfigurator).
+   *
+   * @param Module         $module
+   * @param ListAdminEvent $listEvent
+   *
+   * @return array{url: string, actions: list<array<string, mixed>>, max: int}|null
+   */
+  private function batch(Module $module, ListAdminEvent $listEvent): ?array
+  {
+    if (!$listEvent->getMapper()->has(ListConfigurator::BATCH_COLUMN))
+    {
+      return null;
+    }
+
+    return [
+      'url' => $this->urls->module($module, ModuleAction::BATCH),
+      'actions' => array_values(array_filter(array_map(static fn (BatchAction $action): ?array => $action->buildView(), $listEvent->getBatchActions()))),
+      'max' => BatchActions::MAX_OBJECTS,
+    ];
   }
 
   /**

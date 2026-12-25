@@ -16,6 +16,7 @@ namespace Austral\AdminBundle\Module;
 use Austral\AdminBundle\Admin\Admin;
 use Austral\AdminBundle\Exception\VariantNotFoundException;
 use Austral\AdminBundle\Security\ModuleAccess;
+use Austral\AdminBundle\Security\ObjectAccess;
 use Austral\AdminBundle\Variant\ModuleVariant;
 use Austral\AdminBundle\Variant\ModuleVariantProviderInterface;
 use Austral\AdminBundle\Variant\NavigationVariantProviderInterface;
@@ -38,6 +39,7 @@ final class ModuleFactory
    * @param ContainerInterface $admins           Admin services by id
    * @param ContainerInterface $entityManagers   Entity managers by id
    * @param ContainerInterface $variantProviders Variant providers by id
+   * @param ObjectAccess|null  $objectAccess     Rights by object, given to the modules
    */
   public function __construct(
     private readonly ModuleRegistry $registry,
@@ -45,6 +47,7 @@ final class ModuleFactory
     private readonly ContainerInterface $admins,
     private readonly ContainerInterface $entityManagers,
     private readonly ContainerInterface $variantProviders,
+    private readonly ?ObjectAccess $objectAccess = null,
   ) {
   }
 
@@ -96,7 +99,7 @@ final class ModuleFactory
       }
     }
 
-    $module = new Module($definition, $this->access, $admin, $entityManager, [], $language);
+    $module = new Module($definition, $this->access, $admin, $entityManager, [], $language, $this->objectAccess);
     $variants = [];
     foreach ($variantKeys as $level => $key)
     {

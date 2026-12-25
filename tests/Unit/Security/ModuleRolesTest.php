@@ -39,6 +39,8 @@ final class ModuleRolesTest extends TestCase
     yield ['pages', 'export', 'ROLE_PAGES_DOWNLOAD'];
     yield ['pages', 'sort', 'ROLE_PAGES_EDIT'];
     yield ['pages', 'publish', 'ROLE_PAGES_PUBLISH'];
+    yield ['pages', 'batch', 'ROLE_PAGES'];
+    yield ['pages', 'all-objects', 'ROLE_PAGES_ALL_OBJECTS'];
     yield ['content-blocks', 'list', 'ROLE_CONTENT_BLOCKS'];
   }
 
@@ -73,5 +75,17 @@ final class ModuleRolesTest extends TestCase
       'ROLE_PAGES_DOWNLOAD' => 'export',
       'ROLE_PAGES_PUBLISH' => 'publish',
     ], $roles);
+  }
+
+  /**
+   * testTheRolesOfTheOptionsOfTheObjects
+   *
+   * @return void
+   */
+  public function testTheRolesOfTheOptionsOfTheObjects(): void
+  {
+    $definition = ModuleDefinitions::entity('pages', ['disabled_actions' => ['create', 'edit', 'duplicate', 'delete', 'toggle'], 'batch_actions' => true, 'object_rights' => true]);
+
+    self::assertSame(['ROLE_PAGES' => 'list', 'ROLE_PAGES_ALL_OBJECTS' => 'all-objects'], ModuleRoles::roles($definition), 'The batch actions have no role of their own.');
   }
 }

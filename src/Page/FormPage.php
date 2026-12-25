@@ -15,6 +15,7 @@ namespace Austral\AdminBundle\Page;
 
 use Austral\AdminBundle\Event\AdminEventDispatcher;
 use Austral\AdminBundle\Event\AdminEvents;
+use Austral\AdminBundle\Event\DeleteMessagesEvent;
 use Austral\AdminBundle\Event\FormAdminEvent;
 use Austral\AdminBundle\Module\Module;
 use Austral\AdminBundle\Module\ModuleAction;
@@ -34,6 +35,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
 /**
  * Austral Form Page.
@@ -182,12 +184,19 @@ final class FormPage
    *                                                                        modal (view=modal, see isModalRequest())
    *
    * @return Response|AdminView
+   *
+   * @throws AccessDeniedException when the edition of the entity is refused by the rights by object
    */
   public function handle(Module $module, Request $request, ?string $id = null, array $options = []): Response|AdminView
   {
     $create = null === $id;
     $modal = true === ($options['modal'] ?? false);
     $object = $create ? $this->newObject($module, $module->getLanguage() ?? $this->contentLanguage()) : $this->query->find($module, $request, $id);
+    // Only the rights by object: the role is checked before (ModuleResolver), and my account needs none
+    if (!$create && $module->getDefinition()->isObjectRightsEnabled() && !$module->isGranted(ModuleAction::EDIT, $object))
+    {
+      throw new AccessDeniedException('The edition of this entity is not granted.');
+    }
     if ($object instanceof TranslateMasterInterface)
     {
       $language = $module->getLanguage() ?? self::defaultLanguage($object, $request, $this->contentLanguage());
@@ -215,7 +224,7 @@ final class FormPage
       {
         return new RedirectResponse($options['url']);
       }
-      $back = 'back' === $request->request->get(self::SAVE_PARAMETER) || !$module->isGranted(ModuleAction::EDIT);
+      $back = 'back' === $request->request->get(self::SAVE_PARAMETER) || !$module->isGranted(ModuleAction::EDIT, $object);
 
       return new RedirectResponse($back ? $this->listUrls->get($module, $request) : $this->urls->object($module, ModuleAction::EDIT, $object));
     }
@@ -232,6 +241,7 @@ final class FormPage
       'actions' => $this->actionViews($form, $object),
       'cancel_url' => $options['cancel_url'] ?? null,
       'save_back' => !isset($options['url']),
+      'delete_messages' => $create ? null : $this->dispatcher->dispatch(new DeleteMessagesEvent($module, $request), AdminEvents::DELETE_MESSAGES),
     ], FormResult::STATUS_INVALID === $result->getStatus() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK, $create ? 'breadcrumb.create' : ListConfigurator::label($object), $create);
   }
 
@@ -243,7 +253,7 @@ final class FormPage
    * The form is not handled: the caller submits it (FormHandler::process() or FormInterface::submit()) and saves the
    * entity with save().
    *
-   * No right is checked here: the caller checks $module->isGranted('create') or isGranted('edit') first (as
+   * No right is checked here: the caller checks $module->isGranted('create') or isGranted('edit', $object) first (as
    * AdminHandler does). The CSRF protection of the form type stays on; a caller outside of a browser (an API, the
    * mcp-bundle with its own authentication) is the only one that may give 'csrf_protection' => false.
    *
@@ -615,7 +625,7 @@ final class FormPage
       'object' => $object,
       'title' => $title,
       'language' => $language,
-      'translate_url' => $module->isGranted(ModuleAction::TRANSLATE) ? $this->urls->object($module->withLanguage($language), ModuleAction::TRANSLATE, $object) : null,
+      'translate_url' => $module->isGranted(ModuleAction::TRANSLATE, $object) ? $this->urls->object($module->withLanguage($language), ModuleAction::TRANSLATE, $object) : null,
     ], $post ? Response::HTTP_CONFLICT : Response::HTTP_OK, $title);
   }
 
@@ -637,7 +647,7 @@ final class FormPage
     $extendActionOptions = $module->getDefinition()->getExtendActionOptions();
     foreach (array_keys($module->getDefinition()->getExtendActions()) as $action)
     {
-      if ($module->isGranted($action))
+      if ($module->isGranted($action, $object))
       {
         $options = $extendActionOptions[$action] ?? ['picto' => null, 'target' => null, 'is_internal' => true, 'post' => false, 'confirm' => null];
         $mapper->addAction(new FormAction($action, [
@@ -654,7 +664,7 @@ final class FormPage
     {
       $mapper->addAction(new FormAction(ModuleAction::CREATE, ['url' => $this->urls->module($module, ModuleAction::CREATE), 'picto' => 'austral-picto/plus']));
     }
-    if ($module->isGranted(ModuleAction::DUPLICATE))
+    if ($module->isGranted(ModuleAction::DUPLICATE, $object))
     {
       $mapper->addAction(new FormAction(ModuleAction::DUPLICATE, [
         'url' => $this->urls->object($module, ModuleAction::DUPLICATE, $object),
@@ -663,7 +673,7 @@ final class FormPage
         'attr' => ['data-confirm' => 'confirm.duplicate', 'data-confirm-text' => 'confirm.duplicate_text'],
       ]));
     }
-    if ($module->isGranted(ModuleAction::DELETE))
+    if ($module->isGranted(ModuleAction::DELETE, $object))
     {
       $mapper->addAction(new FormAction(ModuleAction::DELETE, [
         'url' => $this->urls->object($module, ModuleAction::DELETE, $object),

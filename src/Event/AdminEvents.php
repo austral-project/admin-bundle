@@ -24,7 +24,7 @@ namespace Austral\AdminBundle\Event;
 final class AdminEvents
 {
   /**
-   * A query of an entity module (list, object, export, truncate, sort, toggle): restrictions go here, they apply
+   * A query of an entity module (list, object, export, truncate, sort, toggle, batch): restrictions go here, they apply
    * to the list and to the loading of a single entity. QueryAdminEvent.
    */
   public const string QUERY = 'austral.admin.query';
@@ -65,9 +65,21 @@ final class AdminEvents
   public const string DELETE_BEFORE = 'austral.admin.object.delete_before';
 
   /**
-   * After an entity is deleted. ObjectAdminEvent.
+   * The deletion of an entity, after DELETE_BEFORE: a listener refuses it or does it its own way (a trash).
+   * DeleteAdminEvent.
+   */
+  public const string DELETE = 'austral.admin.object.delete';
+
+  /**
+   * After an entity is deleted, or its deletion is replaced (ObjectAdminEvent::getDeletion()); not after a refusal.
+   * ObjectAdminEvent.
    */
   public const string DELETE_AFTER = 'austral.admin.object.delete_after';
+
+  /**
+   * Texts of the deletion: confirmations and messages. DeleteMessagesEvent.
+   */
+  public const string DELETE_MESSAGES = 'austral.admin.object.delete_messages';
 
   /**
    * The copy of an entity, before it is saved. ObjectAdminEvent (source: the entity copied).
@@ -83,6 +95,12 @@ final class AdminEvents
    * The positions are changed, before they are saved. SortAdminEvent.
    */
   public const string SORT = 'austral.admin.object.sort';
+
+  /**
+   * An action on the entities selected in the list is done and saved, with the entities processed. DELETE_* and TOGGLE
+   * are also dispatched for each entity by the actions of the admin. BatchAdminEvent.
+   */
+  public const string BATCH = 'austral.admin.object.batch';
 
   /**
    * Before a page of the admin is rendered (template and variables can change). PageRenderEvent.

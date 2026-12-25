@@ -22,9 +22,12 @@ use Austral\AdminBundle\Module\ModuleAction;
 use Austral\AdminBundle\Module\ModuleDefinition;
 use Austral\AdminBundle\Module\ModuleFactory;
 use Austral\AdminBundle\Module\ModuleRegistry;
+use Austral\AdminBundle\Page\AccountPage;
 use Austral\AdminBundle\Routing\AdminRouteLoader;
 use Austral\AdminBundle\Routing\AdminUrlGenerator;
+use Austral\AdminBundle\Security\ObjectRightRuleInterface;
 use Austral\AdminBundle\Variant\ModuleVariantProviderInterface;
+use Austral\ListBundle\Column\ChoicesColumn;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use Symfony\Component\Config\Definition\Processor;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
@@ -49,6 +52,12 @@ final class ModuleRegistryPass implements CompilerPassInterface
   use PriorityTaggedServiceTrait;
 
   public const string PARAMETER_ROUTES_HASH = 'austral_admin.routes_hash';
+
+  /**
+   * Defaults of the options "batchActions" and "objectRights" of the entity modules.
+   */
+  public const string PARAMETER_BATCH_ACTIONS = 'austral_admin.batch_actions';
+  public const string PARAMETER_OBJECT_RIGHTS = 'austral_admin.object_rights';
 
   private const string SEGMENT = '/^[A-Za-z0-9][A-Za-z0-9_-]*$/';
 
@@ -75,6 +84,8 @@ final class ModuleRegistryPass implements CompilerPassInterface
         $this->collect($container, (string) $key, $module, null, $definitions);
       }
     }
+
+    $this->checkObjectRights($container, $definitions);
 
     $providers = array_map('strval', $this->findAndSortTaggedServices(AustralAdminExtension::TAG_VARIANT_PROVIDER, $container));
     $admins = [];
@@ -262,6 +273,10 @@ final class ModuleRegistryPass implements CompilerPassInterface
       'translate' => $this->string($module['translate'] ?? null),
       'sortable' => null !== $entityManager ? $sortable : null,
       'truncate' => null !== $entityManager && (bool) ($module['truncate'] ?? false),
+      'batch_actions' => null !== $entityManager && (bool) ($module['batchActions'] ?? $this->enabledByDefault($container, self::PARAMETER_BATCH_ACTIONS)),
+      'batch_confirm' => null !== $entityManager ? $this->batchConfirm($module['batchConfirm'] ?? []) : [],
+      // My account is the form of the user of the session: its module takes the rights by object only when it asks for them
+      'object_rights' => null !== $entityManager && (bool) ($module['objectRights'] ?? (AccountPage::MODULE !== $path && $this->enabledByDefault($container, self::PARAMETER_OBJECT_RIGHTS))),
       'actions' => null === $entityManager && null !== $admin ? $this->actions($module['actions'] ?? [], $path, true) : [],
       'extend_actions' => null !== $entityManager ? $this->actions($module['extendActions'] ?? [], $path, false) : [],
       'extend_action_options' => null !== $entityManager ? $this->extendActionOptions($module['extendActions'] ?? []) : [],
@@ -288,6 +303,57 @@ final class ModuleRegistryPass implements CompilerPassInterface
       {
         $this->collect($container, (string) $childKey, $child, $path, $definitions);
       }
+    }
+  }
+
+  /**
+   * batchConfirm
+   *
+   * @param mixed $actions Option "batchConfirm" of a module
+   *
+   * @return array<string, bool|list<string>> The values as the keys of the choices ("1" for true, "0" for false)
+   */
+  private function batchConfirm(mixed $actions): array
+  {
+    $confirm = [];
+    foreach (\is_array($actions) ? $actions : [] as $name => $values)
+    {
+      $confirm[(string) $name] = \is_array($values) ? array_values(array_map(static fn (mixed $value): string => (string) ChoicesColumn::choiceKey($value), $values)) : (bool) $values;
+    }
+
+    return $confirm;
+  }
+
+  /**
+   * enabledByDefault
+   *
+   * @param ContainerBuilder $container
+   * @param string           $parameter PARAMETER_BATCH_ACTIONS or PARAMETER_OBJECT_RIGHTS
+   *
+   * @return bool Default value of the option for the entity modules
+   */
+  private function enabledByDefault(ContainerBuilder $container, string $parameter): bool
+  {
+    return $container->hasParameter($parameter) && true === $container->getParameter($parameter);
+  }
+
+  /**
+   * checkObjectRights
+   * The rights by object need a rule: without it, the option would hide every entity of the module.
+   *
+   * @param ContainerBuilder                    $container
+   * @param array<string, array<string, mixed>> $definitions
+   *
+   * @return void
+   *
+   * @throws InvalidArgumentException when a module has rights by object and no rule is registered
+   */
+  private function checkObjectRights(ContainerBuilder $container, array $definitions): void
+  {
+    $paths = array_keys(array_filter($definitions, static fn (array $definition): bool => $definition['object_rights']));
+    if ($paths && !$container->findTaggedServiceIds(AustralAdminExtension::TAG_OBJECT_RIGHT))
+    {
+      throw new InvalidArgumentException(\sprintf('The rights by object are enabled on the admin modules "%s" ("objectRights", or "austral_admin.object_rights") without any rule: register a service tagged "%s" that implements %s (austral/security-bundle gives one), or disable them.', implode('", "', $paths), AustralAdminExtension::TAG_OBJECT_RIGHT, ObjectRightRuleInterface::class));
     }
   }
 
@@ -432,6 +498,10 @@ final class ModuleRegistryPass implements CompilerPassInterface
       if (ModuleAction::LIST === $action)
       {
         throw new InvalidArgumentException(\sprintf('The action "list" of the admin module "%s" cannot be disabled: disable the module ("enabled: false").', $path));
+      }
+      if (ModuleAction::ALL_OBJECTS === $action)
+      {
+        throw new InvalidArgumentException(\sprintf('The action "%s" of the admin module "%s" cannot be disabled: nobody would see all its entities, disable the rights by object ("objectRights: false").', $action, $path));
       }
       $normalized[] = $action;
     }

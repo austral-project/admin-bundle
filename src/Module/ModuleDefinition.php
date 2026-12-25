@@ -44,6 +44,9 @@ use Symfony\Component\String\UnicodeString;
  *   translate: ?string,
  *   sortable: ?string,
  *   truncate: bool,
+ *   batch_actions: bool,
+ *   batch_confirm: array<string, bool|list<string>>,
+ *   object_rights: bool,
  *   actions: array<string, string>,
  *   extend_actions: array<string, string>,
  *   extend_action_options: array<string, array{picto: ?string, target: ?string, is_internal: bool, post: bool, confirm: ?string}>,
@@ -98,6 +101,9 @@ final class ModuleDefinition
       'translate' => null,
       'sortable' => null,
       'truncate' => false,
+      'batch_actions' => false,
+      'batch_confirm' => [],
+      'object_rights' => false,
       'actions' => [],
       'extend_actions' => [],
       'extend_action_options' => [],
@@ -329,6 +335,36 @@ final class ModuleDefinition
   public function isTruncateEnabled(): bool
   {
     return $this->definition['truncate'];
+  }
+
+  /**
+   * isBatchEnabled
+   *
+   * @return bool True when the entities of the list can be selected for an action (option batchActions)
+   */
+  public function isBatchEnabled(): bool
+  {
+    return $this->definition['batch_actions'];
+  }
+
+  /**
+   * getBatchConfirm
+   *
+   * @return array<string, bool|list<string>> Batch action => confirmed or not, or its values to confirm (option batchConfirm)
+   */
+  public function getBatchConfirm(): array
+  {
+    return $this->definition['batch_confirm'];
+  }
+
+  /**
+   * isObjectRightsEnabled
+   *
+   * @return bool True when the rights are also by object (option objectRights, see ObjectAccess)
+   */
+  public function isObjectRightsEnabled(): bool
+  {
+    return $this->definition['object_rights'];
   }
 
   /**

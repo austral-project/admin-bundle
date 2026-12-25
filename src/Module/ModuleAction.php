@@ -40,6 +40,18 @@ final class ModuleAction
   public const string TRANSLATE = 'translate';
 
   /**
+   * Action on the entities selected in the list (POST), on a module with the option "batchActions": the role of the
+   * module, then the right of the action itself (delete, toggle...) for each entity.
+   */
+  public const string BATCH = 'batch';
+
+  /**
+   * Not a page: the right to see and to change every entity of a module with the option "objectRights" (role
+   * "_ALL_OBJECTS"); without it, the rules of the rights by object apply (ObjectAccess).
+   */
+  public const string ALL_OBJECTS = 'all-objects';
+
+  /**
    * Actions of an entity module.
    */
   public const array ENTITY = [
@@ -53,6 +65,8 @@ final class ModuleAction
     self::SORT,
     self::EXPORT,
     self::TRANSLATE,
+    self::BATCH,
+    self::ALL_OBJECTS,
   ];
 
   /**
@@ -65,6 +79,7 @@ final class ModuleAction
     self::DUPLICATE,
     self::DELETE,
     self::TRANSLATE,
+    self::BATCH,
   ];
 
   /**
@@ -92,6 +107,8 @@ final class ModuleAction
     self::SORT => 'EDIT',
     self::EXPORT => 'DOWNLOAD',
     self::TRANSLATE => 'EDIT',
+    self::BATCH => null,
+    self::ALL_OBJECTS => 'ALL_OBJECTS',
   ];
 
   /**

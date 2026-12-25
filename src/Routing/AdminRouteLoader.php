@@ -224,6 +224,7 @@ final class AdminRouteLoader extends Loader
         ModuleAction::CREATE => ['/new', 'create', ['GET', 'POST']],
         ModuleAction::TRUNCATE => ['/delete-all', 'truncate', ['POST']],
         ModuleAction::SORT => ['/sort', 'sort', ['POST']],
+        ModuleAction::BATCH => ['/batch', 'batch', ['POST']],
         ModuleAction::EXPORT => ['/export.{format}', 'export', ['GET']],
         ModuleAction::EDIT => ['/{id}/edit', 'edit', ['GET', 'POST']],
         ModuleAction::DUPLICATE => ['/{id}/duplicate', 'duplicate', ['POST']],

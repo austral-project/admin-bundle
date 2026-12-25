@@ -21,8 +21,8 @@ use Symfony\Component\HttpFoundation\Request;
  * Austral Query Admin Event.
  *
  * A query of an entity module, root alias "root". The restrictions added here (a user sees only some entities)
- * apply to the list, to the loading of the entity of an action (edit, delete, toggle...), to the export and to
- * the truncate: an entity outside the restrictions is a 404.
+ * apply to the list, to the loading of the entity of an action (edit, delete, toggle...), to the export, to the
+ * truncate and to the batch actions: an entity outside the restrictions is a 404.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
@@ -33,6 +33,7 @@ final class QueryAdminEvent extends AdminEvent
   public const string CONTEXT_EXPORT = 'export';
   public const string CONTEXT_TRUNCATE = 'truncate';
   public const string CONTEXT_SORT = 'sort';
+  public const string CONTEXT_BATCH = 'batch';
 
   /**
    * @param Module       $module

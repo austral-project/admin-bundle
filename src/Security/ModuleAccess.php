@@ -22,7 +22,8 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
  * Austral Module Access.
  *
  * Rights on the modules, evaluated when they are asked (not for every module on every request). An action is
- * granted when it is available on the module (enabled by its configuration) and the user has its role. A
+ * granted when it is available on the module (enabled by its configuration) and the user has its role. On a module
+ * with rights by object, the sort also needs the role "_ALL_OBJECTS": it renumbers every entity of the module. A
  * container module (no Admin, only children) is also open to a user who opens one of its children.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
@@ -53,6 +54,10 @@ final class ModuleAccess
       return false;
     }
     if (ModuleAction::LIST !== $action && !$this->authorizationChecker->isGranted(ModuleRoles::role($definition, ModuleAction::LIST)))
+    {
+      return false;
+    }
+    if (ModuleAction::SORT === $action && $definition->isObjectRightsEnabled() && !$this->isGranted($definition, ModuleAction::ALL_OBJECTS))
     {
       return false;
     }
@@ -109,6 +114,8 @@ final class ModuleAccess
       ModuleAction::SORT => null !== $definition->getSortableField(),
       ModuleAction::EXPORT => [] !== $definition->getDownloadFormats(),
       ModuleAction::TRANSLATE => !$definition->isDisabled(ModuleAction::EDIT),
+      ModuleAction::BATCH => $definition->isBatchEnabled(),
+      ModuleAction::ALL_OBJECTS => $definition->isObjectRightsEnabled(),
       default => \array_key_exists($action, $definition->getExtendActions()),
     };
   }

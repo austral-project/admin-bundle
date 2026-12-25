@@ -28,6 +28,13 @@ list:
   sort:
     entitled:                                   Position
     handle:                                     Déplacer pour changer l’ordre
+  batch:
+    title:                                      Actions sur la sélection
+    select:                                     'Sélectionner %label%'
+    select_all:                                 Tout sélectionner
+    selected:                                   'Éléments sélectionnés : %count%'
+    maximum:                                    '%max% éléments au maximum'
+    clear:                                      Annuler la sélection
   pagination:
     title:                                      Pagination
     previous:                                   Précédent
@@ -77,6 +84,7 @@ actions:
   cancel:                                       Annuler
   back:                                         Retour
   translate:                                    Créer la traduction
+  batch_change:                                 Modifier la valeur
 
 confirm:
   delete:                                       Supprimer cet élément ?
@@ -85,6 +93,10 @@ confirm:
   duplicate_text:                               Êtes vous sur de vouloir dupliquer cet élément ?
   truncate:                                     Supprimer tous les éléments de cette liste ?
   truncate_text:                                Tous les éléments de la liste sont supprimés définitivement, cette action est irréversible.
+  batch:                                        Effectuer cette action sur les éléments sélectionnés ?
+  batch_delete:                                 Supprimer les éléments sélectionnés ?
+  batch_delete_text:                            Les éléments sélectionnés sont supprimés définitivement, cette action est irréversible.
+  batch_change:                                 Modifier les éléments sélectionnés ?
   title:                                        Confirmer ?
   'yes':                                        Confirmer
   'no':                                         Annuler
@@ -96,6 +108,11 @@ flash:
   deleted:                                      L'élément est supprimé.
   duplicated:                                   L'élément est dupliqué.
   truncated:                                    Les éléments sont supprimés.
+  delete_refused:                               Cet élément ne peut pas être supprimé.
+  batch:                                        '{1} 1 élément est traité.|]1,Inf[ %count% éléments sont traités.'
+  batch_deleted:                                '{1} 1 élément est supprimé.|]1,Inf[ %count% éléments sont supprimés.'
+  batch_refused:                                '{1} 1 élément est inchangé.|]1,Inf[ %count% éléments sont inchangés.'
+  batch_skipped:                                '{1} 1 élément est inchangé : il n’existe plus, ou vous ne pouvez pas effectuer cette action sur lui.|]1,Inf[ %count% éléments sont inchangés : ils n’existent plus, ou vous ne pouvez pas effectuer cette action sur eux.'
   password_reset:                               Votre mot de passe est modifié, vous pouvez vous connecter.
   translated:                                   La traduction est créée.
   translation_missing:                          'Cet élément n’a pas de traduction dans cette langue : créez-la d’abord, rien n’est enregistré.'

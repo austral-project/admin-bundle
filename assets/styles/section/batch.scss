@@ -1,0 +1,67 @@
+/*!
+ * This file is part of the Austral Admin Bundle package.
+ *
+ * (c) Austral <support@austral.dev>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+@use "@austral/design/styles/mixin/flex" as flex;
+
+// Batch actions of a list: the column of the checkboxes, as narrow as its box
+.austral-list {
+  .austral-list-table .austral-list-batch {
+    width: 1%;
+    white-space: nowrap;
+  }
+  // Layout "list": the checkbox that selects all the rows, above them, aligned with their first cell
+  .austral-list-batch-all {
+    padding: 0 1.5rem;
+  }
+  // The picto of the handle is on the left of its cell, which has no width in this layout: its place after the checkbox
+  .austral-list-row-content > .austral-list-batch + .austral-list-sort:has(> .austral-list-sort-handle) {
+    padding-left: 3rem;
+  }
+}
+
+// The checkbox that selects all the rows: the picto minus when only some of them are selected (selectors as long as those
+// of the checkbox of design-bundle, which displays its picto)
+.field-container .field-checkbox .field-style .check-picto .austral-list-batch-minus {
+  display: none;
+}
+.field-container .field-checkbox:has(> input:indeterminate) .field-style .check-picto {
+  .austral-list-batch-check {
+    display: none;
+  }
+  .austral-list-batch-minus {
+    display: block;
+  }
+}
+
+// The bar of the actions, at the bottom of the screen while the list is scrolled
+.austral-admin-batch-bar {
+  @include flex.display();
+  @include flex.align-items(center);
+  @include flex.justify-content(space-between);
+  @include flex.wrap(wrap);
+  gap: var(--margin-sm);
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  margin-top: var(--margin-md);
+  padding: var(--margin-sm) 0;
+  border-top: 1px solid var(--content-border-color);
+  background: var(--section-neutral-light);
+  &[hidden] {
+    display: none;
+  }
+  .austral-admin-batch-actions {
+    @include flex.display();
+    @include flex.align-items(center);
+    @include flex.wrap(wrap);
+    gap: var(--margin-2xs);
+  }
+  .austral-admin-batch-group {
+    position: relative;
+  }
+}

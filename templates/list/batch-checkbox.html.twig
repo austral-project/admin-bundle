@@ -1,0 +1,22 @@
+{#
+ # This file is part of the Austral Admin Bundle package.
+ #
+ # (c) Austral <support@austral.dev>
+ #
+ # For the full copyright and license information, please view the LICENSE
+ # file that was distributed with this source code.
+ #}
+{#
+ # Cell of the column of the checkboxes of a list with batch actions (ListConfigurator::BATCH_COLUMN): the checkbox of the
+ # row, sent as ids[] by the form #austral-admin-batch of the page of the list. Variables: value (id and label of the
+ # entity), item, cell, row, list. Selection: assets/modules/batch-actions.js.
+ #}
+{#- The same entity can be in two sections of the page: the section is in the id -#}
+{%- set batch_input_id = cell.id ~ '-' ~ (list.section ?? 'default') ~ '-input' -%}
+{%- set batch_input_value = value.id -%}
+{%- set batch_input_attr = {form: 'austral-admin-batch', autocomplete: 'off', 'data-batch-item': '', 'aria-label': 'list.batch.select'|trans({'%label%': value.label}, 'austral')} -%}
+<twig:Austral:Form:Row tag="div" name="batch" typeField="checkbox">
+  <twig:block name="field">
+    <twig:Austral:Form:Fields:Input type="checkbox" id="{{ batch_input_id }}" name="ids[]" value="{{ batch_input_value }}" datas="{{ batch_input_attr }}"/>
+  </twig:block>
+</twig:Austral:Form:Row>

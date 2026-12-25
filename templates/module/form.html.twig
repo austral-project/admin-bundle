@@ -8,7 +8,8 @@
 # class, theme, color, is_internal, target, attr, and method of a FormAction: get by default), cancel_url (null: the
 # list), save_back (the button "save and go back to the list"), and optional: heading (translation key of the title,
 # e.g. my account), languages (false: no languages of the content), save (false: no button "save" nor "save and go
-# back", e.g. a form read only for a user who cannot change it; the page still refuses its POST).
+# back", e.g. a form read only for a user who cannot change it; the page still refuses its POST), delete_messages
+# (DeleteMessagesEvent: the texts of the modal of the deletion).
 #
 # As in 3.1: the headband holds the title and the actions of the entity (the extra actions of the module, then the
 # pictos create, duplicate, delete); the fieldsets of position "right" and the buttons of the form (save, save and
@@ -150,8 +151,8 @@
         <twig:block name="content">
           <form method="post" action="{{ delete.url }}" class="austral-admin-delete-form">
             <input type="hidden" name="_token" value="{{ austral_admin_csrf_token() }}">
-            <twig:Austral:Title htmlTag="h2" size="sm" value="{{ 'confirm.delete'|trans({}, 'austral') }}" id="{{ delete_modal_id }}-title"/>
-            <twig:Austral:Text value="{{ 'confirm.delete_text'|trans({}, 'austral') }}" class="modal-confirm-text"/>
+            <twig:Austral:Title htmlTag="h2" size="sm" value="{{ (delete_messages.question ?? 'confirm.delete')|trans(delete_messages.parameters ?? {}, 'austral')|e }}" id="{{ delete_modal_id }}-title"/>
+            <twig:Austral:Text value="{{ (delete_messages.text ?? 'confirm.delete_text')|trans(delete_messages.parameters ?? {}, 'austral')|e }}" class="modal-confirm-text"/>
             <twig:Austral:Buttons theme="right">
               <twig:block name="buttons">
                 <twig:Austral:Button htmlTag="button" type="button" entitled="{{ 'confirm.no'|trans({}, 'austral') }}" theme="ghost" data-modal-close="" data-modal-autofocus=""/>

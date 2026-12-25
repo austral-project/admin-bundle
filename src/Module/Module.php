@@ -16,6 +16,7 @@ namespace Austral\AdminBundle\Module;
 use Austral\AdminBundle\Admin\Admin;
 use Austral\AdminBundle\Security\ModuleAccess;
 use Austral\AdminBundle\Security\ModuleRoles;
+use Austral\AdminBundle\Security\ObjectAccess;
 use Austral\AdminBundle\Variant\ModuleVariant;
 use Austral\EntityBundle\EntityManager\EntityManagerORMInterface;
 
@@ -36,6 +37,7 @@ final class Module
    * @param EntityManagerORMInterface<object>|null $entityManager
    * @param list<ModuleVariant>                    $variants
    * @param string|null                            $language      Language of the content, null for the default one
+   * @param ObjectAccess|null                      $objectAccess  Rights by object (option objectRights)
    */
   public function __construct(
     private readonly ModuleDefinition $definition,
@@ -44,6 +46,7 @@ final class Module
     private readonly ?EntityManagerORMInterface $entityManager = null,
     private readonly array $variants = [],
     private readonly ?string $language = null,
+    private readonly ?ObjectAccess $objectAccess = null,
   ) {
   }
 
@@ -155,7 +158,7 @@ final class Module
    */
   public function withVariants(array $variants): self
   {
-    return new self($this->definition, $this->access, $this->admin, $this->entityManager, $variants, $this->language);
+    return new self($this->definition, $this->access, $this->admin, $this->entityManager, $variants, $this->language, $this->objectAccess);
   }
 
   /**
@@ -173,17 +176,31 @@ final class Module
    */
   public function withLanguage(?string $language): self
   {
-    return new self($this->definition, $this->access, $this->admin, $this->entityManager, $this->variants, $language);
+    return new self($this->definition, $this->access, $this->admin, $this->entityManager, $this->variants, $language, $this->objectAccess);
   }
 
   /**
-   * @param string $action
+   * isGranted
+   * The roles of the user for the action; with an entity, on a module with rights by object, also their rules
+   * (ObjectAccess).
+   *
+   * @param string      $action
+   * @param object|null $object An entity of the module
    *
    * @return bool
    */
-  public function isGranted(string $action = ModuleAction::LIST): bool
+  public function isGranted(string $action = ModuleAction::LIST, ?object $object = null): bool
   {
-    return $this->access->isGranted($this->definition, $action);
+    if (!$this->access->isGranted($this->definition, $action))
+    {
+      return false;
+    }
+    if (null === $object || !$this->definition->isObjectRightsEnabled())
+    {
+      return true;
+    }
+
+    return null !== $this->objectAccess && $this->objectAccess->isGranted($this, $action, $object);
   }
 
   /**

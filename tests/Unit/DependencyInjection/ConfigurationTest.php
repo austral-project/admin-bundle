@@ -47,6 +47,8 @@ final class ConfigurationTest extends TestCase
     self::assertSame('/bundles/australdesign/images/austral.jpg', $config['security']['background']);
     self::assertSame('/', $config['security']['website_url']);
     self::assertSame(['label' => 'Powered by', 'link_entitled' => 'Austral', 'link_url' => 'https://austral.dev'], $config['security']['credits']);
+    self::assertFalse($config['batch_actions']);
+    self::assertFalse($config['object_rights']);
     self::assertSame([], $config['modules']);
   }
 
@@ -271,5 +273,69 @@ final class ConfigurationTest extends TestCase
   {
     $this->expectException(InvalidConfigurationException::class);
     self::process([['modules' => ['pages' => ['extendActions' => ['preview' => $action]]]]]);
+  }
+
+  /**
+   * testTheOptionsOfTheObjectsOfAModule
+   *
+   * @return void
+   */
+  public function testTheOptionsOfTheObjectsOfAModule(): void
+  {
+    $modules = self::process([
+      ['modules' => ['pages' => ['batchActions' => true, 'objectRights' => true], 'news' => []]],
+      ['modules' => ['pages' => ['objectRights' => null]]],
+    ])['modules'];
+
+    self::assertTrue($modules['pages']['batchActions']);
+    self::assertNull($modules['pages']['objectRights'], 'The application gives the default value back.');
+    self::assertNull($modules['news']['batchActions']);
+    self::assertNull($modules['news']['objectRights']);
+  }
+
+  /**
+   * testTheConfirmationsOfTheBatchActions
+   *
+   * @return void
+   */
+  public function testTheConfirmationsOfTheBatchActions(): void
+  {
+    $modules = self::process([
+      ['modules' => ['pages' => ['batchConfirm' => ['change.is-published' => true, 'change.status' => ['draft', 'online']]], 'news' => []]],
+      ['modules' => ['pages' => ['batchConfirm' => ['change.status' => ['draft']]]]],
+    ])['modules'];
+
+    self::assertSame(['change.is-published' => true, 'change.status' => ['draft']], $modules['pages']['batchConfirm'], 'The values of the application replace the others, action by action.');
+    self::assertSame([], $modules['news']['batchConfirm']);
+  }
+
+  /**
+   * @return iterable<string, array{array<string, mixed>}>
+   */
+  public static function invalidOptionsOfTheObjects(): iterable
+  {
+    yield 'default of the batch actions' => [['batch_actions' => 'yes']];
+    yield 'default of the rights by object' => [['object_rights' => 1]];
+    yield 'batch actions of a module' => [['modules' => ['pages' => ['batchActions' => 'yes']]]];
+    yield 'confirmation of the deletion' => [['modules' => ['pages' => ['batchConfirm' => ['delete' => false]]]]];
+    yield 'confirmation that is a text' => [['modules' => ['pages' => ['batchConfirm' => ['change.status' => 'archived']]]]];
+    yield 'confirmation that is null' => [['modules' => ['pages' => ['batchConfirm' => ['change.status' => null]]]]];
+    yield 'confirmation with keys' => [['modules' => ['pages' => ['batchConfirm' => ['change.status' => ['archived' => true]]]]]];
+    yield 'confirmation of a value that is a list' => [['modules' => ['pages' => ['batchConfirm' => ['change.status' => [['archived']]]]]]];
+    yield 'rights by object of a module' => [['modules' => ['pages' => ['objectRights' => 1]]]];
+  }
+
+  /**
+   * testTheOptionsOfTheObjectsAreBooleans
+   *
+   * @param array<string, mixed> $config
+   *
+   * @return void
+   */
+  #[DataProvider('invalidOptionsOfTheObjects')]
+  public function testTheOptionsOfTheObjectsAreBooleans(array $config): void
+  {
+    $this->expectException(InvalidConfigurationException::class);
+    self::process([$config]);
   }
 }

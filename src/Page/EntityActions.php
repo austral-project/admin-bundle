@@ -13,8 +13,10 @@ declare(strict_types=1);
 
 namespace Austral\AdminBundle\Page;
 
+use Austral\AdminBundle\Deletion\ObjectDeleter;
 use Austral\AdminBundle\Event\AdminEventDispatcher;
 use Austral\AdminBundle\Event\AdminEvents;
+use Austral\AdminBundle\Event\DeleteMessagesEvent;
 use Austral\AdminBundle\Event\ObjectAdminEvent;
 use Austral\AdminBundle\Event\QueryAdminEvent;
 use Austral\AdminBundle\Event\SortAdminEvent;
@@ -26,9 +28,6 @@ use Austral\Contracts\Entity\EntityInterface;
 use Austral\Contracts\Translate\TranslateChildInterface;
 use Austral\Contracts\Translate\TranslateMasterInterface;
 use Austral\ListBundle\Column\ChoicesColumn;
-use Austral\ListBundle\Column\Column;
-use Austral\ListBundle\Column\SwitchColumn;
-use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -43,7 +42,8 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
  *
  * The actions of an entity module that change data: delete, duplicate, translate, truncate, toggle and sort. They are POST
  * requests with the CSRF token of the admin, and read the entities through EntityQuery (the restrictions of the
- * module apply).
+ * module apply); with rights by object, the action is also checked for the entity (403). The deletions go through
+ * ObjectDeleter: a listener may refuse them or do them its own way.
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
@@ -62,7 +62,9 @@ final class EntityActions
    * @param AdminEventDispatcher           $dispatcher
    * @param CsrfGuard                      $csrf
    * @param AdminUrlGenerator              $urls
-   * @param ListUrlStore                   $listUrls
+   * @param ObjectDeleter                  $deleter
+   * @param ColumnValue                    $columnValue
+   * @param ActionResponder                $responder
    * @param PropertyAccessorInterface|null $propertyAccessor
    */
   public function __construct(
@@ -71,13 +73,19 @@ final class EntityActions
     private readonly AdminEventDispatcher $dispatcher,
     private readonly CsrfGuard $csrf,
     private readonly AdminUrlGenerator $urls,
-    private readonly ListUrlStore $listUrls,
+    private readonly ObjectDeleter $deleter,
+    private readonly ColumnValue $columnValue,
+    private readonly ActionResponder $responder,
     ?PropertyAccessorInterface $propertyAccessor = null,
   ) {
     $this->propertyAccessor = $propertyAccessor ?? PropertyAccess::createPropertyAccessor();
   }
 
   /**
+   * delete
+   * Deletes the entity (ObjectDeleter). Refused by a listener: nothing is deleted, its message is shown (HTTP 409 in
+   * JSON).
+   *
    * @param Module  $module
    * @param Request $request
    * @param string  $id
@@ -88,21 +96,18 @@ final class EntityActions
   {
     $this->csrf->check($request);
     $object = $this->query->find($module, $request, $id);
-    $this->dispatcher->dispatch(new ObjectAdminEvent($module, $request, $object), AdminEvents::DELETE_BEFORE);
-    $entityManager = $module->getEntityManager();
-    if ($object instanceof EntityInterface)
+    $this->assertGranted($module, ModuleAction::DELETE, $object);
+    $deletion = $this->deleter->delete($module, $request, $object);
+    if ($deletion->isRefused())
     {
-      $entityManager->delete($object);
-    }
-    else
-    {
-      $entityManager->getDoctrineEntityManager()->remove($object);
-      $entityManager->flush();
-    }
-    $this->dispatcher->dispatch(new ObjectAdminEvent($module, $request, $object), AdminEvents::DELETE_AFTER);
-    FormPage::flash($request, 'success', 'flash.deleted');
+      $this->responder->flash($request, 'error', $deletion->message, $deletion->parameters);
 
-    return $this->back($module, $request, ['status' => 'deleted', 'id' => $id]);
+      return $this->responder->respond($module, $request, ['status' => 'refused', 'id' => $id, 'message' => $this->responder->message($deletion->message, $deletion->parameters)], Response::HTTP_CONFLICT);
+    }
+    $messages = $this->deleteMessages($module, $request);
+    $this->responder->flash($request, 'success', $messages->getFlash(), $messages->getParameters());
+
+    return $this->responder->respond($module, $request, ['status' => $deletion->status, 'id' => $id]);
   }
 
   /**
@@ -116,6 +121,7 @@ final class EntityActions
   {
     $this->csrf->check($request);
     $source = $this->query->find($module, $request, $id);
+    $this->assertGranted($module, ModuleAction::DUPLICATE, $source);
     if (!$source instanceof EntityInterface)
     {
       throw new BadRequestHttpException(\sprintf('The entities of the admin module "%s" cannot be duplicated.', $module->getPath()));
@@ -126,12 +132,12 @@ final class EntityActions
     $entityManager->update($copy);
     FormPage::flash($request, 'success', 'flash.duplicated');
 
-    if ($module->isGranted(ModuleAction::EDIT))
+    if ($module->isGranted(ModuleAction::EDIT, $copy))
     {
       return new RedirectResponse($this->urls->object($module, ModuleAction::EDIT, $copy));
     }
 
-    return $this->back($module, $request, ['status' => 'duplicated', 'id' => AdminUrlGenerator::id($copy)]);
+    return $this->responder->respond($module, $request, ['status' => 'duplicated', 'id' => AdminUrlGenerator::id($copy)]);
   }
 
   /**
@@ -160,6 +166,7 @@ final class EntityActions
     $this->csrf->check($request);
     $language = $module->getLanguage() ?? throw new NotFoundHttpException('The translation of an entity needs a language of the content in the URL.');
     $object = $this->query->find($module, $request, $id);
+    $this->assertGranted($module, ModuleAction::TRANSLATE, $object);
     if (!$object instanceof TranslateMasterInterface)
     {
       throw new BadRequestHttpException(\sprintf('The entities of the admin module "%s" are not translated.', $module->getPath()));
@@ -187,7 +194,8 @@ final class EntityActions
 
   /**
    * Deletes the entities of the module, those that exist when the action starts, in batches, through the entity
-   * manager (its events, the cascades and the restrictions of the module apply).
+   * manager (its events, the cascades and the restrictions of the module apply). The entities whose deletion is refused (by
+   * a listener, or by the rights by object) are left, and counted in a message with the first reasons.
    *
    * @param Module  $module
    * @param Request $request
@@ -197,7 +205,6 @@ final class EntityActions
   public function truncate(Module $module, Request $request): Response
   {
     $this->csrf->check($request);
-    $entityManager = $module->getEntityManager();
     $identifier = $this->query->identifier($module);
     $root = EntityQuery::ROOT_ALIAS;
     // The ids first: an entity created during the deletion (an error logged by a listener) must not be deleted in turn,
@@ -209,31 +216,47 @@ final class EntityActions
       ->getSingleColumnResult();
     $ids = array_values(array_unique(array_map('strval', $ids)));
     $deleted = 0;
+    $refused = 0;
+    $reasons = [];
     foreach (array_chunk($ids, self::TRUNCATE_BATCH) as $batch)
     {
       $objects = $this->query->findByIds($module, $request, $batch, QueryAdminEvent::CONTEXT_TRUNCATE);
-      foreach ($objects as $object)
+      $granted = $objects;
+      if ($module->getDefinition()->isObjectRightsEnabled())
       {
-        $this->dispatcher->dispatch(new ObjectAdminEvent($module, $request, $object), AdminEvents::DELETE_BEFORE);
-        if ($object instanceof EntityInterface)
-        {
-          $entityManager->delete($object, false);
-        }
-        else
-        {
-          $entityManager->getDoctrineEntityManager()->remove($object);
-        }
+        $granted = array_values(array_filter($objects, static fn (object $object): bool => $module->isGranted(ModuleAction::TRUNCATE, $object)));
       }
-      $entityManager->flush();
-      $deleted += \count($objects);
-      foreach ($objects as $object)
+      $refused += \count($objects) - \count($granted);
+      foreach ($this->deleter->deleteAll($module, $request, $granted) as $deletion)
       {
-        $this->dispatcher->dispatch(new ObjectAdminEvent($module, $request, $object), AdminEvents::DELETE_AFTER);
+        if (!$deletion->isRefused())
+        {
+          ++$deleted;
+          continue;
+        }
+        ++$refused;
+        if (null !== ($reason = $deletion->getReason()))
+        {
+          $reasons[] = ['message' => $reason, 'parameters' => $deletion->parameters];
+        }
       }
     }
-    FormPage::flash($request, 'success', 'flash.truncated');
+    $reasons = $this->responder->reasons($reasons);
+    $messages = $this->deleteMessages($module, $request);
+    if (0 === $refused)
+    {
+      $this->responder->flash($request, 'success', $messages->getTruncateFlash(), $messages->getParameters());
+    }
+    else
+    {
+      if ($deleted > 0)
+      {
+        $this->responder->flash($request, 'success', $messages->getBatchFlash(), ['%count%' => $deleted] + $messages->getParameters());
+      }
+      $this->responder->flashSkipped($request, $refused, $reasons);
+    }
 
-    return $this->back($module, $request, ['status' => 'truncated', 'count' => $deleted]);
+    return $this->responder->respond($module, $request, ['status' => 'truncated', 'count' => $deleted] + ($refused > 0 ? ['refused' => $refused] : []) + ($reasons ? ['reasons' => $reasons] : []));
   }
 
   /**
@@ -252,34 +275,22 @@ final class EntityActions
     $this->csrf->check($request);
     $mapper = $this->configurator->configureList($module, $request)->getMapper();
     $column = $mapper->has($field) ? $mapper->get($field) : null;
-    if ((!$column instanceof SwitchColumn && !$column instanceof ChoicesColumn) || null === $column->getOption('url'))
+    if (!$this->columnValue->isEditable($column))
     {
       throw new BadRequestHttpException(\sprintf('The column "%s" of the admin module "%s" cannot be changed from the list.', $field, $module->getPath()));
     }
     $object = $this->query->find($module, $request, $id);
-    $granted = $column->getOption('granted');
-    if (!($granted instanceof \Closure ? (bool) $granted($object) : (bool) $granted))
+    $this->assertGranted($module, ModuleAction::TOGGLE, $object);
+    if (!$this->columnValue->isGranted($column, $object))
     {
       throw new AccessDeniedException(\sprintf('The column "%s" of this entity cannot be changed.', $field));
     }
 
-    $raw = $request->query->get('value', $request->request->get('value'));
-    $allowed = $this->allowedValues($column);
-    if (!\is_scalar($raw) || !\array_key_exists((string) $raw, $allowed))
-    {
-      throw new BadRequestHttpException(\sprintf('The value is not a value of the column "%s".', $field));
-    }
-    $path = $column->getOption('property_path') ?? $field;
-    if (!\is_string($path) || !$this->propertyAccessor->isWritable($object, $path))
-    {
-      throw new BadRequestHttpException(\sprintf('The property of the column "%s" cannot be written.', $field));
-    }
-    $value = $this->convert($allowed[(string) $raw], $this->propertyAccessor->getValue($object, $path));
-    $this->propertyAccessor->setValue($object, $path, $value);
-    $this->dispatcher->dispatch(new ObjectAdminEvent($module, $request, $object, null, $field, $value), AdminEvents::TOGGLE);
+    $value = $this->columnValue->value($column, $request->query->get('value', $request->request->get('value')));
+    $value = $this->columnValue->change($module, $request, $column, $object, $value);
     $this->save($module, $object);
 
-    return $this->back($module, $request, ['status' => 'changed', 'id' => $id, 'field' => $field, 'value' => ChoicesColumn::choiceKey($value)]);
+    return $this->responder->respond($module, $request, ['status' => 'changed', 'id' => $id, 'field' => $field, 'value' => ChoicesColumn::choiceKey($value)]);
   }
 
   /**
@@ -351,58 +362,7 @@ final class EntityActions
     }
     $entityManager->flush();
 
-    return $this->back($module, $request, ['status' => 'sorted', 'ids' => $ids]);
-  }
-
-  /**
-   * @param Column $column
-   *
-   * @return array<string, mixed> Key of a value => value
-   */
-  private function allowedValues(Column $column): array
-  {
-    if ($column instanceof SwitchColumn)
-    {
-      $values = [];
-      foreach (['on_value', 'off_value'] as $option)
-      {
-        $value = $column->getOption($option);
-        $values[(string) ChoicesColumn::choiceKey($value)] = $value;
-      }
-
-      return $values;
-    }
-    $choices = $column->getOption('choices');
-    $values = [];
-    foreach (\is_array($choices) ? array_keys($choices) : [] as $key)
-    {
-      $values[(string) $key] = (string) $key;
-    }
-
-    return $values;
-  }
-
-  /**
-   * The value in the type of the current value (an enum case, an integer, a boolean).
-   *
-   * @param mixed $value
-   * @param mixed $current
-   *
-   * @return mixed
-   */
-  private function convert(mixed $value, mixed $current): mixed
-  {
-    $key = (string) ChoicesColumn::choiceKey($value);
-
-    return match (true)
-    {
-      $current instanceof \BackedEnum => $current::from(\is_int($current->value) ? (int) $key : $key),
-      \is_bool($current) => \in_array(strtolower($key), ['1', 'true', 'on', 'yes'], true),
-      \is_int($current) => (int) $key,
-      \is_float($current) => (float) $key,
-      \is_string($current) => $key,
-      default => $value,
-    };
+    return $this->responder->respond($module, $request, ['status' => 'sorted', 'ids' => $ids]);
   }
 
   /**
@@ -424,22 +384,35 @@ final class EntityActions
   }
 
   /**
-   * JSON for an asynchronous request, otherwise the URL given in "_back" (a path of this site) or the last URL of the
-   * list (ListUrlStore::back()).
+   * deleteMessages
    *
-   * @param Module               $module
-   * @param Request              $request
-   * @param array<string, mixed> $data
+   * @param Module  $module
+   * @param Request $request
    *
-   * @return Response
+   * @return DeleteMessagesEvent
    */
-  private function back(Module $module, Request $request, array $data): Response
+  private function deleteMessages(Module $module, Request $request): DeleteMessagesEvent
   {
-    if ($request->isXmlHttpRequest() || 'json' === $request->getPreferredFormat())
-    {
-      return new JsonResponse($data);
-    }
+    return $this->dispatcher->dispatch(new DeleteMessagesEvent($module, $request), AdminEvents::DELETE_MESSAGES);
+  }
 
-    return new RedirectResponse($this->listUrls->back($module, $request));
+  /**
+   * assertGranted
+   * The rights by object of the module: the role is checked by ModuleResolver before.
+   *
+   * @param Module $module
+   * @param string $action
+   * @param object $object
+   *
+   * @return void
+   *
+   * @throws AccessDeniedException when the action is refused for the entity
+   */
+  private function assertGranted(Module $module, string $action, object $object): void
+  {
+    if ($module->getDefinition()->isObjectRightsEnabled() && !$module->isGranted($action, $object))
+    {
+      throw new AccessDeniedException(\sprintf('The action "%s" of this entity is not granted.', $action));
+    }
   }
 }

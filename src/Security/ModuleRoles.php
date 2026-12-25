@@ -68,7 +68,7 @@ final class ModuleRoles
     }
     $suffix = \array_key_exists($action, ModuleAction::ROLE_SUFFIXES) ? ModuleAction::ROLE_SUFFIXES[$action] : strtoupper(str_replace('-', '_', $action));
 
-    return "{$base}_{$suffix}";
+    return null === $suffix ? $base : "{$base}_{$suffix}";
   }
 
   /**

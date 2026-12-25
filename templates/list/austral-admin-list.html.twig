@@ -13,7 +13,11 @@
  # token (one modal for all the rows); the others are forms. The token is only given to a URL of the site
  # (austral_admin_is_local_url()): a POST action to another URL is left out, as in the headband of the form. The
  # attributes of every action are filtered by austral_admin_action_attr (allow list: class, id, title, aria-*, data-*
- # except data-confirm*, data-method, data-url, data-reload-trigger*).
+ # except data-confirm*, data-method, data-url, data-reload-trigger*). data-confirm-parameters: the parameters of the
+ # translations of the question and of its text.
+ #
+ # Batch actions (column ListConfigurator::BATCH_COLUMN): the checkbox that selects all the rows, in the header of the
+ # table or above the rows of the layout "list".
  #}
 {%- extends '@AustralDesign/list/austral-list.html.twig' -%}
 
@@ -32,9 +36,10 @@
       {%- set attr = action.attr|austral_admin_action_attr|merge({class: ['austral-list-action', 'austral-list-action--' ~ action.name|replace({'.': '-'}), action.class, action.attr.class ?? null]|filter(class => class)|join(' ')}) -%}
       {%- if confirm -%}
         {%- set type = 'button' -%}
-        {%- set attr = attr|merge({'data-confirm-url': action.url, 'data-confirm': confirm|trans({}, domain), 'data-confirm-yes': 'confirm.yes'|trans({}, 'austral'), 'data-confirm-no': 'confirm.no'|trans({}, 'austral')}) -%}
+        {%- set confirm_parameters = action.attr['data-confirm-parameters'] ?? {} -%}
+        {%- set attr = attr|merge({'data-confirm-url': action.url, 'data-confirm': confirm|trans(confirm_parameters, domain), 'data-confirm-yes': 'confirm.yes'|trans({}, 'austral'), 'data-confirm-no': 'confirm.no'|trans({}, 'austral')}) -%}
         {%- if action.attr['data-confirm-text'] ?? null -%}
-          {%- set attr = attr|merge({'data-confirm-text': action.attr['data-confirm-text']|trans({}, domain)}) -%}
+          {%- set attr = attr|merge({'data-confirm-text': action.attr['data-confirm-text']|trans(confirm_parameters, domain)}) -%}
         {%- endif -%}
         {%- set attr = attr|merge(action.attr|filter((value, name) => name in ['data-confirm-color', 'data-confirm-theme'] and value)) -%}
         {{- block('austral_list_action_button') -}}
@@ -51,6 +56,25 @@
     {%- endwith -%}
   {%- endif -%}
 {%- endblock austral_list_action -%}
+
+{%- block austral_list_header -%}
+  {%- if header.name == 'austral_batch' -%}
+    <th class="austral-list-header {{ header.class }}">
+      {{- include('@AustralAdmin/list/batch-select-all.html.twig', {batch_id: list.name ~ '-' ~ (list.section ?? 'default') ~ '-batch-all', batch_show_label: false}, with_context = false) -}}
+    </th>
+  {%- else -%}
+    {{- parent() -}}
+  {%- endif -%}
+{%- endblock austral_list_header -%}
+
+{%- block austral_list_list -%}
+  {%- if list.headers|filter(header => header.name == 'austral_batch') is not empty -%}
+    <div class="austral-list-batch-all">
+      {{- include('@AustralAdmin/list/batch-select-all.html.twig', {batch_id: list.name ~ '-' ~ (list.section ?? 'default') ~ '-batch-all', batch_show_label: true}, with_context = false) -}}
+    </div>
+  {%- endif -%}
+  {{- parent() -}}
+{%- endblock austral_list_list -%}
 
 {%- block austral_list_cell_switch -%}
   {%- set url = cell.vars.checked ? cell.vars.off_url : cell.vars.on_url -%}

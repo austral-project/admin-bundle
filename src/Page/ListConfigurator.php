@@ -15,14 +15,19 @@ namespace Austral\AdminBundle\Page;
 
 use Austral\AdminBundle\Event\AdminEventDispatcher;
 use Austral\AdminBundle\Event\AdminEvents;
+use Austral\AdminBundle\Event\DeleteMessagesEvent;
 use Austral\AdminBundle\Event\FilterAdminEvent;
 use Austral\AdminBundle\Event\ListAdminEvent;
 use Austral\AdminBundle\Module\Module;
 use Austral\AdminBundle\Module\ModuleAction;
 use Austral\AdminBundle\Routing\AdminUrlGenerator;
+use Austral\AdminBundle\Security\ModuleAccess;
 use Austral\Contracts\Action\Action;
 use Austral\FilterBundle\Mapper\FilterMapper;
 use Austral\FilterBundle\Mapper\FilterMapperFactory;
+use Austral\ListBundle\Column\ChoicesColumn;
+use Austral\ListBundle\Column\Column;
+use Austral\ListBundle\Column\SwitchColumn;
 use Austral\ListBundle\Column\TemplateColumn;
 use Austral\ListBundle\Column\ValueColumn;
 use Austral\ListBundle\Mapper\ListMapper;
@@ -45,6 +50,12 @@ use Symfony\Component\HttpFoundation\Request;
  * A list with children is sortable in the layout list only (each <ol> of children is a sortable list of siblings), and
  * an Admin may give its own column "sort" (SORT_COLUMN) with the handles: it is kept as is.
  *
+ * With the option "batchActions" of the module and at least one action granted (ListAdminEvent::getBatchActions()), the
+ * page of the list gets a first column with a checkbox by row (BATCH_COLUMN), and one for all of them in its header.
+ *
+ * With the option "objectRights" (rights by object), the actions and the link of a row, and the children of an entity, are
+ * those granted for the entity (Module::isGranted() with the entity).
+ *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
 final class ListConfigurator
@@ -52,6 +63,8 @@ final class ListConfigurator
   public const string TRANSLATION_DOMAIN = 'austral';
   public const string SORT_COLUMN = 'sort';
   public const string SORT_FORM_ID = 'austral-admin-sort';
+  public const string BATCH_COLUMN = 'austral_batch';
+  public const string BATCH_FORM_ID = 'austral-admin-batch';
 
   /**
    * Query parameter of the filters of the list, read again by the export.
@@ -63,6 +76,7 @@ final class ListConfigurator
    * @param FilterMapperFactory  $filterMapperFactory
    * @param AdminEventDispatcher $dispatcher
    * @param AdminUrlGenerator    $urls
+   * @param BatchActionFactory   $batchActions
    * @param int                  $perPage
    */
   public function __construct(
@@ -70,6 +84,7 @@ final class ListConfigurator
     private readonly FilterMapperFactory $filterMapperFactory,
     private readonly AdminEventDispatcher $dispatcher,
     private readonly AdminUrlGenerator $urls,
+    private readonly BatchActionFactory $batchActions,
     private readonly int $perPage = 30,
   ) {
   }
@@ -77,23 +92,38 @@ final class ListConfigurator
   /**
    * @param Module  $module
    * @param Request $request
-   * @param bool    $sortable The page of the list: the handles of a sortable module (not for the export nor the toggle)
+   * @param bool    $page    The page of the list: the handles of a sortable module, the checkboxes of the batch actions (not
+   *                         for the export nor the toggle)
    *
    * @return ListAdminEvent The event holds the mapper, the sections and the number by page
    */
-  public function configureList(Module $module, Request $request, bool $sortable = false): ListAdminEvent
+  public function configureList(Module $module, Request $request, bool $page = false): ListAdminEvent
   {
     $event = null;
-    $this->listMapperFactory->create($this->name('list', $module), ['translation_domain' => self::TRANSLATION_DOMAIN], function (ListMapper $mapper) use ($module, $request, $sortable, &$event): void {
-      $this->addDefaultActions($mapper, $module, $request);
-      $event = $this->dispatcher->dispatch(new ListAdminEvent($module, $request, $mapper, $this->urls, $this->perPage), AdminEvents::LIST_CONFIGURE);
+    $this->listMapperFactory->create($this->name('list', $module), ['translation_domain' => self::TRANSLATION_DOMAIN], function (ListMapper $mapper) use ($module, $request, $page, &$event): void {
+      $messages = $this->dispatcher->dispatch(new DeleteMessagesEvent($module, $request), AdminEvents::DELETE_MESSAGES);
+      $this->addDefaultActions($mapper, $module, $request, $messages);
+      $event = new ListAdminEvent($module, $request, $mapper, $this->urls, $this->perPage);
+      $batch = $module->isGranted(ModuleAction::BATCH);
+      if ($batch && ModuleAccess::isAvailable($module->getDefinition(), ModuleAction::DELETE))
+      {
+        $event->addBatchAction($this->batchActions->delete($module, $messages));
+      }
+      $this->dispatcher->dispatch($event, AdminEvents::LIST_CONFIGURE);
       if (!$mapper->getColumns())
       {
         $mapper->add(new ValueColumn('name', ['getter' => static fn (object $item): string => self::label($item)]));
       }
-      if ($sortable)
+      if ($batch)
+      {
+        $this->addBatchChanges($event, $module);
+        $this->confirmBatchActions($event, $module);
+      }
+      $this->restrictChildren($mapper, $module);
+      if ($page)
       {
         $this->addSort($mapper, $module);
+        $this->addBatch($event);
       }
     });
 
@@ -155,22 +185,13 @@ final class ListConfigurator
     if (!$mapper->has(self::SORT_COLUMN))
     {
       $identifier = $module->getEntityManager()->getClassMetadata()?->getSingleIdentifierFieldName() ?? 'id';
-      $columns = $mapper->getColumns();
-      foreach (array_keys($columns) as $name)
-      {
-        $mapper->remove($name);
-      }
-      $mapper->add(new TemplateColumn(self::SORT_COLUMN, [
+      $this->prepend($mapper, new TemplateColumn(self::SORT_COLUMN, [
         'label' => 'list.sort.entitled',
         'property_path' => $identifier,
         'template' => '@AustralAdmin/list/sort-handle.html.twig',
         'class' => 'austral-list-sort',
         'header_class' => 'austral-list-sort',
       ]));
-      foreach ($columns as $column)
-      {
-        $mapper->add($column);
-      }
     }
     $bodyAttr = $mapper->getOption('body_attr');
     $mapper->setOptions(['body_attr' => (\is_array($bodyAttr) ? $bodyAttr : []) + [
@@ -178,6 +199,130 @@ final class ListConfigurator
       'data-sortable-handle' => '.austral-list-sort-handle',
       'data-sortable-form' => '#'.self::SORT_FORM_ID,
     ]]);
+  }
+
+  /**
+   * addBatchChanges
+   * The batch action that changes the value of each column changed by the action toggle of the module
+   * (ListAdminEvent::toggle()), unless the Admin or a listener removed it or gave its own.
+   *
+   * @param ListAdminEvent $event
+   * @param Module         $module
+   *
+   * @return void
+   */
+  private function addBatchChanges(ListAdminEvent $event, Module $module): void
+  {
+    foreach ($event->getMapper()->getVisibleColumns() as $column)
+    {
+      if ((!$column instanceof SwitchColumn && !$column instanceof ChoicesColumn) || !$event->isToggle($column))
+      {
+        continue;
+      }
+      $name = BatchActionFactory::CHANGE_PREFIX.$column->getName();
+      if (!isset($event->getBatchActions()[$name]) && !$event->isBatchActionRemoved($name))
+      {
+        $event->addBatchAction($this->batchActions->change($module, $column));
+      }
+    }
+  }
+
+  /**
+   * confirmBatchActions
+   * The confirmations given by the option "batchConfirm" of the module, for the actions of the admin and those added. The order
+   * of the actions does not change.
+   *
+   * @param ListAdminEvent $event
+   * @param Module         $module
+   *
+   * @return void
+   */
+  private function confirmBatchActions(ListAdminEvent $event, Module $module): void
+  {
+    $confirm = $module->getDefinition()->getBatchConfirm();
+    if (!$confirm)
+    {
+      return;
+    }
+    foreach ($event->getBatchActions() as $name => $action)
+    {
+      $event->addBatchAction(isset($confirm[$name]) ? $action->withConfirm($confirm[$name]) : $action);
+    }
+  }
+
+  /**
+   * addBatch
+   * The column of the checkboxes, first (before the handles), when an action of the selection is granted. A click on its
+   * cell does not open the row (data-reload-trigger-ignore).
+   *
+   * @param ListAdminEvent $event
+   *
+   * @return void
+   */
+  private function addBatch(ListAdminEvent $event): void
+  {
+    if (!$event->getModule()->isGranted(ModuleAction::BATCH) || !array_filter($event->getBatchActions(), static fn (BatchAction $action): bool => $action->isGranted()))
+    {
+      return;
+    }
+    $this->prepend($event->getMapper(), new TemplateColumn(self::BATCH_COLUMN, [
+      'label' => 'list.batch.select_all',
+      'getter' => static fn (object $item): array => ['id' => AdminUrlGenerator::id($item), 'label' => self::label($item)],
+      'template' => '@AustralAdmin/list/batch-checkbox.html.twig',
+      'class' => 'austral-list-batch',
+      'header_class' => 'austral-list-batch',
+      'attr' => ['data-reload-trigger-ignore' => ''],
+    ]));
+  }
+
+  /**
+   * restrictChildren
+   * The children of an entity (a tree) are not read by the query of the module: with rights by object, those that the user
+   * does not see are left out.
+   *
+   * @param ListMapper $mapper
+   * @param Module     $module
+   *
+   * @return void
+   */
+  private function restrictChildren(ListMapper $mapper, Module $module): void
+  {
+    $children = $mapper->getOption('children');
+    if (!\is_callable($children) || !$module->getDefinition()->isObjectRightsEnabled())
+    {
+      return;
+    }
+    $mapper->setOptions(['children' => static function (mixed $item) use ($children, $module): iterable {
+      foreach ($children($item) ?? [] as $child)
+      {
+        if (!\is_object($child) || $module->isGranted(ModuleAction::LIST, $child))
+        {
+          yield $child;
+        }
+      }
+    }]);
+  }
+
+  /**
+   * prepend
+   * Adds a column before the others.
+   *
+   * @param ListMapper $mapper
+   * @param Column     $column
+   *
+   * @return void
+   */
+  private function prepend(ListMapper $mapper, Column $column): void
+  {
+    $columns = $mapper->getColumns();
+    foreach (array_keys($columns) as $name)
+    {
+      $mapper->remove($name);
+    }
+    foreach ([$column, ...array_values($columns)] as $added)
+    {
+      $mapper->add($added);
+    }
   }
 
   /**
@@ -192,20 +337,39 @@ final class ListConfigurator
   }
 
   /**
-   * @param ListMapper $mapper
-   * @param Module     $module
-   * @param Request    $request
+   * granted
+   * The option "granted" of an action of the rows, already granted for the module: true, or with rights by object the
+   * answer for the entity.
+   *
+   * @param Module $module
+   * @param string $action
+   *
+   * @return \Closure(object|array<array-key, mixed>|null): bool
+   */
+  private function granted(Module $module, string $action): \Closure
+  {
+    $byObject = $module->getDefinition()->isObjectRightsEnabled();
+
+    return static fn (object|array|null $item = null): bool => !$byObject || $module->isGranted($action, \is_object($item) ? $item : null);
+  }
+
+  /**
+   * @param ListMapper          $mapper
+   * @param Module              $module
+   * @param Request             $request
+   * @param DeleteMessagesEvent $messages Texts of the confirmations of the deletions
    *
    * @return void
    */
-  private function addDefaultActions(ListMapper $mapper, Module $module, Request $request): void
+  private function addDefaultActions(ListMapper $mapper, Module $module, Request $request, DeleteMessagesEvent $messages): void
   {
     $urls = $this->urls;
     // A POST confirmed in the modal; $color: the color of its confirm button (tertiary: the danger color), $text: the
-    // translation key of the text after the question (translated by the list theme, as the question)
-    $post = static fn (string $confirm, ?string $color = null, ?string $text = null): array => ['data-method' => 'post', 'data-confirm' => $confirm]
+    // translation key of the text after the question (translated by the list theme, as the question, with $parameters)
+    $post = static fn (string $confirm, ?string $color = null, ?string $text = null, array $parameters = []): array => ['data-method' => 'post', 'data-confirm' => $confirm]
       + (null !== $color ? ['data-confirm-color' => $color] : [])
-      + (null !== $text ? ['data-confirm-text' => $text] : []);
+      + (null !== $text ? ['data-confirm-text' => $text] : [])
+      + ($parameters ? ['data-confirm-parameters' => $parameters] : []);
 
     if ($module->isGranted(ModuleAction::CREATE))
     {
@@ -230,17 +394,19 @@ final class ListConfigurator
       $mapper->addAction(new Action(ModuleAction::TRUNCATE, [
         'url' => $urls->module($module, ModuleAction::TRUNCATE),
         'picto' => 'austral-picto/trash',
-        'attr' => $post('confirm.truncate', 'tertiary', 'confirm.truncate_text'),
+        'attr' => $post($messages->getTruncateQuestion(), 'tertiary', $messages->getTruncateText(), $messages->getParameters()),
         'color' => 'tertiary',
       ]));
     }
 
     if ($module->isGranted(ModuleAction::EDIT))
     {
-      $mapper->setRowUrl(static fn (object $item): string => $urls->object($module, ModuleAction::EDIT, $item));
+      $granted = $this->granted($module, ModuleAction::EDIT);
+      $mapper->setRowUrl(static fn (object $item): ?string => $granted($item) ? $urls->object($module, ModuleAction::EDIT, $item) : null);
       $mapper->addRowAction(new Action(ModuleAction::EDIT, [
         'url' => static fn (object $item): string => $urls->object($module, ModuleAction::EDIT, $item),
         'picto' => 'austral-picto/edit',
+        'granted' => $granted,
       ]));
     }
     // The extra actions with the options of their configuration (picto, target, is_internal); post: a form with
@@ -256,6 +422,7 @@ final class ListConfigurator
           'picto' => $options['picto'],
           'target' => $options['target'],
           'is_internal' => $options['is_internal'],
+          'granted' => $this->granted($module, $action),
         ] + ($options['post'] ? ['attr' => null !== $options['confirm'] ? $post($options['confirm']) : ['data-method' => 'post']] : [])));
       }
     }
@@ -265,6 +432,7 @@ final class ListConfigurator
         'url' => static fn (object $item): string => $urls->object($module, ModuleAction::DUPLICATE, $item),
         'picto' => 'austral-picto/copy',
         'attr' => $post('confirm.duplicate', null, 'confirm.duplicate_text'),
+        'granted' => $this->granted($module, ModuleAction::DUPLICATE),
       ]));
     }
     if ($module->isGranted(ModuleAction::DELETE))
@@ -272,8 +440,9 @@ final class ListConfigurator
       $mapper->addRowAction(new Action(ModuleAction::DELETE, [
         'url' => static fn (object $item): string => $urls->object($module, ModuleAction::DELETE, $item),
         'picto' => 'austral-picto/trash',
-        'attr' => $post('confirm.delete', 'tertiary', 'confirm.delete_text'),
+        'attr' => $post($messages->getQuestion(), 'tertiary', $messages->getText(), $messages->getParameters()),
         'color' => 'tertiary',
+        'granted' => $this->granted($module, ModuleAction::DELETE),
       ]));
     }
   }

@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Austral\AdminBundle\DependencyInjection;
 
+use Austral\AdminBundle\Module\ModuleAction;
 use Austral\AdminBundle\Security\ModuleRoles;
 use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
 use Symfony\Component\Config\Definition\Builder\NodeDefinition;
@@ -104,6 +105,8 @@ final class Configuration implements ConfigurationInterface
             ->integerNode('per_page')->min(0)->defaultValue(30)->info('Entities by page, 0 for no pagination')->end()
           ->end()
         ->end()
+        ->booleanNode('batch_actions')->defaultFalse()->info('Actions on the entities selected in the lists, for every entity module (a module changes it with "batchActions")')->end()
+        ->booleanNode('object_rights')->defaultFalse()->info('Rights by object, for every entity module (a module changes it with "objectRights"); needs a rule (service tagged "austral.admin.object_right", e.g. austral/security-bundle)')->end()
         ->arrayNode('export')
           ->addDefaultsIfNotSet()
           ->children()
@@ -213,6 +216,23 @@ final class Configuration implements ConfigurationInterface
         ->scalarNode('translate')->defaultNull()->info('Gender of the translations (male_v, female_c...)')->end()
         ->scalarNode('sortable')->defaultFalse()->info('true (field "position") or the position field')->end()
         ->booleanNode('truncate')->defaultFalse()->info('Action "delete all"')->end()
+        ->enumNode('batchActions')->values([null, true, false])->defaultNull()->info('Entity module: actions on the entities selected in the list, null for austral_admin.batch_actions')->end()
+        ->arrayNode('batchConfirm')
+          ->info('Entity module: batch action ("change.<column>" or one added) => true (confirmed), false (not confirmed) or the list of the values to confirm. The deletion is always confirmed')
+          ->useAttributeAsKey('name')
+          ->normalizeKeys(false)
+          ->validate()
+            ->ifTrue(static fn (array $actions): bool => \array_key_exists(ModuleAction::DELETE, $actions))
+            ->thenInvalid('The batch action "delete" is always confirmed: remove it from "batchConfirm".')
+          ->end()
+          ->variablePrototype()
+            ->validate()
+              ->ifTrue(static fn (mixed $confirm): bool => !\is_bool($confirm) && (!\is_array($confirm) || !array_is_list($confirm) || array_any($confirm, static fn (mixed $value): bool => !\is_scalar($value))))
+              ->thenInvalid('A batch action of "batchConfirm" needs true, false or a list of values, %s given.')
+            ->end()
+          ->end()
+        ->end()
+        ->enumNode('objectRights')->values([null, true, false])->defaultNull()->info('Entity module: rights by object, null for austral_admin.object_rights')->end()
         ->arrayNode('actions')
           ->info('Page module: action => method of the Admin, "index" for the module')
           ->useAttributeAsKey('name')

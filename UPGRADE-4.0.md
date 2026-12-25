@@ -377,6 +377,53 @@ of `save()` creates the translation first).
   `context`: the container does not compile otherwise. With `remember_me` in the firewall of the admin, add
   `trustedTokenVersion` to its `signature_properties`: the container does not compile without it.
 
+### Batch actions, rights by object and deletion
+
+This section is for an application already on `4.x-dev`. Both options are disabled by default: without them, the lists and
+the rights do not change. Build the styles and scripts of the administration again (`npm run build`).
+
+**Constructors.** The services of the bundle are updated. Only a class of the application that builds one of these services
+itself, or replaces its definition, changes:
+
+| Class | Before | After |
+|---|---|---|
+| `Page\EntityQuery` | `$dispatcher` | `$dispatcher`, `$objectAccess` |
+| `Page\ListConfigurator` | `$listMapperFactory`, `$filterMapperFactory`, `$dispatcher`, `$urls`, `$perPage` | `$batchActions` (`BatchActionFactory`) added before `$perPage` |
+| `Page\EntityActions` | `$listUrls` after `$urls` | `$deleter` (`ObjectDeleter`), `$columnValue` (`ColumnValue`), `$responder` (`ActionResponder`) in its place |
+| `Handler\AdminHandler` | | `$batchActions` (`BatchActions`) added after `$entityActions` |
+
+**Names of actions.** `batch` and `all-objects` are now names of the admin. An extra action (`extendActions`) or an action of
+a page module with one of these names stops the compilation of the container: rename it. Its role and its URL change with it.
+
+```diff
+  extendActions:
+-     batch: batch
++     bulk: batch
+```
+
+**`ListConfigurator::configureList()`.** The third argument is renamed. It now means "the page of the list" and adds the
+handles of the sort and the checkboxes of the batch actions:
+
+```diff
+- $configurator->configureList($module, $request, sortable: true);
++ $configurator->configureList($module, $request, page: true);
+```
+
+**Deletion.** A listener can now refuse a deletion (`AdminEvents::DELETE`). A script that calls the action delete in JSON must
+accept the HTTP code 409 and the status `refused`. With trash-bundle, the status of a deletion is `trashed` instead of
+`deleted`. A listener of `AdminEvents::DELETE_AFTER` that needs a real deletion checks it:
+
+```php
+if (Deletion::DELETED === $event->getDeletion()) { // Austral\AdminBundle\Deletion\Deletion
+    // the entity is removed from the database
+}
+```
+
+**Overridden templates.** The texts of the deletion come from `DeleteMessagesEvent`. An override of `module/form.html.twig`
+or of the list theme that keeps `confirm.delete` still says that the entity is deleted for good, even when it goes to a
+trash: take the new version of the modal (variable `delete_messages`). An override of `module/list.html.twig` shows the bar
+of the batch actions with the variable `batch`.
+
 ### Changed
 
 | 3.1 | 4.0 |

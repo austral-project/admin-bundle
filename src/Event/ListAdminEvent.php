@@ -15,8 +15,10 @@ namespace Austral\AdminBundle\Event;
 
 use Austral\AdminBundle\Module\Module;
 use Austral\AdminBundle\Module\ModuleAction;
+use Austral\AdminBundle\Page\BatchAction;
 use Austral\AdminBundle\Page\ListSection;
 use Austral\AdminBundle\Routing\AdminUrlGenerator;
+use Austral\ListBundle\Column\Column;
 use Austral\ListBundle\Mapper\ListMapper;
 use Doctrine\ORM\QueryBuilder;
 use Symfony\Component\HttpFoundation\Request;
@@ -28,6 +30,10 @@ use Symfony\Component\HttpFoundation\Request;
  * number of entities by page. The default actions (create, edit, duplicate, delete, export, truncate) are already
  * in the mapper: remove them with removeAction() / removeRowAction().
  *
+ * On a module with the option "batchActions", the actions on the entities selected: the deletion ("delete") is already
+ * there, the change of the value of the columns given by toggle() ("change.<column>") is added after the event;
+ * addBatchAction() adds others, removeBatchAction() removes them, these included.
+ *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
 final class ListAdminEvent extends AdminEvent
@@ -36,6 +42,25 @@ final class ListAdminEvent extends AdminEvent
    * @var array<string, ListSection>
    */
   private array $sections = [];
+
+  /**
+   * @var array<string, BatchAction>
+   */
+  private array $batchActions = [];
+
+  /**
+   * Names given to removeBatchAction().
+   *
+   * @var array<string, true>
+   */
+  private array $removedBatchActions = [];
+
+  /**
+   * The URLs given by toggle(), by name of column.
+   *
+   * @var array<string, \Closure(object, mixed): string>
+   */
+  private array $toggles = [];
 
   /**
    * @param Module            $module
@@ -84,11 +109,93 @@ final class ListAdminEvent extends AdminEvent
     $module = $this->module;
     $urls = $this->urls;
     $granted = $module->isGranted(ModuleAction::TOGGLE);
+    $byObject = $granted && $module->getDefinition()->isObjectRightsEnabled();
+    $url = $granted ? static fn (object $item, mixed $value): string => $urls->toggle($module, $item, $field, $value) : null;
+    if (null !== $url)
+    {
+      $this->toggles[$field] = $url;
+    }
 
     return [
-      'url' => $granted ? static fn (object $item, mixed $value): string => $urls->toggle($module, $item, $field, $value) : null,
-      'granted' => static fn (object|array|null $item = null): bool => $granted,
+      'url' => $url,
+      'granted' => static fn (object|array|null $item = null): bool => $byObject && \is_object($item) ? $module->isGranted(ModuleAction::TOGGLE, $item) : $granted,
     ];
+  }
+
+  /**
+   * isToggle
+   *
+   * @param Column $column
+   *
+   * @return bool True when the "url" of the column is the one given by toggle(): the action toggle of this module changes
+   *              it (a column can have another URL, e.g. the action of another module)
+   */
+  public function isToggle(Column $column): bool
+  {
+    $url = $this->toggles[$column->getName()] ?? null;
+
+    return null !== $url && ($column->getOptions()['url'] ?? null) === $url;
+  }
+
+  /**
+   * addBatchAction
+   * Adds an action on the entities selected (module with the option "batchActions"). An action with the same name is
+   * replaced.
+   *
+   * @param BatchAction $action
+   *
+   * @return self
+   */
+  public function addBatchAction(BatchAction $action): self
+  {
+    unset($this->batchActions[$action->getName()], $this->removedBatchActions[$action->getName()]);
+    $this->batchActions[$action->getName()] = $action;
+
+    return $this;
+  }
+
+  /**
+   * removeBatchAction
+   *
+   * @param string $name "delete", "change.<column>" or the name of an action added
+   *
+   * @return self
+   */
+  public function removeBatchAction(string $name): self
+  {
+    unset($this->batchActions[$name]);
+    $this->removedBatchActions[$name] = true;
+
+    return $this;
+  }
+
+  /**
+   * isBatchActionRemoved
+   *
+   * @param string $name
+   *
+   * @return bool True after removeBatchAction()
+   */
+  public function isBatchActionRemoved(string $name): bool
+  {
+    return isset($this->removedBatchActions[$name]);
+  }
+
+  /**
+   * getBatchActions
+   *
+   * @return array<string, BatchAction> By name, the deletion last
+   */
+  public function getBatchActions(): array
+  {
+    $actions = $this->batchActions;
+    if (null !== ($delete = $actions[ModuleAction::DELETE] ?? null))
+    {
+      unset($actions[ModuleAction::DELETE]);
+      $actions[ModuleAction::DELETE] = $delete;
+    }
+
+    return $actions;
   }
 
   /**

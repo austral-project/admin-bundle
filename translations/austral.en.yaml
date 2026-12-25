@@ -28,6 +28,13 @@ list:
   sort:
     entitled:                                   Order
     handle:                                     Move to change the order
+  batch:
+    title:                                      Actions on the selection
+    select:                                     'Select %label%'
+    select_all:                                 Select all
+    selected:                                   'Selected elements: %count%'
+    maximum:                                    '%max% elements at most'
+    clear:                                      Clear the selection
   pagination:
     title:                                      Pagination
     previous:                                   Previous
@@ -77,6 +84,7 @@ actions:
   cancel:                                       Cancel
   back:                                         Back
   translate:                                    Create the translation
+  batch_change:                                 Change the value
 
 confirm:
   delete:                                       Delete this element?
@@ -85,6 +93,10 @@ confirm:
   duplicate_text:                               Are you sure you want to duplicate this item?
   truncate:                                     Delete all the elements of this list?
   truncate_text:                                All the elements of the list are deleted for good, this cannot be undone.
+  batch:                                        Do this action on the selected elements?
+  batch_delete:                                 Delete the selected elements?
+  batch_delete_text:                            The selected elements are deleted for good, this cannot be undone.
+  batch_change:                                 Change the selected elements?
   title:                                        Confirm?
   'yes':                                        Confirm
   'no':                                         Cancel
@@ -96,6 +108,11 @@ flash:
   deleted:                                      The element is deleted.
   duplicated:                                   The element is duplicated.
   truncated:                                    The elements are deleted.
+  delete_refused:                               This element cannot be deleted.
+  batch:                                        '{1} 1 element is processed.|]1,Inf[ %count% elements are processed.'
+  batch_deleted:                                '{1} 1 element is deleted.|]1,Inf[ %count% elements are deleted.'
+  batch_refused:                                '{1} 1 element is left unchanged.|]1,Inf[ %count% elements are left unchanged.'
+  batch_skipped:                                '{1} 1 element is left unchanged: it no longer exists, or you cannot do this action on it.|]1,Inf[ %count% elements are left unchanged: they no longer exist, or you cannot do this action on them.'
   password_reset:                               Your password is changed, you can log in.
   translated:                                   The translation is created.
   translation_missing:                          'This element has no translation in this language: create it first, nothing is saved.'

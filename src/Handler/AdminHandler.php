@@ -23,6 +23,7 @@ use Austral\AdminBundle\Module\Module;
 use Austral\AdminBundle\Module\ModuleDefinition;
 use Austral\AdminBundle\Module\ModuleFactory;
 use Austral\AdminBundle\Page\AccountPage;
+use Austral\AdminBundle\Page\BatchActions;
 use Austral\AdminBundle\Page\DashboardPage;
 use Austral\AdminBundle\Page\EntityActions;
 use Austral\AdminBundle\Page\EntityQuery;
@@ -47,6 +48,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\RouterInterface;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -97,6 +99,7 @@ final class AdminHandler extends HttpHandler
    * @param ListPage                 $listPage
    * @param FormPage                 $formPage
    * @param EntityActions            $entityActions
+   * @param BatchActions             $batchActions
    * @param EntityQuery              $query
    * @param Exporter                 $exporter
    * @param DashboardPage            $dashboardPage
@@ -123,6 +126,7 @@ final class AdminHandler extends HttpHandler
     private readonly ListPage $listPage,
     private readonly FormPage $formPage,
     private readonly EntityActions $entityActions,
+    private readonly BatchActions $batchActions,
     private readonly EntityQuery $query,
     private readonly Exporter $exporter,
     private readonly DashboardPage $dashboardPage,
@@ -431,6 +435,17 @@ final class AdminHandler extends HttpHandler
   }
 
   /**
+   * batch
+   * Action on the entities selected in the list.
+   *
+   * @return void
+   */
+  public function batch(): void
+  {
+    $this->setResponse($this->batchActions->run($this->getModule(), $this->request()));
+  }
+
+  /**
    * toggle
    *
    * @return void
@@ -468,6 +483,8 @@ final class AdminHandler extends HttpHandler
    * (back to the list).
    *
    * @return void
+   *
+   * @throws AccessDeniedException when the action is refused for the entity (rights by object)
    */
   public function action(): void
   {
@@ -480,6 +497,10 @@ final class AdminHandler extends HttpHandler
     }
 
     $object = $this->query->find($module, $request, $this->id());
+    if (!$module->isGranted($action, $object))
+    {
+      throw new AccessDeniedException(\sprintf('The action "%s" of this entity is not granted.', $action));
+    }
     $event = new PageAdminEvent($module, $request, $action, $object);
     $module->getAdmin()->callAction($module->getDefinition()->getExtendActions()[$action], $event);
     if (null !== ($response = $event->getResponse()))

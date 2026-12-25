@@ -248,6 +248,8 @@ austral_admin:
         enabled:            true             # forms and rows sent in ajax by the ReloadTrigger module
     list:
         per_page:           30               # 0 for no pagination
+    batch_actions:          false            # actions on the rows selected in the lists, for every entity module
+    object_rights:          false            # rights by object, for every entity module (see Rights by object)
     export:
         csv_delimiter:      ','
     mail:                                    # sender of the security mails (symfony/mailer), no mail when null
@@ -321,6 +323,9 @@ austral_admin:
 | `translate` | `null` | Gender of the translations (`male_v`, `female_c`...), parameter `%module_gender%` |
 | `sortable` | `false` | `true` (field `position`) or the position field: the list gets a column of handles and its rows are sorted by drag and drop (the new order is sent at each move; the entities of the module are renumbered 1, 2, 3..., a page keeping its place among the others; right to edit) |
 | `truncate` | `false` | |
+| `batchActions` | `null` | Entity module: actions on the rows selected in the list (see Batch actions); `null` for `austral_admin.batch_actions` |
+| `batchConfirm` | `[]` | Entity module: batch action => `true`, `false` or the list of its values to confirm (see Batch actions) |
+| `objectRights` | `null` | Entity module: rights by object (see Rights by object); `null` for `austral_admin.object_rights` |
 | `actions` | `[]` | Page module: action => method of the Admin, `index` for the page of the module |
 | `extendActions` | `[]` | Entity module: action on an entity => method of the Admin, or its long form (see below) |
 | `disabledActions` | `[]` | `create`, `edit`, `duplicate`, `delete`, `truncate`, `toggle` (`change`), `sort`, `export` (`download`), an extra action |
@@ -601,6 +606,142 @@ save in a modal gives no flash message. The form of a modal is named `form_modal
 suffix comes back in the query parameter `modal` of its action), so that its ids are not those of the page under it
 nor of another modal; its CSRF token id is `form_modal_<key of the module>`.
 
+### Batch actions
+
+The list can have a checkbox by row, one that selects all the rows of the list, and a bar with the actions on the
+selection. It is disabled by default. Enable it for every entity module, then change it by module:
+
+```yaml
+austral_admin:
+    batch_actions:          true
+    modules:
+        pages:
+            batchActions:   false     # not for this module; true enables it here only
+```
+
+With `#[AsAdminModule]`: `batchActions: true`. A module with the option has these actions, without any code:
+
+| Name | Action | Right |
+|---|---|---|
+| `delete` | Deletes the selection (see Deletion of an entity) | `_DELETE` |
+| `change.<column>` | Gives a value to a `SwitchColumn` or a `ChoicesColumn` that has `$event->toggle()`, e.g. a status | `_CHANGE` |
+
+The deletion is always confirmed. By default, a value of a `ChoicesColumn` is confirmed when its choice has `confirm: true`,
+as from its cell, and a `SwitchColumn` is not. `batchConfirm` changes it, for these actions and for those of an Admin class:
+
+```yaml
+austral_admin:
+    modules:
+        pages:
+            batchConfirm:
+                change.status:      [ archived, draft ]   # these values only
+                change.enabled:     true                  # every value; for a switch, [ false ] confirms "off" only
+                send:               false                 # never
+```
+
+With `#[AsAdminModule]`: `batchConfirm: ['change.status' => ['archived']]`. It is only for the selection: a change from the cell
+of the list keeps its own `confirm`. A name or a value that the list does not have is ignored: check the list after a change.
+
+A user sees only the actions that he can do. Without any action, the list has no checkbox. The selection is limited to the
+rows of the page shown, 500 at most by request (`BatchActions::MAX_OBJECTS`).
+
+An Admin class adds its own actions in `configureListMapper()`, and removes the others:
+
+```php
+use Austral\AdminBundle\Event\BatchAdminEvent;
+use Austral\AdminBundle\Page\BatchAction;
+
+public function configureListMapper(ListAdminEvent $event): void
+{
+    $module = $event->getModule();
+    $event->addBatchAction(new BatchAction('archive', [
+        'label' => 'actions.archive',
+        'picto' => 'austral-picto/trash',
+        'confirm' => 'confirm.batch_archive',
+        'flash' => 'flash.batch_archived',
+        'granted' => static fn (?object $page = null): bool => $module->isGranted('archive', $page),
+        'handler' => static function (BatchAdminEvent $event): void {
+            foreach ($event->getObjects() as $page) {
+                if ($page->isHomepage()) {
+                    $event->refuse($page, 'pages.refused.homepage', ['%name%' => (string) $page]);
+                    continue;
+                }
+                $page->setStatus('archived');
+            }
+        },
+    ]));
+    $event->removeBatchAction('delete')->removeBatchAction('change.status');
+}
+```
+
+| Option | Default | |
+|---|---|---|
+| `granted` | required | bool or `Closure(?object): bool`. Called without entity for the button, then with each entity: one that is refused is left unchanged. Here `archive` is an extra action of the module, which gives the role |
+| `handler` | required | `Closure(BatchAdminEvent): void`, called with 100 entities at most. The admin saves after each call, no `flush()` is needed |
+| `confirm`, `confirm_text`, `confirm_parameters` | `null`, `null`, `[]` | Question of the confirmation modal, text after it, parameters of both |
+| `choices` | `[]` | The action needs a value: value => label, or `{ label, picto, confirm }`. The handler reads it with `$event->getValue()` |
+| `flash`, `flash_parameters` | `flash.batch`, `[]` | Message once it is done, with `%count%` |
+
+The other options are those of `Action` (`label`, `picto`, `color`...). The texts are translation keys of the domain
+`austral`. `refuse()` leaves an entity unchanged: call it before you change the entity. The user gets the number of
+entities done, the number left unchanged and the first three reasons.
+
+> A message with `%count%` must not start with a word and a colon: in `Archived: %count% pages`, Symfony reads `Archived:`
+> as the label of a plural form and removes it. Write `%count% pages are archived.`, or use the forms
+> `{1} 1 page is archived.|]1,Inf[ %count% pages are archived.`
+
+The entities are read with the query of the module (`QueryAdminEvent::CONTEXT_BATCH`): an entity outside its restrictions
+is never changed. `AdminEvents::BATCH` is dispatched once the whole action is saved, with the entities processed
+(also when a group of 100 fails, for the entities of the groups already saved, before the error is thrown); the events of the
+deletion and of the toggle are also dispatched for each entity.
+
+### Deletion of an entity
+
+The actions delete, delete all and batch delete use the same service, `Austral\AdminBundle\Deletion\ObjectDeleter`
+(`austral.admin.object_deleter`). Before the entity is removed, it dispatches `AdminEvents::DELETE`. A listener (or the
+Admin of the module) can refuse the deletion or do it its own way:
+
+```php
+use Austral\AdminBundle\Event\DeleteAdminEvent;
+
+public function getEvents(): array
+{
+    return [AdminEvents::DELETE => 'onDelete'];
+}
+
+protected function onDelete(DeleteAdminEvent $event): void
+{
+    if ($event->getObject()->isHomepage()) {
+        $event->refuse('pages.refused.homepage');   // translation key (austral), parameters as second argument
+    }
+}
+```
+
+- `refuse($message, $parameters)`: nothing is deleted, the user gets the message (HTTP 409 in JSON). In a deletion of
+  several entities, the others are deleted and the refused ones are counted.
+- `replace($status)`: the listener did the deletion, the entity is not removed. It saves its own changes.
+  trash-bundle uses it with the status `trashed`.
+- Both stop the propagation: the next listeners are not called.
+- `ObjectAdminEvent::getDeletion()` gives the result in `AdminEvents::DELETE_AFTER`: `deleted`, or the status given to
+  `replace()`. It is `null` in the other events. `DELETE_AFTER` is not dispatched for a refused deletion.
+
+`AdminEvents::DELETE_MESSAGES` gives the texts of the confirmations and of the messages (`DeleteMessagesEvent`), for the
+row, the page of the form, delete all and the batch:
+
+```php
+use Austral\AdminBundle\Event\DeleteMessagesEvent;
+
+protected function deleteMessages(DeleteMessagesEvent $event): void
+{
+    $event->setQuestion('pages.confirm.delete')
+        ->setText('pages.confirm.delete_text')
+        ->setFlash('pages.flash.deleted');
+}
+```
+
+It has the same setters for delete all (`setTruncateQuestion()`, `setTruncateText()`, `setTruncateFlash()`) and for the batch
+(`setBatchQuestion()`, `setBatchText()`, `setBatchFlash()`), and `setParameters()` for the parameters of all these texts.
+
 ## Variants
 
 A variant is a filtered version of an entity module: the products of a category, the pages of a domain. A
@@ -654,6 +795,7 @@ the suffix of the action.
 | create, edit, duplicate, delete, truncate | `ROLE_SECURITY_USERS_CREATE`, `_EDIT`, `_DUPLICATE`, `_DELETE`, `_TRUNCATE` |
 | toggle (change a value from the list) | `ROLE_SECURITY_USERS_CHANGE` |
 | sort | `ROLE_SECURITY_USERS_EDIT` |
+| see and change every object (module with `objectRights`) | `ROLE_SECURITY_USERS_ALL_OBJECTS` |
 | export | `ROLE_SECURITY_USERS_DOWNLOAD` |
 | extra action `publish`, action `refresh` of a page module | `ROLE_SECURITY_USERS_PUBLISH`, `..._REFRESH` |
 
@@ -681,6 +823,93 @@ a bundle; a disabled module declares none. A role that is already the one of an 
 is given once. The compilation fails for a role that is not `ROLE_` followed by capital letters, digits and `_`, and for
 the roles of the types of users (`ROLE_ROOT`, `ROLE_ADMIN_ACCESS`, `ROLE_USER_ACCESS`).
 
+### Rights by object
+
+A role opens a whole module. With the rights by object, a user works only on some of its entities. It is disabled by
+default. Enable it for one module:
+
+```yaml
+austral_admin:
+    modules:
+        pages:
+            objectRights:   true
+```
+
+With `#[AsAdminModule]`: `objectRights: true`. The option needs a rule, otherwise the container does not compile.
+security-bundle gives one: the owner of an object and the groups that have access to it (see its README, "Rights by
+object").
+
+- The user still needs the roles of the module: a rule only takes rights away.
+- The module gets the role `_ALL_OBJECTS` (`ROLE_PAGES_ALL_OBJECTS`). A user who has it sees every object, the rules are not
+  asked. A root user always has it. Give it to the groups that must keep the access they have today.
+- An object outside the rule does not exist for the user: not in the list nor the export, 404 for its form and its actions.
+- An object that he sees, but on which the rule refuses the action, has no button; the action answers 403.
+- mcp-bundle reads the entities the same way: the rules apply to the AI of the user.
+
+Your own rule is a service that implements `ObjectRightRuleInterface` (tag `austral.admin.object_right`, automatic with
+autoconfigure):
+
+```php
+use Austral\AdminBundle\Module\Module;
+use Austral\AdminBundle\Security\ObjectRightRuleInterface;
+use Doctrine\ORM\QueryBuilder;
+use Symfony\Bundle\SecurityBundle\Security;
+
+final class AuthorRule implements ObjectRightRuleInterface
+{
+    public function __construct(private readonly Security $security)
+    {
+    }
+
+    public function restrict(Module $module, QueryBuilder $queryBuilder, string $rootAlias, string $context): void
+    {
+        if (Article::class !== $module->getEntityClass()) {
+            return; // not for this rule
+        }
+        $queryBuilder->andWhere("{$rootAlias}.author = :author_rule")
+            ->setParameter('author_rule', $this->security->getUser()?->getUserIdentifier());
+    }
+
+    public function isGranted(Module $module, string $action, object $object): bool
+    {
+        return !$object instanceof Article || $object->getAuthor() === $this->security->getUser()?->getUserIdentifier();
+    }
+}
+```
+
+- `restrict()` limits the queries, with `andWhere()` only. `isGranted()` answers for one object and one action
+  (`ModuleAction`). Keep both consistent.
+- Every rule is a veto: an action needs the agreement of all of them. This is why it is not a Symfony voter: with the default
+  strategy, a voter that refuses is ignored when another one accepts.
+- The rules are asked for every module with the option: a rule returns early for the entities it does not know, as above.
+- `$module->isGranted('publish', $object)` checks the role and the rules. Give the object in your own actions.
+
+**Enabling it for every module** (`austral_admin.object_rights: true`) concerns ALL the entity modules, those of the bundles
+too: users, groups, roles, email templates, domains... A user without `_ALL_OBJECTS` then sees almost nothing in them. Set
+`objectRights: false` where you do not want it:
+
+```yaml
+austral_admin:
+    object_rights:          true
+    modules:
+        security:
+            children:
+                admin-user: { objectRights: false }
+                user:       { objectRights: false }
+                group:      { objectRights: false }
+                role:       { objectRights: false }
+```
+
+My account (`account`) does not follow the default: a user always opens his own account.
+
+Limits:
+
+- Only the queries of `EntityQuery` are restricted. The choices of an `EntityField` or of an `EntityFilter`, the numbers of
+  the dashboard and your own queries are not: they can show the name of an object that the user does not see in its module.
+  Restrict them with their option `query_builder`, or in your code.
+- In a list with children, a child whose parent is hidden is not shown, even when the user has the right on it.
+- The sort is refused without `_ALL_OBJECTS`: it changes the position of every entity of the module.
+
 ## URLs
 
 | Route | Path | Method |
@@ -704,6 +933,7 @@ the roles of the types of users (`ROLE_ROOT`, `ROLE_ADMIN_ACCESS`, `ROLE_USER_AC
 | `….truncate` | `/pages/delete-all` | POST + CSRF |
 | `….toggle` | `/pages/{id}/toggle/{field}?value=…` | POST + CSRF |
 | `….sort` | `/pages/sort` (`ids[]` in the new order) | POST + CSRF |
+| `….batch` | `/pages/batch` (`action`, `ids[]`, `value` for an action with choices), with `batchActions` | POST + CSRF |
 | `….export` | `/pages/export.{format}` | GET |
 | `….<extra action>` | `/pages/{id}/publish` | GET, POST (+ CSRF); POST + CSRF only with `post: true` |
 | `….variants<level>` | `/products`, `/products/{variant0}` | GET |
@@ -1016,9 +1246,12 @@ The template receives `categories` (`ConfigurationCheckEvent::getGroupsByCategor
 | `austral.admin.form.save_before`, `.save_after` | `FormAdminEvent` | with the form |
 | `austral.admin.export.configure` | `ExportAdminEvent` | columns and file name |
 | `austral.admin.object.delete_before`, `.delete_after` | `ObjectAdminEvent` | also for each entity of the truncate |
+| `austral.admin.object.delete` | `DeleteAdminEvent` | before the removal: `refuse()` or `replace()` |
+| `austral.admin.object.delete_messages` | `DeleteMessagesEvent` | texts of the confirmations and of the messages of a deletion |
 | `austral.admin.object.duplicate` | `ObjectAdminEvent` | the copy, before it is saved, with its source |
 | `austral.admin.object.toggle` | `ObjectAdminEvent` | field and value, before the save |
 | `austral.admin.object.sort` | `SortAdminEvent` | |
+| `austral.admin.object.batch` | `BatchAdminEvent` | an action on a selection is saved, with the entities processed |
 | `austral.admin.page.render` | `PageRenderEvent` | template and variables of every page |
 | `austral.admin.dashboard` | `DashboardEvent` | |
 | `austral.admin.configuration_check` | `ConfigurationCheckEvent` | |
@@ -1130,6 +1363,7 @@ The bundle follows the structure recommended by Symfony, at the root of the pack
 | `austral.admin.module_factory` | `ModuleFactory` (the module of a request, its variants) |
 | `austral.admin.url_generator` | `AdminUrlGenerator` |
 | `austral.admin.event_dispatcher` | `AdminEventDispatcher` |
+| `austral.admin.object_deleter` | `ObjectDeleter` (deletion of an entity, with its events) |
 | `austral.admin.handler` | `AdminHandler` (the pages; reset between two requests) |
 | `austral.admin.template` | `TemplateParameters` (template, variables and status code of the page; reset between two requests) |
 

@@ -28,6 +28,7 @@ use Austral\AdminBundle\Tests\Fixtures\Entity\Post;
 use Austral\AdminBundle\Tests\Fixtures\Entity\Role;
 use Austral\AdminBundle\Tests\Fixtures\Entity\User;
 use Austral\AdminBundle\Tests\Fixtures\EntityManager\PostEntityManager;
+use Austral\AdminBundle\Tests\Fixtures\Security\PageObjectRight;
 use Austral\AdminBundle\Tests\Fixtures\Variant\AgendaVariantProvider;
 use Austral\AdminBundle\Tests\Fixtures\Variant\CategoryVariantProvider;
 use Austral\DesignBundle\AustralDesignBundle;
@@ -67,7 +68,8 @@ use Symfony\UX\TwigComponent\TwigComponentBundle;
  * "library" and "report" (attribute); the module "posts" of the translated entity Post (entity-translate-bundle) is added by the tests
  * that need it (TranslationTest), as the page module "statuses" (PageStatusTest) and the trees "tree", "branches"
  * and "treetable" (ListTreeTest), "sections" (ListFiltersTest), their entity managers and their Admins are always
- * registered. With "security.two_factor" in the configuration of austral_admin, SchebTwoFactorBundle and the firewall
+ * registered, as the rule of the rights by object (PageObjectRight), used by the modules with "objectRights" only. With
+ * "security.two_factor" in the configuration of austral_admin, SchebTwoFactorBundle and the firewall
  * of the two-factor authentication (as the security.yaml of security-bundle).
  */
 final class AdminKernel extends Kernel
@@ -290,6 +292,7 @@ final class AdminKernel extends Kernel
         ->addTag('kernel.event_listener', ['event' => 'austral.admin.dashboard', 'method' => 'dashboard']);
       $container->register(CategoryVariantProvider::class, CategoryVariantProvider::class)->addTag('austral.admin.module_variants');
       $container->register(AgendaVariantProvider::class, AgendaVariantProvider::class)->addTag('austral.admin.module_variants');
+      $container->register(PageObjectRight::class, PageObjectRight::class)->addTag('austral.admin.object_right');
     });
   }
 

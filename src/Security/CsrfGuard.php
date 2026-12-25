@@ -21,7 +21,7 @@ use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 /**
  * Austral Csrf Guard.
  *
- * The actions that change data (delete, duplicate, truncate, toggle, sort, POST of an extra action) need the
+ * The actions that change data (delete, duplicate, truncate, toggle, sort, batch, POST of an extra action) need the
  * CSRF token of the admin: id "austral_admin", field "_token" (or the header X-CSRF-Token).
  *
  * @author Matthieu Beurel <matthieu@austral.dev>

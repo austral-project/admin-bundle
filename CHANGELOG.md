@@ -13,6 +13,24 @@ every page goes through http-bundle (`AdminHttpEvent`, `HttpAdminEventSubscriber
 
 ### Added
 
+- Batch actions (`austral_admin.batch_actions`, false by default; `batchActions` by module, in YAML and in `#[AsAdminModule]`): checkboxes in the list and a bar with the actions on the selection. See the README, "Batch actions"
+  - Actions added by the admin: `delete`, and `change.<column>` for each `SwitchColumn` / `ChoicesColumn` with `ListAdminEvent::toggle()`
+  - `ListAdminEvent::addBatchAction()`, `removeBatchAction()` and `getBatchActions()`; `Page\BatchAction` (options `granted` and `handler` required), `Event\BatchAdminEvent` (`refuse()`)
+  - Route `POST /batch` (`ModuleAction::BATCH`, no role of its own, CSRF token), 500 entities at most, saved by 100; `QueryAdminEvent::CONTEXT_BATCH`
+  - Event `AdminEvents::BATCH` (`austral.admin.object.batch`), once the action is saved
+  - Option `batchConfirm` of a module (YAML and `#[AsAdminModule]`): the batch actions, or their values, that ask for a confirmation; `BatchAction::withConfirm()`
+  - `assets/modules/batch-actions.js`, `assets/styles/section/batch.scss`; variable `batch` of `module/list.html.twig`
+- Rights by object (`austral_admin.object_rights`, false by default; `objectRights` by module, in YAML and in `#[AsAdminModule]`). See the README, "Rights by object"
+  - `Security\ObjectRightRuleInterface` (tag `austral.admin.object_right`, autoconfigured): `restrict()` for the queries, `isGranted()` for an object; every rule must accept
+  - Role `_ALL_OBJECTS` (`ModuleAction::ALL_OBJECTS`): the rules are not asked. It is in the form of the groups and in `austral:admin:roles` for the modules with the option
+  - `Security\ObjectAccess`, applied by `EntityQuery`: list, export, form and every action
+  - `Module::isGranted()`: optional second argument, the entity
+  - The compilation of the container fails when a module has the option without any rule
+- Deletion of an entity (`Deletion\ObjectDeleter`, `austral.admin.object_deleter`), used by the actions delete, truncate and batch
+  - Event `AdminEvents::DELETE` (`austral.admin.object.delete`, `DeleteAdminEvent`): `refuse()` keeps the entity and shows the reason, `replace()` when the listener does the deletion its own way
+  - Event `AdminEvents::DELETE_MESSAGES` (`austral.admin.object.delete_messages`, `DeleteMessagesEvent`): the texts of the confirmations and of the messages
+  - `ObjectAdminEvent::getDeletion()`: `deleted`, or the status given to `replace()`
+- List theme: `data-confirm-parameters` in the `attr` of a POST action, the parameters of the translations of `data-confirm` and `data-confirm-text`
 - Dashboard as in 3.1: `DashboardEvent::addTile()`, `addStatus()` and `addAction()` with the values `Dashboard\Tile` (a number, its link or a tile of information), `Dashboard\Status` (a setting, "Yes" / "No") and `Dashboard\Action` (a shortcut); the bundles fill the three blocks of the admin (tiles and statuses side by side, the tiles the size of the tiles of the modules, the actions under them), by position, the same keyname replaces a value; the admin adds the status `https`. Texts `dashboard.tiles.title`, `dashboard.statuses.*`, `dashboard.actions.title` (en/fr).
 - Dashboard: the tiles of the modules follow the option `tile` of a module (`tile: { enabled: false }` hides its tile, the module stays in the navigation; `tile.position` orders the tiles), `Navigation::tiles()`.
 - Two-factor authentication (`security.two_factor`, false by default), with security-bundle and scheb/2fa-bundle: an authenticator application or a code by email, one method by user. See the README, "Two-factor authentication"
@@ -122,6 +140,10 @@ every page goes through http-bundle (`AdminHttpEvent`, `HttpAdminEventSubscriber
 
 ### Changed
 
+- **BREAKING** Constructors: `EntityQuery` (`$objectAccess`), `ListConfigurator` (`$batchActions`, before `$perPage`), `AdminHandler` (`$batchActions`, after `$entityActions`) and `EntityActions` (`$deleter`, `$columnValue` and `$responder` instead of `$listUrls`). See UPGRADE-4.0
+- **BREAKING** `batch` and `all-objects` are names of the admin: an extra action or an action of a page module cannot have one of them
+- **BREAKING** `ListConfigurator::configureList()`: the third argument `$sortable` is `$page` (the page of the list: handles and checkboxes)
+- Actions delete and truncate: a listener can refuse the deletion of an entity. In JSON, a refused deletion is `{status: "refused", id, message}` (HTTP 409); the truncate gives `refused` and `reasons` when entities are refused
 - **BREAKING** An extra action with `post: true` (`extendActions`) only answers to a POST, with the CSRF token of the admin; a GET gives a 405. Before, its URL also ran the method of the Admin on a GET, without token (`AdminRouteLoader`)
 - **BREAKING** An action of the project (`actions`, `extendActions`) named `change`, `download` or `sortable`, the names of the 3.1 of `toggle`, `export` and `sort`, stops the compilation of the container. Before, it had no route, or its button led to the action of the admin (`ModuleRegistryPass`)
 - **BREAKING** A module at the root whose route is the first segment of a page of the admin (`login`, `logout`, `me`, `password`, `two-factor`: `AdminRouteLoader::reservedSegments()`) stops the compilation of the container: give it another `route`. Before, the page of the admin was shown instead of the module

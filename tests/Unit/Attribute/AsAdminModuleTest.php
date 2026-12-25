@@ -42,4 +42,15 @@ final class AsAdminModuleTest extends TestCase
       new AsAdminModule(roles: ['ROLE_SHOP_PRICES' => 'prices'])->toConfig('app.admin'),
     );
   }
+
+  /**
+   * testTheOptionsDisabledAreInTheConfiguration
+   *
+   * @return void
+   */
+  public function testTheOptionsDisabledAreInTheConfiguration(): void
+  {
+    self::assertSame(['enabled' => true, 'class' => 'app.admin', 'batchActions' => false, 'objectRights' => true], new AsAdminModule(batchActions: false, objectRights: true)->toConfig('app.admin'), 'false replaces the default value of austral_admin, null keeps it.');
+    self::assertSame(['enabled' => true, 'class' => 'app.admin', 'batchConfirm' => ['change.status' => ['draft']]], new AsAdminModule(batchConfirm: ['change.status' => ['draft']])->toConfig('app.admin'));
+  }
 }

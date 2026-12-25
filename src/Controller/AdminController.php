@@ -190,6 +190,18 @@ final class AdminController extends AbstractAdminController
   }
 
   /**
+   * batch
+   *
+   * @return Response
+   */
+  public function batch(): Response
+  {
+    $this->handler()->batch();
+
+    return $this->respond();
+  }
+
+  /**
    * toggle
    *
    * @return Response

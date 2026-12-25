@@ -1,0 +1,30 @@
+{#
+ # This file is part of the Austral Admin Bundle package.
+ #
+ # (c) Austral <support@austral.dev>
+ #
+ # For the full copyright and license information, please view the LICENSE
+ # file that was distributed with this source code.
+ #}
+{#
+ # The checkbox that selects all the rows of a list with batch actions: in the header of its column (layout "table"), above
+ # the rows (layout "list", with its label). Partly selected: the picto minus (state indeterminate). Variables: batch_id
+ # (id of the checkbox), batch_show_label. Selection: assets/modules/batch-actions.js.
+ #}
+{%- set batch_label = 'list.batch.select_all'|trans({}, 'austral') -%}
+{%- set batch_all_attr = {autocomplete: 'off', 'data-batch-all': ''}|merge(batch_show_label ? {} : {'aria-label': batch_label}) -%}
+<twig:Austral:Form:Row tag="div" name="batch" typeField="checkbox">
+  <twig:block name="label_external">
+    {%- if batch_show_label -%}
+      <twig:Austral:Form:Label tag="label" for="{{ batch_id }}" entitled="{{ batch_label }}"/>
+    {%- endif -%}
+  </twig:block>
+  <twig:block name="field">
+    <twig:Austral:Form:Fields:Input type="checkbox" id="{{ batch_id }}" name="" value="1" datas="{{ batch_all_attr }}">
+      <twig:block name="picto">
+        <twig:Austral:Picto name="austral-picto/check" class="austral-list-batch-check"/>
+        <twig:Austral:Picto name="austral-picto/minus" class="austral-list-batch-minus"/>
+      </twig:block>
+    </twig:Austral:Form:Fields:Input>
+  </twig:block>
+</twig:Austral:Form:Row>

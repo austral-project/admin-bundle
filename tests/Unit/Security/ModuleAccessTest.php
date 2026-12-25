@@ -84,4 +84,42 @@ final class ModuleAccessTest extends TestCase
     self::assertFalse($access->isGranted($definition, 'delete'));
     self::assertFalse($access->isGranted($definition, 'truncate'), 'Not available.');
   }
+
+  /**
+   * testTheActionsOfTheOptionsOfTheObjects
+   *
+   * @return void
+   */
+  public function testTheActionsOfTheOptionsOfTheObjects(): void
+  {
+    foreach (['batch_actions' => 'batch', 'object_rights' => 'all-objects'] as $option => $action)
+    {
+      self::assertFalse(ModuleAccess::isAvailable(ModuleDefinitions::entity(), $action), $action);
+      self::assertTrue(ModuleAccess::isAvailable(ModuleDefinitions::entity('pages', [$option => true]), $action), $action);
+      self::assertFalse(ModuleAccess::isAvailable(ModuleDefinitions::container(), $action), $action);
+    }
+    self::assertFalse(ModuleAccess::isAvailable(ModuleDefinitions::entity('pages', ['batch_actions' => true, 'disabled_actions' => ['batch']]), 'batch'));
+  }
+
+  /**
+   * testTheSortWithRightsByObjectNeedsAllTheObjects
+   *
+   * @return void
+   */
+  public function testTheSortWithRightsByObjectNeedsAllTheObjects(): void
+  {
+    $granted = ['ROLE_PAGES', 'ROLE_PAGES_EDIT'];
+    $checker = $this->createStub(AuthorizationCheckerInterface::class);
+    $checker->method('isGranted')->willReturnCallback(static function (mixed $role) use (&$granted): bool {
+      return \in_array($role, $granted, true);
+    });
+    $access = new ModuleAccess($checker);
+
+    self::assertTrue($access->isGranted(ModuleDefinitions::entity('pages', ['sortable' => 'position']), 'sort'));
+    $definition = ModuleDefinitions::entity('pages', ['sortable' => 'position', 'object_rights' => true]);
+    self::assertFalse($access->isGranted($definition, 'sort'));
+    self::assertTrue($access->isGranted($definition, 'edit'));
+    $granted[] = 'ROLE_PAGES_ALL_OBJECTS';
+    self::assertTrue($access->isGranted($definition, 'sort'));
+  }
 }

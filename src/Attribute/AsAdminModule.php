@@ -55,6 +55,9 @@ final class AsAdminModule
    * @param bool|string                                $sortable        true (field "position") or the position field
    * @param array{enabled?: bool, position?: int}      $tile            Tile of the module on the dashboard and in its container
    * @param array<string, string|false>                $roles           Other roles of the module, which are not those of an action: role => name
+   * @param bool|null                                  $batchActions    Actions on the entities selected in the list, null for austral_admin.batch_actions
+   * @param bool|null                                  $objectRights    Rights by object, null for austral_admin.object_rights
+   * @param array<string, bool|list<scalar>>           $batchConfirm    Batch action => true, false or the values to confirm (change.status: [archived])
    */
   public function __construct(
     public readonly ?string $key = null,
@@ -77,6 +80,9 @@ final class AsAdminModule
     public readonly bool $enabled = true,
     public readonly array $tile = [],
     public readonly array $roles = [],
+    public readonly ?bool $batchActions = null,
+    public readonly ?bool $objectRights = null,
+    public readonly array $batchConfirm = [],
   ) {
   }
 
@@ -114,6 +120,8 @@ final class AsAdminModule
       'pictoTile' => $this->pictoTile,
       'translate' => $this->translate,
       'security_key' => $this->securityKey,
+      'batchActions' => $this->batchActions,
+      'objectRights' => $this->objectRights,
     ];
     $config = array_filter($config, static fn (mixed $value): bool => null !== $value);
     if (false !== $this->sortable)
@@ -124,7 +132,7 @@ final class AsAdminModule
     {
       $config['truncate'] = true;
     }
-    foreach (['actions', 'extendActions', 'disabledActions', 'downloadFormats', 'navigation', 'tile', 'roles'] as $key)
+    foreach (['actions', 'extendActions', 'disabledActions', 'downloadFormats', 'navigation', 'tile', 'roles', 'batchConfirm'] as $key)
     {
       if ([] !== $this->{$key})
       {

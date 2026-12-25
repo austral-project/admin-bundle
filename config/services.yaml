@@ -21,6 +21,7 @@ services:
       $admins: ~
       $entityManagers: ~
       $variantProviders: ~
+      $objectAccess: '@Austral\AdminBundle\Security\ObjectAccess'
 
   austral.admin.module_factory:
     alias: Austral\AdminBundle\Module\ModuleFactory
@@ -59,10 +60,30 @@ services:
     alias: Austral\AdminBundle\Event\AdminEventDispatcher
     public: true
 
+##### Deletion of an entity (actions delete, truncate and batch)
+  Austral\AdminBundle\Deletion\ObjectDeleter:
+    arguments:
+      $dispatcher: '@Austral\AdminBundle\Event\AdminEventDispatcher'
+
+  austral.admin.object_deleter:
+    alias: Austral\AdminBundle\Deletion\ObjectDeleter
+    public: true
+
 ##### Pages
   Austral\AdminBundle\Page\EntityQuery:
     arguments:
       $dispatcher: '@Austral\AdminBundle\Event\AdminEventDispatcher'
+      $objectAccess: '@Austral\AdminBundle\Security\ObjectAccess'
+
+  Austral\AdminBundle\Page\ColumnValue:
+    arguments:
+      $dispatcher: '@Austral\AdminBundle\Event\AdminEventDispatcher'
+      $propertyAccessor: '@?property_accessor'
+
+  Austral\AdminBundle\Page\BatchActionFactory:
+    arguments:
+      $deleter: '@Austral\AdminBundle\Deletion\ObjectDeleter'
+      $columnValue: '@Austral\AdminBundle\Page\ColumnValue'
 
   Austral\AdminBundle\Page\ListConfigurator:
     arguments:
@@ -70,6 +91,7 @@ services:
       $filterMapperFactory: '@Austral\FilterBundle\Mapper\FilterMapperFactory'
       $dispatcher: '@Austral\AdminBundle\Event\AdminEventDispatcher'
       $urls: '@Austral\AdminBundle\Routing\AdminUrlGenerator'
+      $batchActions: '@Austral\AdminBundle\Page\BatchActionFactory'
       $perPage: 30
 
   Austral\AdminBundle\Page\ListUrlStore:
@@ -115,6 +137,19 @@ services:
       $urls: '@Austral\AdminBundle\Routing\AdminUrlGenerator'
       $csrf: '@Austral\AdminBundle\Security\CsrfGuard'
 
+  Austral\AdminBundle\Page\ActionResponder:
+    arguments:
+      $listUrls: '@Austral\AdminBundle\Page\ListUrlStore'
+      $translator: '@translator'
+
+  Austral\AdminBundle\Page\BatchActions:
+    arguments:
+      $query: '@Austral\AdminBundle\Page\EntityQuery'
+      $configurator: '@Austral\AdminBundle\Page\ListConfigurator'
+      $dispatcher: '@Austral\AdminBundle\Event\AdminEventDispatcher'
+      $csrf: '@Austral\AdminBundle\Security\CsrfGuard'
+      $responder: '@Austral\AdminBundle\Page\ActionResponder'
+
   Austral\AdminBundle\Page\EntityActions:
     arguments:
       $query: '@Austral\AdminBundle\Page\EntityQuery'
@@ -122,7 +157,9 @@ services:
       $dispatcher: '@Austral\AdminBundle\Event\AdminEventDispatcher'
       $csrf: '@Austral\AdminBundle\Security\CsrfGuard'
       $urls: '@Austral\AdminBundle\Routing\AdminUrlGenerator'
-      $listUrls: '@Austral\AdminBundle\Page\ListUrlStore'
+      $deleter: '@Austral\AdminBundle\Deletion\ObjectDeleter'
+      $columnValue: '@Austral\AdminBundle\Page\ColumnValue'
+      $responder: '@Austral\AdminBundle\Page\ActionResponder'
       $propertyAccessor: '@?property_accessor'
 
   Austral\AdminBundle\Export\Exporter:
@@ -177,6 +214,11 @@ services:
     arguments:
       $tokenManager: '@security.csrf.token_manager'
 
+  # Rights by object (option objectRights of the modules): the rules are the services tagged "austral.admin.object_right"
+  Austral\AdminBundle\Security\ObjectAccess:
+    arguments:
+      $rules: !tagged_iterator austral.admin.object_right
+
   Austral\AdminBundle\Security\ActionSanitizer:
     arguments:
       $requestStack: '@request_stack'
@@ -207,6 +249,7 @@ services:
       $listPage: '@Austral\AdminBundle\Page\ListPage'
       $formPage: '@Austral\AdminBundle\Page\FormPage'
       $entityActions: '@Austral\AdminBundle\Page\EntityActions'
+      $batchActions: '@Austral\AdminBundle\Page\BatchActions'
       $query: '@Austral\AdminBundle\Page\EntityQuery'
       $exporter: '@Austral\AdminBundle\Export\Exporter'
       $dashboardPage: '@Austral\AdminBundle\Page\DashboardPage'

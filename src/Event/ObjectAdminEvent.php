@@ -19,7 +19,8 @@ use Symfony\Component\HttpFoundation\Request;
 /**
  * Austral Object Admin Event.
  *
- * An action on an entity of a module: delete, duplicate (with the source), toggle (with the field and the value).
+ * An action on an entity of a module: delete (once done, with what was done), duplicate (with the source), toggle (with
+ * the field and the value).
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
@@ -29,9 +30,10 @@ final class ObjectAdminEvent extends AdminEvent
    * @param Module      $module
    * @param Request     $request
    * @param object      $object
-   * @param object|null $source  The entity copied (duplicate)
-   * @param string|null $field   The field changed (toggle)
-   * @param mixed       $value   The new value (toggle)
+   * @param object|null $source   The entity copied (duplicate)
+   * @param string|null $field    The field changed (toggle)
+   * @param mixed       $value    The new value (toggle)
+   * @param string|null $deletion What was done (AdminEvents::DELETE_AFTER)
    */
   public function __construct(
     Module $module,
@@ -40,6 +42,7 @@ final class ObjectAdminEvent extends AdminEvent
     private readonly ?object $source = null,
     private readonly ?string $field = null,
     private readonly mixed $value = null,
+    private readonly ?string $deletion = null,
   ) {
     parent::__construct($module, $request);
   }
@@ -74,5 +77,16 @@ final class ObjectAdminEvent extends AdminEvent
   public function getValue(): mixed
   {
     return $this->value;
+  }
+
+  /**
+   * getDeletion
+   *
+   * @return string|null On AdminEvents::DELETE_AFTER, Deletion::DELETED or the status given to
+   *                     DeleteAdminEvent::replace() ("trashed"...); null on the other events
+   */
+  public function getDeletion(): ?string
+  {
+    return $this->deletion;
   }
 }
