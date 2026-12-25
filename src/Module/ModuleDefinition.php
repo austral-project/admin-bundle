@@ -50,6 +50,7 @@ use Symfony\Component\String\UnicodeString;
  *   disabled_actions: list<string>,
  *   download_formats: list<string>,
  *   security_key: string,
+ *   roles: array<string, string>,
  *   children: list<string>,
  *   variant_providers: list<string>
  * }
@@ -103,6 +104,7 @@ final class ModuleDefinition
       'disabled_actions' => [],
       'download_formats' => [],
       'security_key' => null,
+      'roles' => [],
       'children' => [],
       'variant_providers' => [],
     ];
@@ -390,6 +392,14 @@ final class ModuleDefinition
   public function getSecurityKey(): string
   {
     return $this->definition['security_key'];
+  }
+
+  /**
+   * @return array<string, string> Roles declared by the module, which are not those of an action: role => name
+   */
+  public function getRoles(): array
+  {
+    return $this->definition['roles'];
   }
 
   /**

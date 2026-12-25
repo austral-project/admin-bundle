@@ -21,7 +21,7 @@ design-bundle. No template has inline style or script without the nonce of the C
 - PHP 8.4 or higher
 - Symfony 7.4
 - Doctrine ORM 3
-- austral/http-bundle, tools-bundle, design-bundle, entity-bundle, form-bundle, list-bundle, filter-bundle and security-bundle 4
+- austral/http-bundle, tools-bundle, design-bundle, entity-bundle, entity-file-bundle, form-bundle, list-bundle, filter-bundle and security-bundle 4
 
 ## Installation
 
@@ -33,11 +33,22 @@ With the [Austral recipes](https://github.com/austral-project/recipes), Flex reg
 `config/packages/austral_admin.yaml` and `config/routes/austral_admin.yaml`, then displays the firewall to add in
 `config/packages/security.yaml` (below).
 
-If you do not use Symfony Flex, register the bundle in `config/bundles.php` (with the Austral bundles it needs):
+If you do not use Symfony Flex, register the bundle in `config/bundles.php`, with the bundles it needs:
 
 ```php
 return [
-    // ...
+    // FrameworkBundle, TwigBundle, DoctrineBundle...
+    Symfony\Bundle\SecurityBundle\SecurityBundle::class => ['all' => true],
+    Symfony\UX\TwigComponent\TwigComponentBundle::class => ['all' => true],
+    Austral\ToolsBundle\AustralToolsBundle::class => ['all' => true],
+    Austral\EntityBundle\AustralEntityBundle::class => ['all' => true],
+    Austral\HttpBundle\AustralHttpBundle::class => ['all' => true],
+    Austral\EntityFileBundle\AustralEntityFileBundle::class => ['all' => true],
+    Austral\FormBundle\AustralFormBundle::class => ['all' => true],
+    Austral\ListBundle\AustralListBundle::class => ['all' => true],
+    Austral\FilterBundle\AustralFilterBundle::class => ['all' => true],
+    Austral\SecurityBundle\AustralSecurityBundle::class => ['all' => true],
+    Austral\DesignBundle\AustralDesignBundle::class => ['all' => true],
     Austral\AdminBundle\AustralAdminBundle::class => ['all' => true],
 ];
 ```
@@ -268,7 +279,7 @@ austral_admin:
     modules:
         pages:
             name:               Pages
-            picto:              austral-picto-file
+            picto:              austral-picto/file
             class:              App\Admin\PageAdmin              # Admin service (or class)
             entity_manager:     app.entity_manager.page          # service id of an Austral entity manager
             sortable:           true                             # field "position" (or the name of the field)
@@ -283,26 +294,30 @@ austral_admin:
                 archive:
                     method:     archive
                     picto:      austral-picto/trash
-                    post:       true                             # a form in POST with the CSRF token of the admin
+                    post:       true                             # POST only, with the CSRF token of the admin
                     confirm:    confirm.archive                  # question of the confirmation modal
             disabledActions:    [ duplicate ]
             navigation:
                 position:       10
+            tile:
+                position:       5
         security:
             children:
-                users:          { enabled: false }               # a module of the bundle, disabled
+                user:           { enabled: false }               # a module of a bundle, disabled (its key, not its route)
 ```
 
 | Key | Default | |
 |---|---|---|
 | `enabled` | `true` | `false` removes the module and its children |
 | `name` | the key | Name of the module (roles, logs); the translations are `pages.names.<key>.singular` / `.plural`, the key being the path in camel case (`securityAdminUsers`) |
-| `picto`, `pictoTile` | `null` | CSS classes of the navigation and of the tiles |
-| `route` | the key | Segment of the URL; the path of a module is the routes of its parents and its route (`security/admin-users`) |
+| `picto` | `null` | Picto of the navigation and of the headband, with its folder (`austral-picto/file`) |
+| `pictoTile` | the `picto` | Picto of the tile: an illustration of design-bundle without folder (`folder`, `cart`), or a picto with its folder |
+| `route` | the key | Segment of the URL; the path of a module is the routes of its parents and its route (`security/admin-users`). At the root, `login`, `logout`, `me`, `password` and `two-factor` are refused: they are pages of the admin |
 | `class` | `null` | Admin class (service id or class) |
 | `entity_manager` | `null` | Service id of an entity manager (`EntityManagerORMInterface`) |
 | `entity` | from the entity manager | Entity class, when the entity manager does not give it (`$class` argument) |
-| `navigation` | `{ enabled: true, position: 0 }` | |
+| `navigation` | `{ enabled: true, position: 0 }` | Item of the menu: `enabled: false` hides it, the lowest position first |
+| `tile` | `{ enabled: true, position: 0 }` | Tile on the dashboard (a module at the root shown in the menu) or in its container: `enabled: false` hides it; `position` orders the tiles of the dashboard, those of a container follow `navigation.position` |
 | `translate` | `null` | Gender of the translations (`male_v`, `female_c`...), parameter `%module_gender%` |
 | `sortable` | `false` | `true` (field `position`) or the position field: the list gets a column of handles and its rows are sorted by drag and drop (the new order is sent at each move; the entities of the module are renumbered 1, 2, 3..., a page keeping its place among the others; right to edit) |
 | `truncate` | `false` | |
@@ -311,6 +326,7 @@ austral_admin:
 | `disabledActions` | `[]` | `create`, `edit`, `duplicate`, `delete`, `truncate`, `toggle` (`change`), `sort`, `export` (`download`), an extra action |
 | `downloadFormats` | `[]` | `csv`, `json`, `xlsx`: no export without format |
 | `security_key` | the path | Base of the roles |
+| `roles` | `{}` | Other roles, which are not those of an action: role => name, `false` to remove one (see [Rights](#rights)) |
 | `children` | `[]` | Modules under this one (4 levels) |
 
 Three kinds of modules:
@@ -320,7 +336,9 @@ Three kinds of modules:
 - **container module**: neither, it shows the tiles of its children.
 
 The configuration is read once, when the container is compiled: an unknown entity manager, a missing Admin, an
-unknown action or format fails there.
+unknown action or format, a route used by a page of the admin fails there. An action of the project (`actions`,
+`extendActions`) cannot have the name of an action of the admin (`create`, `edit`, `export`...), nor its name of the 3.1
+(`change`, `download`, `sortable`).
 
 ### Extra actions
 
@@ -334,13 +352,15 @@ existing entity, when the user has its role; its label is `actions.<action>` (do
 | `picto` | `null` | Picto of the buttons (`austral-picto/eye`) |
 | `target` | `null` | `_self`, `_blank`, `_parent` or `_top`; `_blank` opens a new tab and is never loaded by the ReloadTrigger module (`is_internal` false) |
 | `is_internal` | `true` | `false`: a normal link, not loaded by the ReloadTrigger module |
-| `post` | `false` | `true`: a button sending a form in POST with the CSRF token of the admin, not a link (no `target`) |
+| `post` | `false` | `true`: a button sending a form in POST with the CSRF token of the admin, not a link (no `target`); the route only answers to a POST, with this token |
 | `confirm` | `null` | Translation key of the question of the confirmation modal (domain `austral`); needs `post: true` |
 
 The compilation of the container fails for `post: true` with a `target` (a POST action is the button of a form, not
 a link), for `confirm` without `post: true` (the confirmation modal sends a form in POST), and for an unknown key or a
 wrong type, also in `#[AsAdminModule]`. Only `_blank` makes an action external: an action to another site with
-another target needs `is_internal: false`. `ModuleDefinition::getExtendActionOptions()` gives these options by
+another target needs `is_internal: false`. An action that changes data needs `post: true`: its route refuses a GET (405)
+and a POST without the token (403). Without `post`, the route also answers to a GET, without token: the method must not
+change anything on a GET. `ModuleDefinition::getExtendActionOptions()` gives these options by
 action (`picto`, `target`, `is_internal`, `post`, `confirm`); `getExtendActions()` gives the methods.
 
 ### Modules declared by attribute
@@ -438,6 +458,27 @@ final class PageAdmin extends Admin
 }
 ```
 
+> The admin checks the CSRF token of the extra actions (`extendActions`), not the one of the pages of a page module
+> (`actions`), which may have a Symfony form with its own token. A page that changes data without such a form checks the
+> token of the admin itself, with `CsrfGuard` (injected in the constructor), and does nothing on a GET:
+
+```php
+public function purge(PageAdminEvent $event): void
+{
+    if ($event->getRequest()->isMethod('POST')) {
+        $this->csrf->check($event->getRequest()); // Austral\AdminBundle\Security\CsrfGuard: 403 without the token
+        // ...
+    }
+}
+```
+
+```twig
+<form method="post" action="{{ austral_admin_module_url(module, 'purge') }}">
+    <input type="hidden" name="_token" value="{{ austral_admin_csrf_token() }}">
+    <button>{{ 'actions.purge'|trans({}, 'austral') }}</button>
+</form>
+```
+
 An Admin is a service tagged `austral.admin` (automatic for the classes of the application that extend `Admin`):
 it receives its dependencies in its constructor and keeps no state of a request, everything comes with the
 events. A class that is not a service is registered without arguments.
@@ -449,7 +490,10 @@ other events: `event => method`, `[method, priority]` or a list of them; protect
   export, delete all, edit, extra actions, duplicate, delete; remove them with `removeAction()` /
   `removeRowAction()`), the sections (`addSection()`, one query, pagination and filter group each) and the number
   by page (`setPerPage()`). Without column, the entities are shown as strings. The label of a section is its title,
-  above its number of elements.
+  above its number of elements. The identifier of the entity is added as last order of the query, so that an entity is not
+  on two pages; not to a query with `DISTINCT` or `GROUP BY`, nor for a composite identifier.
+- **Export** (`downloadFormats`): the entities of every section, without pagination. The buttons send the filters of the
+  list to the export, the group `default` only: the filters of a section are not applied.
 - **Sort** (`sortable`): the handles are a first column `sort` (`ListConfigurator::SORT_COLUMN`) added to the list,
   sortable through its `body_attr`. A list with children is sortable in the layout `list` of list-bundle only, level by
   level (never a table with children). An Admin can give its own column `sort` (its own handles, with the class
@@ -620,6 +664,23 @@ evaluated when they are asked, not for every module on every request.
 `php bin/console austral:admin:roles` creates the roles of the modules missing in the database (`--dry-run` to
 list them); the form of the groups also creates a role when it is given.
 
+A role that is not the one of an action (a right checked by the code of a bundle or of the project) is declared by a
+module, in YAML or with the argument `roles` of `#[AsAdminModule]`:
+
+```yaml
+austral_admin:
+    modules:
+        shop:
+            roles:
+                ROLE_SHOP_VIP: vip-access       # role: name
+```
+
+The command creates it with the others (name "Shop - vip-access"), and the form of the groups shows it with the actions
+of the module, with the label `roles.vip-access` (domain `austral`). `ROLE_SHOP_VIP: false` removes the role declared by
+a bundle; a disabled module declares none. A role that is already the one of an action, or declared by another module,
+is given once. The compilation fails for a role that is not `ROLE_` followed by capital letters, digits and `_`, and for
+the roles of the types of users (`ROLE_ROOT`, `ROLE_ADMIN_ACCESS`, `ROLE_USER_ACCESS`).
+
 ## URLs
 
 | Route | Path | Method |
@@ -644,7 +705,7 @@ list them); the form of the groups also creates a role when it is given.
 | `….toggle` | `/pages/{id}/toggle/{field}?value=…` | POST + CSRF |
 | `….sort` | `/pages/sort` (`ids[]` in the new order) | POST + CSRF |
 | `….export` | `/pages/export.{format}` | GET |
-| `….<extra action>` | `/pages/{id}/publish` | GET, POST (+ CSRF) |
+| `….<extra action>` | `/pages/{id}/publish` | GET, POST (+ CSRF); POST + CSRF only with `post: true` |
 | `….variants<level>` | `/products`, `/products/{variant0}` | GET |
 
 In a route name the `/` of the path is a `.` (`austral_admin.module.security.users.edit`). With
@@ -776,7 +837,8 @@ Before doing it:
   the new password at least 8 characters with a lowercase, an uppercase and a digit.
 - **Two-factor authentication** (`security.two_factor: true`): see the next section.
 - **Mails**: with symfony/mailer and `mail.from`, the links are sent by mail (templates `email/*.html.twig`).
-  Without, listen to `SecurityEvents::PASSWORD_RESET_REQUESTED` and `LOGIN_LINK_REQUESTED`.
+  Without, listen to `SecurityEvents::PASSWORD_RESET_REQUESTED` and `LOGIN_LINK_REQUESTED`. A link that cannot be sent is
+  logged (level `error`): the page gives the same answer, it does not reveal that the account exists.
 - **Theme of the interface**: the account menu of the header has a switcher (automatic, light, dark) that applies
   the theme at once and saves it for the user of the session (`POST /me/theme`, CSRF token of the admin).
 - **My account** (`/me`): name, email, username, language, theme and password, the current password required to change it. It is
@@ -914,11 +976,14 @@ use Austral\AdminBundle\Dashboard\Tile;
 
 public function dashboard(DashboardEvent $event): void
 {
-    $event->addTile(new Tile('orders', 'dashboard.tiles.orders', $count, $ordersUrl, 'cart', 4, ['count' => $count]))
+    $event->addTile(new Tile('orders', 'dashboard.tiles.orders', $count, $ordersUrl, 'cart', 4, ['%count%' => $count]))
         ->addStatus(new Status('payments', 'dashboard.statuses.payments', $this->payments->isEnabled()))
         ->addAction(new Action('order', 'dashboard.actions.order', $createOrderUrl, 'austral-picto/plus'));
 }
 ```
+
+The parameters of the texts are written between `%`, as in the translation (`%count%`). They also work in an ICU file
+(`austral+intl-icu.en.yaml`), where the text has `{count}`.
 
 The page module `status-configuration` shows the checks of
 `AdminEvents::CONFIGURATION_CHECK` (`ConfigurationCheck`: HTTPS, environment, debug, mails, login link, and the

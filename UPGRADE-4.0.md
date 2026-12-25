@@ -13,9 +13,9 @@
 + "austral/admin-bundle": "^4.0"
 ```
 
-All `austral/*` packages must be upgraded to `^4.0` at the same time. admin-bundle depends on http-bundle, tools-bundle and
-design-bundle, no longer on entity-file-bundle and notify-bundle: require the ones the application uses. Enable
-`Austral\HttpBundle\AustralHttpBundle`, `Symfony\UX\TwigComponent\TwigComponentBundle` and
+All `austral/*` packages must be upgraded to `^4.0` at the same time. admin-bundle depends on http-bundle, tools-bundle,
+design-bundle and entity-file-bundle, no longer on notify-bundle: require it if the application uses it. Enable
+`Austral\HttpBundle\AustralHttpBundle`, `Austral\EntityFileBundle\AustralEntityFileBundle`, `Symfony\UX\TwigComponent\TwigComponentBundle` and
 `Austral\DesignBundle\AustralDesignBundle` before `AustralAdminBundle` in `config/bundles.php` (Flex does it),
 and install the assets (`bin/console assets:install`). For the XLSX export, require `phpoffice/phpspreadsheet`; for the security mails, `symfony/mailer`.
 
@@ -111,7 +111,15 @@ The modules move from the parameter `austral_admin.modules.<bundle>` to the conf
 +     archive: { method: archive, post: true, confirm: confirm.archive }
 ```
 
-  `post: true` with a `target`, and `confirm` without `post: true`, fail at the compilation of the container.
+  `post: true` with a `target`, and `confirm` without `post: true`, fail at the compilation of the container. The route
+  of an action with `post: true` only answers to a POST with the CSRF token of the admin (405 on a GET): use it for every
+  action that changes data, and replace the links to it by a form.
+- An action (`actions`, `extendActions`) cannot be named `change`, `download` or `sortable`, the names of the 3.1 of
+  `toggle`, `export` and `sort`: rename it, with its role (`ROLE_<MODULE>_<ACTION>`) and its translations.
+- A module at the root cannot have the route `login`, `logout`, `me`, `password` or `two-factor`, used by the pages of
+  the admin: give it another `route`, and keep its roles with `security_key`.
+- A list is always sorted by the identifier of the entity in the end: give an order in `configureQuery()` or `sortable`
+  when the order of the insertion was expected.
 
 The paths and the roles do not change: the groups of the database keep their rights.
 
@@ -154,7 +162,8 @@ and the mappers.
 | `ADMIN_EVENT_HTTP_CACHE_*`, `LIST_DASHBOARD` | removed |
 
 An extra action (`extendActions`) or an action of a page module is a method receiving a `PageAdminEvent`: it sets
-a response, or a template and its variables. A POST needs the CSRF token of the admin.
+a response, or a template and its variables. A POST of an extra action needs the CSRF token of the admin; the action of a
+page module checks its token itself (`CsrfGuard::check()`, or a Symfony form).
 
 ### Actions of the list and of the form
 
@@ -343,7 +352,8 @@ of `save()` creates the translation first).
   (`Austral\SecurityBundle\Bridge\Admin`), added when both bundles are enabled; see its UPGRADE-4.0.
 - `Listener\Security\AuthenticationListener` is removed: the login is handled by the firewall.
 - The command `austral:admin:roles` creates the missing roles of the modules; the form of the groups creates a
-  role when it is given.
+  role when it is given. A role of the project that is not the one of an action is declared in the option `roles` of a
+  module (see the README, "Rights").
 - The users have the columns `two_factor_*`: run `doctrine:migrations:diff` and `doctrine:migrations:migrate`, **even
   without the two-factor authentication** (see the UPGRADE-4.0 of security-bundle).
 - The email, the username and the password of the user of the session are changed in "my account" only:

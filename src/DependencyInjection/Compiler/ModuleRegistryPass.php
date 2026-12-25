@@ -22,6 +22,7 @@ use Austral\AdminBundle\Module\ModuleAction;
 use Austral\AdminBundle\Module\ModuleDefinition;
 use Austral\AdminBundle\Module\ModuleFactory;
 use Austral\AdminBundle\Module\ModuleRegistry;
+use Austral\AdminBundle\Routing\AdminRouteLoader;
 use Austral\AdminBundle\Routing\AdminUrlGenerator;
 use Austral\AdminBundle\Variant\ModuleVariantProviderInterface;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -168,7 +169,8 @@ final class ModuleRegistryPass implements CompilerPassInterface
           $node[$key]['children'] ??= [];
           $node = &$node[$key]['children'];
         }
-        $node[end($keys)] = $module->toConfig((string) $id);
+        // The classes of its children may have been read before
+        $node[end($keys)] = $module->toConfig((string) $id) + ($node[end($keys)] ?? []);
         unset($node);
       }
     }
@@ -204,6 +206,10 @@ final class ModuleRegistryPass implements CompilerPassInterface
     if (!\is_string($route) || !preg_match(self::SEGMENT, $route))
     {
       throw new InvalidArgumentException(\sprintf('The route "%s" of the admin module "%s" must contain only letters, digits, "_" and "-".', \is_string($route) ? $route : get_debug_type($route), $key));
+    }
+    if (null === $parent && \in_array($route, AdminRouteLoader::reservedSegments(), true))
+    {
+      throw new InvalidArgumentException(\sprintf('The admin module "%s" cannot have the route "%s", used by the pages of the admin (%s): give it another "route".', $key, $route, implode(', ', AdminRouteLoader::reservedSegments())));
     }
     $path = null !== $parent ? "{$parent}/{$route}" : $route;
     if (isset($definitions[$path]))
@@ -262,6 +268,7 @@ final class ModuleRegistryPass implements CompilerPassInterface
       'disabled_actions' => $this->disabledActions($module['disabledActions'] ?? [], $path),
       'download_formats' => null !== $entityManager ? $this->formats($module['downloadFormats'] ?? [], $path) : [],
       'security_key' => $this->string($module['security_key'] ?? null) ?? $path,
+      'roles' => array_filter($module['roles'] ?? [], 'is_string'),
       'children' => [],
       'variant_providers' => [],
     ];
@@ -365,9 +372,9 @@ final class ModuleRegistryPass implements CompilerPassInterface
     {
       $method = \is_array($method) && !$page ? ($method['method'] ?? null) : $method;
       $name = strtolower((string) $name);
-      if (!preg_match('/^[a-z][a-z0-9_-]*$/', $name) || \in_array($name, ModuleAction::ENTITY, true) || str_starts_with($name, AdminUrlGenerator::VARIANTS_ROUTE) || (!$page && ModuleDefinition::PAGE_INDEX === $name))
+      if (!preg_match('/^[a-z][a-z0-9_-]*$/', $name) || \in_array($name, ModuleAction::ENTITY, true) || isset(ModuleAction::ALIASES[$name]) || str_starts_with($name, AdminUrlGenerator::VARIANTS_ROUTE) || (!$page && ModuleDefinition::PAGE_INDEX === $name))
       {
-        throw new InvalidArgumentException(\sprintf('The action "%s" of the admin module "%s" is not a valid name (lowercase letters, digits, "_", "-"; not a name of the admin: %s).', $name, $path, implode(', ', ModuleAction::ENTITY)));
+        throw new InvalidArgumentException(\sprintf('The action "%s" of the admin module "%s" is not a valid name (lowercase letters, digits, "_", "-"; not a name of the admin: %s).', $name, $path, implode(', ', [...ModuleAction::ENTITY, ...array_keys(ModuleAction::ALIASES)])));
       }
       if (!\is_string($method) || '' === $method)
       {

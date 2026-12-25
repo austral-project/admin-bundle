@@ -152,6 +152,57 @@ final class SecurityMailListenerTest extends TestCase
   }
 
   /**
+   * linkErrors
+   *
+   * @return iterable<string, array{\Exception}>
+   */
+  public static function linkErrors(): iterable
+  {
+    yield 'the server does not answer' => [new TransportException('Connection refused')];
+    yield 'the queue of the mails does not answer' => [new \RuntimeException('Redis is down')];
+  }
+
+  /**
+   * testALinkThatCannotBeSentIsLogged
+   * The page of the request answers the same way for an unknown account: an exception would reveal the account.
+   *
+   * @param \Exception $exception
+   *
+   * @return void
+   */
+  #[DataProvider('linkErrors')]
+  public function testALinkThatCannotBeSentIsLogged(\Exception $exception): void
+  {
+    $mailer = $this->createStub(MailerInterface::class);
+    $mailer->method('send')->willThrowException($exception);
+    $logger = new class extends AbstractLogger {
+      /** @var list<mixed> */
+      public array $exceptions = [];
+
+      /**
+       * {@inheritDoc}
+       *
+       * @param mixed              $level
+       * @param string|\Stringable $message
+       * @param array<mixed>       $context
+       */
+      public function log($level, $message, array $context = []): void
+      {
+        $this->exceptions[] = $context['exception'] ?? null;
+      }
+    };
+    $user = new User();
+    $user->setEmail('jane@austral.dev')->setUsername('jane')->setLanguage('en');
+    $expiresAt = new \DateTimeImmutable('+1 hour');
+    $listener = new SecurityMailListener($mailer, $this->twig(), 'admin@austral.dev', logger: $logger);
+
+    $listener->onPasswordResetRequested(new PasswordResetRequestedEvent($user, 'token', 'https://example.com/reset/token', $expiresAt));
+    $listener->onLoginLinkRequested(new LoginLinkRequestedEvent($user, 'https://example.com/login/check?hash=x', $expiresAt));
+
+    self::assertSame([$exception, $exception], $logger->exceptions);
+  }
+
+  /**
    * twig
    *
    * @return Environment

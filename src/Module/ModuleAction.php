@@ -68,7 +68,8 @@ final class ModuleAction
   ];
 
   /**
-   * Names of the 3.1 accepted in "disabledActions".
+   * Names of the 3.1 accepted in "disabledActions"; an action of the project cannot have one of them
+   * (ModuleRegistryPass).
    */
   public const array ALIASES = [
     'change' => self::TOGGLE,

@@ -20,7 +20,7 @@ use Austral\AdminBundle\Module\ModuleRegistry;
  * Austral Role Tree.
  *
  * The roles of the modules, in the order of the navigation, for the form of the groups and the command
- * austral:admin:roles.
+ * austral:admin:roles: those of their actions, then those they declare ("roles").
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
  */
@@ -34,7 +34,7 @@ final class RoleTree
   }
 
   /**
-   * @return list<array{definition: ModuleDefinition, depth: int, roles: array<string, string>}> Depth first
+   * @return list<array{definition: ModuleDefinition, depth: int, roles: array<string, string>}> Depth first, role => action (or name of a declared role)
    */
   public function modules(): array
   {
@@ -48,6 +48,17 @@ final class RoleTree
       }
     };
     $walk($this->registry->roots(), 0);
+
+    // A declared role that is already the one of an action, or declared by another module, is given once
+    $known = array_merge(...array_column($modules, 'roles'));
+    foreach ($modules as $index => $module)
+    {
+      foreach (array_diff_key($module['definition']->getRoles(), $known) as $role => $name)
+      {
+        $modules[$index]['roles'][$role] = $name;
+        $known[$role] = $name;
+      }
+    }
 
     return $modules;
   }

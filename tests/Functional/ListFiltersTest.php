@@ -117,6 +117,34 @@ final class ListFiltersTest extends AdminWebTestCase
     self::assertStringNotContainsString('is-open', (string) $crawler->filter('#austral-admin-filters-archive')->attr('class'));
   }
 
+  public function testTheExportGetsTheFiltersOfTheList(): void
+  {
+    $this->page('Alpha');
+    $this->page('Beta');
+
+    $crawler = $this->client->request('GET', '/austral-admin/pages?page=1&filters[default][search]=alp&filters[archive][search]=bet');
+    self::assertResponseIsSuccessful();
+    $url = (string) $crawler->filter('a[href*="export.csv"]')->attr('href');
+    parse_str((string) parse_url($url, \PHP_URL_QUERY), $query);
+    self::assertSame(['filters' => ['default' => ['search' => 'alp']]], $query, 'The group read by the export, without the page.');
+
+    $this->client->request('GET', $url);
+    self::assertResponseIsSuccessful();
+    $csv = $this->client->getInternalResponse()->getContent();
+    self::assertStringContainsString('Alpha', $csv);
+    self::assertStringNotContainsString('Beta', $csv);
+  }
+
+  public function testTheExportWithoutFilterHasNoParameter(): void
+  {
+    foreach (['', '?page=1', '?filters=x', '?filters[default]=x'] as $query)
+    {
+      $crawler = $this->client->request('GET', '/austral-admin/pages'.$query);
+      self::assertResponseIsSuccessful($query);
+      self::assertSame('/austral-admin/pages/export.csv', $crawler->filter('a[href*="export.csv"]')->attr('href'));
+    }
+  }
+
   public function testWithoutFiltersNoColumn(): void
   {
     $crawler = $this->client->request('GET', '/austral-admin/tree');

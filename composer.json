@@ -27,6 +27,7 @@
     "austral/contracts": "^4.0",
     "austral/design-bundle": "^4.0",
     "austral/entity-bundle": "^4.0",
+    "austral/entity-file-bundle": "^4.0",
     "austral/filter-bundle": "^4.0",
     "austral/form-bundle": "^4.0",
     "austral/http-bundle": "^4.0",
@@ -66,7 +67,6 @@
     "symfony/ux-twig-component": "^2.0"
   },
   "require-dev": {
-    "austral/entity-file-bundle": "^4.0",
     "austral/entity-translate-bundle": "^4.0",
     "doctrine/doctrine-bundle": "^2.15 || ^3.0",
     "friendsofphp/php-cs-fixer": "^3.64",

@@ -130,7 +130,9 @@ final class ListPage
 
   /**
    * defaultOrder
-   * The position of a sortable module when the query has no order.
+   * The position of a sortable module when the query has no order, then the identifier as last criterion: two entities
+   * of the same rank keep their place from one page to the next. A query with DISTINCT or GROUP BY, an entity with a
+   * composite identifier and a query already sorted by its identifier are kept as they are.
    *
    * @param QueryBuilder $queryBuilder
    * @param Module       $module
@@ -143,6 +145,24 @@ final class ListPage
     if (null !== $field && !$queryBuilder->getDQLPart('orderBy'))
     {
       $queryBuilder->orderBy(EntityQuery::ROOT_ALIAS.".{$field}", 'ASC');
+    }
+
+    $metadata = $module->getEntityManager()->getClassMetadata();
+    $identifiers = $metadata?->getIdentifier() ?? [];
+    if (null === $metadata || 1 !== \count($identifiers) || !$metadata->hasField($identifiers[0]))
+    {
+      return;
+    }
+    $select = implode(', ', array_map('strval', $queryBuilder->getDQLPart('select')));
+    if ($queryBuilder->getDQLPart('distinct') || $queryBuilder->getDQLPart('groupBy') || preg_match('/^\s*DISTINCT\b/i', $select))
+    {
+      return;
+    }
+    $identifier = EntityQuery::ROOT_ALIAS.".{$identifiers[0]}";
+    $orderBy = implode(', ', array_map('strval', $queryBuilder->getDQLPart('orderBy')));
+    if (!preg_match('/(?<![\w.])'.preg_quote($identifier, '/').'(?![\w.])/', $orderBy))
+    {
+      $queryBuilder->addOrderBy($identifier, 'ASC');
     }
   }
 

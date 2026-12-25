@@ -84,6 +84,30 @@ final class AdminRoutingTest extends TestCase
     self::assertEquals([new ContainerParametersResource(['austral_admin.routes_hash' => 'hash'])], $routes->getResources());
   }
 
+  public function testAPostActionHasAPostRoute(): void
+  {
+    $options = ['picto' => null, 'target' => null, 'is_internal' => true, 'post' => true, 'confirm' => null];
+    $registry = new ModuleRegistry([
+      'pages' => ModuleDefinitions::raw('pages', ['admin' => 'a', 'entity_manager' => 'em', 'extend_actions' => ['archive' => 'archive', 'preview' => 'preview'], 'extend_action_options' => ['archive' => $options, 'preview' => ['post' => false] + $options]]),
+    ]);
+    $routes = new AdminRouteLoader($registry, '/admin/')->load('.', AdminRouteLoader::TYPE);
+
+    self::assertSame(['POST'], $routes->get('austral_admin.module.pages.archive')?->getMethods());
+    self::assertSame(['GET', 'POST'], $routes->get('austral_admin.module.pages.preview')?->getMethods());
+  }
+
+  public function testTheReservedSegmentsAreThoseOfThePagesOfTheAdmin(): void
+  {
+    $segments = [];
+    foreach (new AdminRouteLoader(new ModuleRegistry([]), '')->load('.', AdminRouteLoader::TYPE) as $route)
+    {
+      $segments[] = explode('/', $route->getPath())[1];
+    }
+
+    self::assertEqualsCanonicalizing(array_values(array_unique(array_filter($segments))), AdminRouteLoader::reservedSegments());
+    self::assertEqualsCanonicalizing(['login', 'logout', 'password', 'me', 'two-factor'], AdminRouteLoader::reservedSegments());
+  }
+
   public function testEveryRouteGoesThroughTheAdminHttpEvent(): void
   {
     foreach ($this->routes(['fr', 'en']) as $name => $route)

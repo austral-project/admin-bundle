@@ -3,12 +3,12 @@
  #
  # (c) Austral <support@austral.dev>
  #
- # Languages of the content of an entity module (austral_admin.languages.content). Variables: module, action,
- # parameters.
+ # Languages of the content of an entity module (austral_admin.languages.content). Variables: module (null on a page
+ # without module, the dashboard: nothing is displayed), action, parameters.
  #}
 {%- trans_default_domain 'austral' -%}
 {%- set languages = austral_admin.languages.content -%}
-{%- if languages and module.definition.isEntity() -%}
+{%- if languages and module and module.definition.isEntity() -%}
   <nav class="austral-admin-languages" aria-label="{{ 'languages.title'|trans }}">
     <ul>
       {%- for language in languages -%}

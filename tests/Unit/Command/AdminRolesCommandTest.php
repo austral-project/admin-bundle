@@ -168,6 +168,27 @@ final class AdminRolesCommandTest extends TestCase
   }
 
   /**
+   * testTheDeclaredRolesAreCreatedAndListed
+   *
+   * @return void
+   */
+  public function testTheDeclaredRolesAreCreatedAndListed(): void
+  {
+    $registry = new ModuleRegistry(['shop' => ModuleDefinitions::raw('shop', ['name' => 'Shop', 'roles' => ['ROLE_SHOP_VIP' => 'vip-access'], 'navigation' => ['enabled' => true, 'position' => 1]])]);
+    $dryRun = self::tester($registry, $this->roles([]));
+
+    self::assertSame(Command::SUCCESS, $dryRun->execute(['--dry-run' => true]));
+    self::assertStringContainsString('ROLE_SHOP_VIP Shop - vip-access', self::display($dryRun));
+
+    $roles = $this->roles(['ROLE_SHOP' => 'Shop - list']);
+    $roles->expects(self::once())->method('create')->willReturn($role = new Role());
+    $tester = self::tester($registry, $roles);
+
+    self::assertSame(Command::SUCCESS, $tester->execute([]));
+    self::assertSame(['ROLE_SHOP_VIP', 'Shop - vip-access'], [$role->getRole(), $role->getName()]);
+  }
+
+  /**
    * roles
    *
    * The entity manager of the roles, with the roles of the database.

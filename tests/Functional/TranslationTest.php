@@ -31,8 +31,7 @@ use Symfony\Component\HttpFoundation\RequestStack;
 final class TranslationTest extends AdminWebTestCase
 {
   /**
-   * A page of the admin with the CSRF token (the dashboard fails with languages of the content and strict variables:
-   * _languages.html.twig reads "module.definition" on a page without module).
+   * A page of the admin with the CSRF token.
    */
   private const string LIST_URL = '/austral-admin/posts';
 
@@ -50,6 +49,22 @@ final class TranslationTest extends AdminWebTestCase
   {
     // The list of the posts only: no right of edition
     return ['ROLE_POSTS'];
+  }
+
+  public function testOnlyTheEntityModulesHaveTheLanguagesOfTheContent(): void
+  {
+    $this->login('root');
+
+    // The dashboard has no module: _languages.html.twig read "module.definition" of null (500 with strict variables)
+    foreach (['/austral-admin/', '/austral-admin/library', '/austral-admin/status-configuration', '/austral-admin/me'] as $url)
+    {
+      $crawler = $this->client->request('GET', $url);
+      self::assertResponseIsSuccessful($url);
+      self::assertCount(0, $crawler->filter('a[hreflang]'), "No language of the content on {$url}.");
+    }
+
+    $crawler = $this->client->request('GET', self::LIST_URL);
+    self::assertSame(['en', 'fr'], $crawler->filter('a[hreflang]')->each(static fn ($link): ?string => $link->attr('hreflang')));
   }
 
   public function testTheEditionInALanguageWithoutTranslationOffersToCreateIt(): void

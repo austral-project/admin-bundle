@@ -15,6 +15,7 @@ namespace Austral\AdminBundle\Security;
 
 use Austral\AdminBundle\Module\ModuleAction;
 use Austral\AdminBundle\Module\ModuleDefinition;
+use Austral\SecurityBundle\Entity\Interfaces\UserInterface;
 use Symfony\Component\String\UnicodeString;
 
 /**
@@ -27,6 +28,20 @@ use Symfony\Component\String\UnicodeString;
  */
 final class ModuleRoles
 {
+  /**
+   * Whether a role can be declared by a module (option "roles"): ROLE_ then capital letters, digits and "_", as in the
+   * form of the roles. The roles of the types of users are refused: they are given by the type, never by a group.
+   *
+   * @param string $role
+   *
+   * @return bool
+   */
+  public static function isDeclarable(string $role): bool
+  {
+    return 1 === preg_match('/^ROLE_[A-Z0-9_]+$/D', $role)
+      && !\in_array($role, [UserInterface::ROLE_ROOT, UserInterface::ROLE_ADMIN_ACCESS, UserInterface::ROLE_USER_ACCESS], true);
+  }
+
   /**
    * @param string $securityKey
    *

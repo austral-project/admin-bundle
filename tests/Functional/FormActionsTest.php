@@ -384,6 +384,32 @@ final class FormActionsTest extends AdminWebTestCase
   }
 
   /**
+   * testAPostActionOnlyAnswersToAPostWithTheToken
+   * "post: true": a link (from another site, a mail) cannot run the action.
+   *
+   * @return void
+   */
+  public function testAPostActionOnlyAnswersToAPostWithTheToken(): void
+  {
+    $page = $this->page('Alpha');
+    $this->login('root');
+    $token = $this->csrfToken();
+    $url = "/austral-admin/pages/{$page->getId()}/touch";
+
+    $this->client->request('GET', $url);
+    self::assertResponseStatusCodeSame(405);
+    $this->client->request('GET', $url, ['_token' => $token]);
+    self::assertResponseStatusCodeSame(405, 'A GET is refused, even with the token.');
+    $this->client->request('POST', $url);
+    self::assertResponseStatusCodeSame(403);
+    self::assertFalse($this->reload($page)?->getIsPublished());
+
+    $this->client->request('POST', $url, ['_token' => $token]);
+    self::assertResponseRedirects('/published');
+    self::assertTrue($this->reload($page)?->getIsPublished());
+  }
+
+  /**
    * testTwoActionsOfTheSameNameAreRefused
    * An action of an ActionGroup is rendered next to the others in the headband: its name must be unique.
    *

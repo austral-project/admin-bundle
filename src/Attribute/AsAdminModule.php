@@ -53,6 +53,8 @@ final class AsAdminModule
    * @param list<string>                               $downloadFormats
    * @param array{enabled?: bool, position?: int}      $navigation
    * @param bool|string                                $sortable        true (field "position") or the position field
+   * @param array{enabled?: bool, position?: int}      $tile            Tile of the module on the dashboard and in its container
+   * @param array<string, string|false>                $roles           Other roles of the module, which are not those of an action: role => name
    */
   public function __construct(
     public readonly ?string $key = null,
@@ -73,6 +75,8 @@ final class AsAdminModule
     public readonly array $navigation = [],
     public readonly ?string $securityKey = null,
     public readonly bool $enabled = true,
+    public readonly array $tile = [],
+    public readonly array $roles = [],
   ) {
   }
 
@@ -120,7 +124,7 @@ final class AsAdminModule
     {
       $config['truncate'] = true;
     }
-    foreach (['actions', 'extendActions', 'disabledActions', 'downloadFormats', 'navigation'] as $key)
+    foreach (['actions', 'extendActions', 'disabledActions', 'downloadFormats', 'navigation', 'tile', 'roles'] as $key)
     {
       if ([] !== $this->{$key})
       {

@@ -33,5 +33,13 @@ final class AsAdminModuleTest extends TestCase
       ['enabled' => true, 'class' => 'app.admin', 'entity_manager' => 'em', 'sortable' => 'rank', 'truncate' => true, 'downloadFormats' => ['csv']],
       new AsAdminModule(entityManager: 'em', sortable: 'rank', truncate: true, downloadFormats: ['csv'])->toConfig('app.admin'),
     );
+    self::assertSame(
+      ['enabled' => true, 'class' => 'app.admin', 'navigation' => ['position' => 5], 'tile' => ['enabled' => false]],
+      new AsAdminModule(navigation: ['position' => 5], tile: ['enabled' => false])->toConfig('app.admin'),
+    );
+    self::assertSame(
+      ['enabled' => true, 'class' => 'app.admin', 'roles' => ['ROLE_SHOP_PRICES' => 'prices']],
+      new AsAdminModule(roles: ['ROLE_SHOP_PRICES' => 'prices'])->toConfig('app.admin'),
+    );
   }
 }

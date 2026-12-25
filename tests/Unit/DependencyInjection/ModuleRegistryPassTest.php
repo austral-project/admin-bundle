@@ -18,6 +18,7 @@ use Austral\AdminBundle\DependencyInjection\Compiler\ModuleRegistryPass;
 use Austral\AdminBundle\DependencyInjection\Configuration;
 use Austral\AdminBundle\Module\ModuleFactory;
 use Austral\AdminBundle\Module\ModuleRegistry;
+use Austral\AdminBundle\Routing\AdminRouteLoader;
 use Austral\AdminBundle\Tests\Fixtures\Admin\PageAdmin;
 use Austral\AdminBundle\Tests\Fixtures\Entity\Page;
 use Austral\AdminBundle\Tests\Fixtures\Variant\CategoryVariantProvider;
@@ -84,6 +85,22 @@ final class ModuleRegistryPassTest extends TestCase
     self::assertSame([], $definitions['website/web-pages']['variant_providers']);
   }
 
+  /**
+   * testTheRolesOfTheModules
+   *
+   * @return void
+   */
+  public function testTheRolesOfTheModules(): void
+  {
+    $definitions = self::definitions(self::container(
+      ['website' => ['roles' => ['ROLE_WEBSITE_PREVIEW' => 'preview', 'ROLE_WEBSITE_DRAFTS' => 'drafts']]],
+      ['website' => ['roles' => ['ROLE_WEBSITE_DRAFTS' => false]], 'articles' => []],
+    ));
+
+    self::assertSame(['ROLE_WEBSITE_PREVIEW' => 'preview'], $definitions['website']['roles'], 'false removes the role of a bundle.');
+    self::assertSame([], $definitions['articles']['roles']);
+  }
+
   public function testAnAdminClassThatIsNotAServiceIsRegistered(): void
   {
     $container = self::container(['tools' => ['class' => ToolAdmin::class, 'actions' => ['index' => 'index']]]);
@@ -115,6 +132,16 @@ final class ModuleRegistryPassTest extends TestCase
     yield 'same path' => [['pages' => [], 'other' => ['route' => 'pages']], 'Two admin modules'];
     yield 'page without index' => [['tools' => ['class' => ToolAdmin::class, 'actions' => ['refresh' => 'refresh']]], 'needs an action "index"'];
     yield 'reserved action' => [['pages' => ['class' => PageAdmin::class, 'entity_manager' => 'app.entity_manager.page', 'extendActions' => ['edit' => 'edit']]], 'not a valid name'];
+    foreach (['change', 'download', 'sortable'] as $alias)
+    {
+      yield "extra action with the 3.1 name {$alias}" => [['pages' => ['class' => PageAdmin::class, 'entity_manager' => 'app.entity_manager.page', 'extendActions' => [$alias => 'publish']]], "The action \"{$alias}\" of the admin module \"pages\" is not a valid name"];
+      yield "action of a page with the 3.1 name {$alias}" => [['tools' => ['class' => ToolAdmin::class, 'actions' => ['index' => 'index', $alias => 'refresh']]], "The action \"{$alias}\" of the admin module \"tools\" is not a valid name"];
+    }
+    foreach (AdminRouteLoader::reservedSegments() as $segment)
+    {
+      yield "route of the admin {$segment}" => [['pages' => ['route' => $segment]], "cannot have the route \"{$segment}\""];
+    }
+    yield 'key used by a page of the admin' => [['me' => []], 'cannot have the route "me"'];
     yield 'unknown format' => [['pages' => ['class' => PageAdmin::class, 'entity_manager' => 'app.entity_manager.page', 'downloadFormats' => ['pdf']]], 'is unknown'];
     yield 'list disabled' => [['pages' => ['class' => PageAdmin::class, 'entity_manager' => 'app.entity_manager.page', 'disabledActions' => ['list']]], 'cannot be disabled'];
   }
@@ -128,6 +155,13 @@ final class ModuleRegistryPassTest extends TestCase
     $this->expectException(\InvalidArgumentException::class);
     $this->expectExceptionMessage($message);
     self::definitions(self::container($modules));
+  }
+
+  public function testARouteOfTheAdminIsAllowedUnderAnotherModule(): void
+  {
+    $definitions = self::definitions(self::container(['website' => ['children' => ['login' => []]], 'me' => ['enabled' => false], 'password' => ['route' => 'passwords']]));
+
+    self::assertSame(['website', 'website/login', 'passwords'], array_keys($definitions));
   }
 
   public function testTheModulesOfTheAttributes(): void
@@ -144,6 +178,35 @@ final class ModuleRegistryPassTest extends TestCase
     self::assertSame(['catalog/category'], $definitions['catalog']['children']);
     self::assertSame(['csv'], $definitions['tags']['download_formats'], 'The attribute is repeatable.');
     self::assertSame(['publish' => 'publish'], $definitions['tags']['extend_actions']);
+  }
+
+  /**
+   * @return iterable<string, array{list<class-string>}>
+   */
+  public static function classOrders(): iterable
+  {
+    yield 'parent first' => [[ShopAdmin::class, ShelfAdmin::class, BoxAdmin::class]];
+    yield 'child first' => [[BoxAdmin::class, ShelfAdmin::class, ShopAdmin::class]];
+    yield 'parent in the middle' => [[ShelfAdmin::class, ShopAdmin::class, BoxAdmin::class]];
+  }
+
+  /**
+   * @param list<class-string> $classes
+   */
+  #[DataProvider('classOrders')]
+  public function testTheOrderOfTheClassesChangesNothing(array $classes): void
+  {
+    $container = self::container([]);
+    foreach ($classes as $class)
+    {
+      $container->register($class, $class)->addTag(AustralAdminExtension::TAG_ADMIN);
+    }
+    $definitions = self::definitions($container);
+
+    self::assertSame(['shop', 'shop/shelf', 'shop/shelf/box'], array_keys($definitions));
+    self::assertSame(['Shop', 'Shelf', 'Box'], array_column($definitions, 'name'));
+    self::assertSame(['shop/shelf'], $definitions['shop']['children']);
+    self::assertSame(['shop/shelf/box'], $definitions['shop/shelf']['children']);
   }
 
   public function testTheYamlWinsOverTheAttributes(): void

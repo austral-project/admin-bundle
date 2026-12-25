@@ -295,4 +295,4 @@ configuration:
     description:                                'The mails of the admin need symfony/mailer and "austral_admin.mail.from".'
   login_link:
     entitled:                                   Login link
-    description:                                'Enabled with "login_link" in the firewall and "austral_security.login_link.firewall".'
+    description:                                'Enabled with "austral_admin.security.login_link" and "login_link" in the firewall "austral_admin".'

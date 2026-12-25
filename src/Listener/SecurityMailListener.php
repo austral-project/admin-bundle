@@ -62,7 +62,7 @@ final class SecurityMailListener
    */
   public function onPasswordResetRequested(PasswordResetRequestedEvent $event): void
   {
-    $this->send($event->getUser(), 'email.password_reset.subject', '@AustralAdmin/email/password-reset.html.twig', [
+    $this->sendLink($event->getUser(), 'email.password_reset.subject', '@AustralAdmin/email/password-reset.html.twig', [
       'url' => $event->getUrl(),
       'expires_at' => $event->getExpiresAt(),
     ]);
@@ -75,7 +75,7 @@ final class SecurityMailListener
    */
   public function onLoginLinkRequested(LoginLinkRequestedEvent $event): void
   {
-    $this->send($event->getUser(), 'email.login_link.subject', '@AustralAdmin/email/login-link.html.twig', [
+    $this->sendLink($event->getUser(), 'email.login_link.subject', '@AustralAdmin/email/login-link.html.twig', [
       'url' => $event->getUrl(),
       'expires_at' => $event->getExpiresAt(),
     ]);
@@ -123,6 +123,30 @@ final class SecurityMailListener
     catch (TransportExceptionInterface|MimeExceptionInterface $exception)
     {
       $this->logger?->error('The mail of the change of the two-factor authentication was not sent.', ['exception' => $exception]);
+    }
+  }
+
+  /**
+   * sendLink
+   * Sends a link asked on a page of the firewall. The page answers the same way whether the account exists or not:
+   * whatever prevents the mail from leaving (server, address, transport of Messenger) is logged, never thrown.
+   *
+   * @param UserInterface        $user
+   * @param string               $subject  Translation key
+   * @param string               $template
+   * @param array<string, mixed> $vars
+   *
+   * @return void
+   */
+  private function sendLink(UserInterface $user, string $subject, string $template, array $vars): void
+  {
+    try
+    {
+      $this->send($user, $subject, $template, $vars);
+    }
+    catch (\Exception $exception)
+    {
+      $this->logger?->error('The mail "{subject}" of the pages of the firewall was not sent.', ['subject' => $subject, 'exception' => $exception]);
     }
   }
 

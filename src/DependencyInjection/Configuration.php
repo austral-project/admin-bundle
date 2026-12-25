@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Austral\AdminBundle\DependencyInjection;
 
+use Austral\AdminBundle\Security\ModuleRoles;
 use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
 use Symfony\Component\Config\Definition\Builder\NodeDefinition;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
@@ -262,6 +263,21 @@ final class Configuration implements ConfigurationInterface
           ->scalarPrototype()->end()
         ->end()
         ->scalarNode('security_key')->defaultNull()->info('Base of the roles, the path by default')->end()
+        ->arrayNode('roles')
+          ->info('Other roles, which are not those of an action: role => name (label "roles.<name>" in the form of the groups), false to remove one')
+          ->useAttributeAsKey('role')
+          ->normalizeKeys(false)
+          ->validate()
+            ->ifTrue(static fn (array $roles): bool => [] !== array_filter(array_keys($roles), static fn (int|string $role): bool => !ModuleRoles::isDeclarable((string) $role)))
+            ->thenInvalid('A role of a module must be "ROLE_" followed by capital letters, digits and "_", and not the role of a type of user (%s).')
+          ->end()
+          ->scalarPrototype()
+            ->validate()
+              ->ifTrue(static fn (mixed $value): bool => false !== $value && (!\is_string($value) || 1 !== preg_match('/^[a-z][a-z0-9_-]*$/D', $value)))
+              ->thenInvalid('The name of a role must contain only lowercase letters, digits, "_" and "-", or be false to remove the role, %s given.')
+            ->end()
+          ->end()
+        ->end()
       ->end();
     if ($depth < self::MAX_DEPTH)
     {

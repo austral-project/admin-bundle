@@ -24,6 +24,7 @@ every page goes through http-bundle (`AdminHttpEvent`, `HttpAdminEventSubscriber
   - `TwoFactorPass` stops the compilation when `SchebTwoFactorBundle` or `two_factor` of the firewall `austral_admin` is missing, or when another firewall with the same `context` logs users in without `two_factor`, or when `remember_me` of the admin has no `trustedTokenVersion` in `signature_properties`; it gives the "remember me" cookies of the admin a secret of their own
   - Mails of `SecurityMailListener`: the code, and a notice when the method is enabled, changed or removed
   - The routes always exist and answer 404 without `security.two_factor`
+- Option `roles` of a module (YAML, argument `roles` of `#[AsAdminModule]`, `ModuleDefinition::getRoles()`): roles that are not those of an action (role => name, `false` to remove one), created by `austral:admin:roles` (listed by `--dry-run`) and shown in the form of the groups with the label `roles.<name>`. `ModuleRoles::isDeclarable()` tells whether a role can be declared
 - `AdminUrlGenerator::back()`: the page the request comes from when it is a page of the site, else the dashboard
 - Dependencies: bacon/bacon-qr-code, psr/log and scheb/2fa-bundle
 - `ListUrlStore::BACK_PARAMETER` (`_back`): an action of a module sent from the list of another module goes back to the path given in this query parameter (a path of this site only), instead of the list of its own module (`EntityActions`, `ListUrlStore::back()`); `AdminUrlGenerator::toggle()` takes other query parameters
@@ -66,7 +67,7 @@ every page goes through http-bundle (`AdminHttpEvent`, `HttpAdminEventSubscriber
   services, entity managers, actions, formats); the cache of the routes follows them
 - Route loader `austral_admin`: one route by module and available action, POST + CSRF for the actions that change
   data, optional `/{language}` with `languages.content`
-- Attribute `AsAdminModule`: a module of the application declared on its Admin class, the YAML wins
+- Attribute `AsAdminModule`: a module of the application declared on its Admin class, the YAML wins; its last argument `tile` is the option `tile` of the YAML
 - Variants of the modules (`ModuleVariantProviderInterface`, tag `austral.admin.module_variants`), on several
   levels, replacing the modules cloned by listener and the multi-domain modules; a level with one variant only
   redirects to it (a site with one domain does not show a tile to click)
@@ -121,6 +122,11 @@ every page goes through http-bundle (`AdminHttpEvent`, `HttpAdminEventSubscriber
 
 ### Changed
 
+- **BREAKING** An extra action with `post: true` (`extendActions`) only answers to a POST, with the CSRF token of the admin; a GET gives a 405. Before, its URL also ran the method of the Admin on a GET, without token (`AdminRouteLoader`)
+- **BREAKING** An action of the project (`actions`, `extendActions`) named `change`, `download` or `sortable`, the names of the 3.1 of `toggle`, `export` and `sort`, stops the compilation of the container. Before, it had no route, or its button led to the action of the admin (`ModuleRegistryPass`)
+- **BREAKING** A module at the root whose route is the first segment of a page of the admin (`login`, `logout`, `me`, `password`, `two-factor`: `AdminRouteLoader::reservedSegments()`) stops the compilation of the container: give it another `route`. Before, the page of the admin was shown instead of the module
+- **BREAKING** Lists and exports: the identifier of the entity is added as last order of the query (`ListPage::defaultOrder()`), also when the query has no order: an entity was on two pages, or on none, when several had the same rank. A query with `DISTINCT` or `GROUP BY`, sorted by its identifier already, or an entity with a composite identifier is kept as it is
+- Dependency `austral/entity-file-bundle` (`^4.0`) in `require`: the layout calls its Twig functions for the avatar of the user
 - Dashboard: the tiles of the modules (block `modules`) are under the values of the bundles (position 1000, 0 before); `addBlock()` is for a content that is no tile, status or action (e.g. an alert), shown under them.
 - Container module (`AdminHandler::container()`): with one tile only (one child shown to the user, after the rights and `tile`), the page redirects to the URL of this child, as a level with one variant only; the menu, the tiles of the dashboard and the breadcrumb are unchanged
 - **BREAKING** With security-bundle, the users have the columns `two_factor_*`: a migration is needed, even without the two-factor authentication (see its UPGRADE-4.0)
@@ -159,6 +165,11 @@ every page goes through http-bundle (`AdminHttpEvent`, `HttpAdminEventSubscriber
 
 ### Fixed
 
+- `#[AsAdminModule]`: a module with a `parent` disappeared from the admin when its class was read before the class of the parent; the order of the classes no longer changes anything
+- Dashboard: error 500 with `languages.content` and the strict variables of Twig, the languages of the content were read on a page without module (`@AustralAdmin/module/_languages.html.twig`)
+- List: the buttons of the export keep the filters of the list (group `default`, the one read by `Exporter`); they exported every entity
+- `SecurityMailListener`: a password reset link or a login link that cannot be sent is logged; the page answers as for an unknown account, the error 500 revealed that the account exists
+- Configuration page: the text of the login link named an option that does not exist (`austral_security.login_link.firewall`)
 - Action "delete all" of a module: only the entities that exist when the action starts are deleted. An entity created by the deletion itself (an error recorded by log-bundle while the errors are deleted) was deleted in turn, without end (`EntityActions::truncate()`).
 - List: the filters of the group "default" are rendered once, on the section "default" when a later section has this name ("Field already rendered" error before).
 - `austral:admin:roles` checks the names of the roles before writing (unique column): two roles to create with the same name, or a role to create with the name of a role of the database, stop the command with an error listing them (also with `--dry-run`), nothing is written
@@ -183,7 +194,7 @@ every page goes through http-bundle (`AdminHttpEvent`, `HttpAdminEventSubscriber
   `austral.admin.*` and `austral_admin.modules.<bundle>` (`AdminHandler` and `Template\TemplateParameters` are
   rewritten on http-bundle 4)
 - Module keys `data_hydrate_class` and `enable_multi_domain`
-- The dependencies on entity-file-bundle and notify-bundle (http-bundle, tools-bundle and design-bundle stay)
+- The dependency on notify-bundle (http-bundle, tools-bundle, design-bundle and entity-file-bundle stay)
 
 ## [3.1.0] - 2022-09-17
 

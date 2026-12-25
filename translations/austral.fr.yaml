@@ -295,4 +295,4 @@ configuration:
     description:                                'Les emails de l''administration ont besoin de symfony/mailer et de « austral_admin.mail.from ».'
   login_link:
     entitled:                                   Lien de connexion
-    description:                                'Activé avec « login_link » dans le firewall et « austral_security.login_link.firewall ».'
+    description:                                'Activé avec « austral_admin.security.login_link » et « login_link » dans le firewall « austral_admin ».'

@@ -81,6 +81,29 @@ final class RoleTreeTest extends TestCase
   }
 
   /**
+   * testTheDeclaredRolesFollowTheActionsOfTheirModule
+   *
+   * @return void
+   */
+  public function testTheDeclaredRolesFollowTheActionsOfTheirModule(): void
+  {
+    $tree = new RoleTree(new ModuleRegistry([
+      'shop' => ModuleDefinitions::raw('shop', ['name' => 'Shop', 'children' => ['shop/orders'], 'roles' => ['ROLE_SHOP_VIP' => 'vip-access', 'ROLE_SHOP_ORDERS' => 'orders'], 'navigation' => ['enabled' => true, 'position' => 1]]),
+      'shop/orders' => ModuleDefinitions::raw('shop/orders', ['name' => 'Orders', 'roles' => ['ROLE_SHOP_VIP' => 'vip']]),
+    ]));
+
+    self::assertSame([
+      'ROLE_SHOP' => 'Shop - list',
+      'ROLE_SHOP_VIP' => 'Shop - vip-access',
+      'ROLE_SHOP_ORDERS' => 'Shop / Orders - list',
+    ], $tree->roles(), 'The role of an action of another module, or declared twice, is given once.');
+    self::assertSame([
+      ['ROLE_SHOP' => 'list', 'ROLE_SHOP_VIP' => 'vip-access'],
+      ['ROLE_SHOP_ORDERS' => 'list'],
+    ], array_column($tree->modules(), 'roles'), 'The switches of the form of the groups.');
+  }
+
+  /**
    * testTheNamesOfTheRolesAreUnique
    *
    * @return void

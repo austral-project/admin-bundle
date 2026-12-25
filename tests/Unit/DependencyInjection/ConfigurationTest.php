@@ -192,6 +192,55 @@ final class ConfigurationTest extends TestCase
   }
 
   /**
+   * testTheRolesOfAModule
+   *
+   * @return void
+   */
+  public function testTheRolesOfAModule(): void
+  {
+    $bundle = ['modules' => ['shop' => ['roles' => ['ROLE_SHOP_PRICES' => 'prices', 'ROLE_SHOP_STOCK' => 'stock']]]];
+    $application = ['modules' => ['shop' => ['roles' => ['ROLE_SHOP_STOCK' => false, 'ROLE_SHOP_VIP' => 'vip-access']]]];
+
+    self::assertSame(['ROLE_SHOP_PRICES' => 'prices', 'ROLE_SHOP_STOCK' => false, 'ROLE_SHOP_VIP' => 'vip-access'], self::process([$bundle, $application])['modules']['shop']['roles'], 'The application adds a role and removes the one of a bundle.');
+    self::assertSame([], self::process([['modules' => ['shop' => []]]])['modules']['shop']['roles']);
+  }
+
+  /**
+   * invalidRoles
+   *
+   * @return iterable<string, array{array<string, mixed>, string}>
+   */
+  public static function invalidRoles(): iterable
+  {
+    yield 'without ROLE_' => [['SHOP_PRICES' => 'prices'], 'must be "ROLE_"'];
+    yield 'lowercase' => [['ROLE_shop' => 'prices'], 'must be "ROLE_"'];
+    yield 'an attribute of Symfony' => [['IS_AUTHENTICATED_FULLY' => 'prices'], 'must be "ROLE_"'];
+    foreach (['ROLE_ROOT', 'ROLE_ADMIN_ACCESS', 'ROLE_USER_ACCESS'] as $role)
+    {
+      yield "role of a type of user {$role}" => [[$role => 'prices'], 'not the role of a type of user'];
+    }
+    yield 'an empty name' => [['ROLE_SHOP' => ''], 'The name of a role'];
+    yield 'a sentence' => [['ROLE_SHOP' => 'Change the prices'], 'The name of a role'];
+    yield 'true' => [['ROLE_SHOP' => true], 'The name of a role'];
+  }
+
+  /**
+   * testAnInvalidRoleIsRefused
+   *
+   * @param array<string, mixed> $roles
+   * @param string               $message
+   *
+   * @return void
+   */
+  #[DataProvider('invalidRoles')]
+  public function testAnInvalidRoleIsRefused(array $roles, string $message): void
+  {
+    $this->expectException(InvalidConfigurationException::class);
+    $this->expectExceptionMessage($message);
+    self::process([['modules' => ['shop' => ['roles' => $roles]]]]);
+  }
+
+  /**
    * invalidExtendActions
    *
    * @return iterable<string, array{mixed}>

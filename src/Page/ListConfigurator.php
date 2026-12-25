@@ -54,6 +54,11 @@ final class ListConfigurator
   public const string SORT_FORM_ID = 'austral-admin-sort';
 
   /**
+   * Query parameter of the filters of the list, read again by the export.
+   */
+  public const string FILTER_PARAMETER = 'filters';
+
+  /**
    * @param ListMapperFactory    $listMapperFactory
    * @param FilterMapperFactory  $filterMapperFactory
    * @param AdminEventDispatcher $dispatcher
@@ -80,7 +85,7 @@ final class ListConfigurator
   {
     $event = null;
     $this->listMapperFactory->create($this->name('list', $module), ['translation_domain' => self::TRANSLATION_DOMAIN], function (ListMapper $mapper) use ($module, $request, $sortable, &$event): void {
-      $this->addDefaultActions($mapper, $module);
+      $this->addDefaultActions($mapper, $module, $request);
       $event = $this->dispatcher->dispatch(new ListAdminEvent($module, $request, $mapper, $this->urls, $this->perPage), AdminEvents::LIST_CONFIGURE);
       if (!$mapper->getColumns())
       {
@@ -107,6 +112,7 @@ final class ListConfigurator
   {
     return $this->filterMapperFactory->create($this->name('filter', $module), [
       'translation_domain' => self::TRANSLATION_DOMAIN,
+      'parameter' => self::FILTER_PARAMETER,
       'reset_parameters' => array_map(static fn (ListSection $section): string => $section->getPageParameter(), $sections),
     ], function (FilterMapper $mapper) use ($module, $request): void {
       $this->dispatcher->dispatch(new FilterAdminEvent($module, $request, $mapper), AdminEvents::FILTER_CONFIGURE);
@@ -188,10 +194,11 @@ final class ListConfigurator
   /**
    * @param ListMapper $mapper
    * @param Module     $module
+   * @param Request    $request
    *
    * @return void
    */
-  private function addDefaultActions(ListMapper $mapper, Module $module): void
+  private function addDefaultActions(ListMapper $mapper, Module $module, Request $request): void
   {
     $urls = $this->urls;
     // A POST confirmed in the modal; $color: the color of its confirm button (tertiary: the danger color), $text: the
@@ -211,7 +218,7 @@ final class ListConfigurator
         $mapper->addAction(new Action("export_{$format}", [
           'label' => 'actions.export',
           'label_parameters' => ['%format%' => strtoupper($format)],
-          'url' => $urls->module($module, ModuleAction::EXPORT, ['format' => $format]),
+          'url' => $urls->module($module, ModuleAction::EXPORT, ['format' => $format] + $this->exportFilters($request)),
           'picto' => 'austral-picto/download',
           'is_internal' => false,
           'target' => '_blank',
@@ -269,5 +276,21 @@ final class ListConfigurator
         'color' => 'tertiary',
       ]));
     }
+  }
+
+  /**
+   * The values of the filters of the list for the URL of the export: the group "default", the only one applied by
+   * Exporter, which gives the entities of every section together.
+   *
+   * @param Request $request
+   *
+   * @return array<string, array<string, mixed>>
+   */
+  private function exportFilters(Request $request): array
+  {
+    $filters = $request->query->all()[self::FILTER_PARAMETER] ?? null;
+    $values = \is_array($filters) ? ($filters[FilterMapper::DEFAULT_GROUP] ?? null) : null;
+
+    return \is_array($values) && $values ? [self::FILTER_PARAMETER => [FilterMapper::DEFAULT_GROUP => $values]] : [];
   }
 }

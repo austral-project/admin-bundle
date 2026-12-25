@@ -73,6 +73,26 @@ final class AdminRouteLoader extends Loader
   public const string ROUTE_ACCOUNT_THEME = 'austral_admin_my_account_theme';
 
   /**
+   * The pages of the admin, by route: path, controller, methods.
+   */
+  private const array PAGES = [
+    self::ROUTE_INDEX => ['/', AdminController::class.'::index', ['GET']],
+    self::ROUTE_LOGIN => ['/login', SecurityController::class.'::login', ['GET', 'POST']],
+    self::ROUTE_LOGOUT => ['/logout', SecurityController::class.'::logout', ['GET', 'POST']],
+    self::ROUTE_LOGIN_LINK => ['/login/link', SecurityController::class.'::loginLink', ['GET', 'POST']],
+    self::ROUTE_LOGIN_LINK_CHECK => ['/login/link/check', SecurityController::class.'::loginLinkCheck', ['GET', 'POST']],
+    self::ROUTE_PASSWORD_FORGOT => ['/password/forgot', SecurityController::class.'::passwordForgot', ['GET', 'POST']],
+    self::ROUTE_PASSWORD_RESET => ['/password/reset/{token}', SecurityController::class.'::passwordReset', ['GET', 'POST']],
+    self::ROUTE_ACCOUNT => ['/me', AdminController::class.'::account', ['GET', 'POST']],
+    self::ROUTE_ACCOUNT_THEME => ['/me/theme', AdminController::class.'::accountTheme', ['POST']],
+    // Always there, 404 without austral_admin.security.two_factor: the cache of the routes does not depend on it
+    self::ROUTE_TWO_FACTOR => ['/login/2fa', SecurityController::class.'::twoFactor', ['GET']],
+    self::ROUTE_TWO_FACTOR_CHECK => ['/login/2fa/check', SecurityController::class.'::twoFactorCheck', ['POST']],
+    self::ROUTE_TWO_FACTOR_RESEND => ['/login/2fa/resend', SecurityController::class.'::twoFactorResend', ['POST']],
+    self::ROUTE_TWO_FACTOR_RESET => ['/two-factor/{id}/reset', AdminController::class.'::twoFactorReset', ['POST']],
+  ];
+
+  /**
    * __construct
    *
    * @param ModuleRegistry $registry
@@ -93,6 +113,18 @@ final class AdminRouteLoader extends Loader
     private readonly ?string $host = null,
   ) {
     parent::__construct($env);
+  }
+
+  /**
+   * reservedSegments
+   * First segments of the paths of the pages of the admin (login, password, me...): a module at the root cannot have
+   * one of them as route (ModuleRegistryPass), the pages of the admin win over it.
+   *
+   * @return list<string>
+   */
+  public static function reservedSegments(): array
+  {
+    return array_values(array_unique(array_filter(array_map(static fn (array $page): string => explode('/', $page[0])[1], self::PAGES))));
   }
 
   /**
@@ -125,23 +157,7 @@ final class AdminRouteLoader extends Loader
     }
     // "" for the root: "/" for the index, "/login" for the login...
     $prefix = rtrim('/'.trim($this->path, '/'), '/');
-    $pages = [
-      self::ROUTE_INDEX => ['/', AdminController::class.'::index', ['GET']],
-      self::ROUTE_LOGIN => ['/login', SecurityController::class.'::login', ['GET', 'POST']],
-      self::ROUTE_LOGOUT => ['/logout', SecurityController::class.'::logout', ['GET', 'POST']],
-      self::ROUTE_LOGIN_LINK => ['/login/link', SecurityController::class.'::loginLink', ['GET', 'POST']],
-      self::ROUTE_LOGIN_LINK_CHECK => ['/login/link/check', SecurityController::class.'::loginLinkCheck', ['GET', 'POST']],
-      self::ROUTE_PASSWORD_FORGOT => ['/password/forgot', SecurityController::class.'::passwordForgot', ['GET', 'POST']],
-      self::ROUTE_PASSWORD_RESET => ['/password/reset/{token}', SecurityController::class.'::passwordReset', ['GET', 'POST']],
-      self::ROUTE_ACCOUNT => ['/me', AdminController::class.'::account', ['GET', 'POST']],
-      self::ROUTE_ACCOUNT_THEME => ['/me/theme', AdminController::class.'::accountTheme', ['POST']],
-      // Always there, 404 without austral_admin.security.two_factor: the cache of the routes does not depend on it
-      self::ROUTE_TWO_FACTOR => ['/login/2fa', SecurityController::class.'::twoFactor', ['GET']],
-      self::ROUTE_TWO_FACTOR_CHECK => ['/login/2fa/check', SecurityController::class.'::twoFactorCheck', ['POST']],
-      self::ROUTE_TWO_FACTOR_RESEND => ['/login/2fa/resend', SecurityController::class.'::twoFactorResend', ['POST']],
-      self::ROUTE_TWO_FACTOR_RESET => ['/two-factor/{id}/reset', AdminController::class.'::twoFactorReset', ['POST']],
-    ];
-    foreach ($pages as $name => [$path, $controller, $methods])
+    foreach (self::PAGES as $name => [$path, $controller, $methods])
     {
       $route = new Route($prefix.$path, ['_controller' => $controller, self::ATTRIBUTE_ADMIN => true, self::ATTRIBUTE_HTTP_EVENT => AdminHttpEvent::class], methods: $methods);
       if (self::ROUTE_PASSWORD_RESET === $name)
@@ -237,11 +253,14 @@ final class AdminRouteLoader extends Loader
         }
         $routes[$action] = $route;
       }
+      $extendActionOptions = $definition->getExtendActionOptions();
       foreach (array_keys($definition->getExtendActions()) as $action)
       {
         if (ModuleAccess::isAvailable($definition, $action))
         {
-          $routes[$action] = $this->route($definition, $action, "{$base}/{id}/{$action}", 'action', ['GET', 'POST']);
+          // post: true, in POST only: AdminHandler::action() checks the CSRF token of a POST, a GET is refused (405)
+          $methods = ($extendActionOptions[$action]['post'] ?? false) ? ['POST'] : ['GET', 'POST'];
+          $routes[$action] = $this->route($definition, $action, "{$base}/{id}/{$action}", 'action', $methods);
         }
       }
     }

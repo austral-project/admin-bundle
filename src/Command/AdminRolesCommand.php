@@ -25,7 +25,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 /**
  * Austral Admin Roles Command.
  *
- * Creates the roles of the modules missing in the database (austral:admin:roles), --dry-run to list them only.
+ * Creates the roles of the modules missing in the database (austral:admin:roles), those of their actions and those they
+ * declare ("roles"), --dry-run to list them only.
  * Nothing is written when two roles have the same name (unique column).
  *
  * @author Matthieu Beurel <matthieu@austral.dev>
@@ -75,7 +76,7 @@ final class AdminRolesCommand extends Command
       {
         $messages[] = \sprintf('"%s": %s', $name, implode(', ', $roles));
       }
-      $messages[] = 'Rename one of the modules ("name" in the configuration austral_admin).';
+      $messages[] = 'Rename one of the modules ("name" in the configuration austral_admin), or one of the roles they declare ("roles").';
       $io->error($messages);
 
       return Command::FAILURE;
