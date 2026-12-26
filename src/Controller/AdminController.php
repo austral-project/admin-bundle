@@ -141,6 +141,18 @@ final class AdminController extends AbstractAdminController
   }
 
   /**
+   * quickEdit
+   *
+   * @return Response
+   */
+  public function quickEdit(): Response
+  {
+    $this->handler()->quickEdit();
+
+    return $this->respond();
+  }
+
+  /**
    * duplicate
    *
    * @return Response

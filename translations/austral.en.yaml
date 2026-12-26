@@ -117,6 +117,12 @@ flash:
   translated:                                   The translation is created.
   translation_missing:                          'This element has no translation in this language: create it first, nothing is saved.'
 
+quickEdit:
+  open:                                         Edit the page
+  title:                                        Quick edit
+  close:                                        Close
+  full:                                         Open the full form
+
 translation:
   missing:
     title:                                      'No translation in %language%'

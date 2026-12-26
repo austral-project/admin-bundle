@@ -37,4 +37,9 @@ class PostAdmin extends Admin
       ->add(TextField::create('title', ['required' => true]))
       ->add(TextField::create('content'));
   }
+
+  public function configureQuickFormMapper(FormAdminEvent $event): void
+  {
+    $event->getMapper()->addFieldset('general')->add(TextField::create('title', ['required' => true]));
+  }
 }

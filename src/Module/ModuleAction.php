@@ -26,6 +26,12 @@ final class ModuleAction
   public const string LIST = 'list';
   public const string CREATE = 'create';
   public const string EDIT = 'edit';
+
+  /**
+   * The short form of an entity, opened from the website (component Austral:QuickEdit); the right of the edition (role
+   * "_EDIT").
+   */
+  public const string QUICK_EDIT = 'quick-edit';
   public const string DUPLICATE = 'duplicate';
   public const string DELETE = 'delete';
   public const string TRUNCATE = 'truncate';
@@ -58,6 +64,7 @@ final class ModuleAction
     self::LIST,
     self::CREATE,
     self::EDIT,
+    self::QUICK_EDIT,
     self::DUPLICATE,
     self::DELETE,
     self::TRUNCATE,
@@ -76,6 +83,7 @@ final class ModuleAction
     self::LIST,
     self::CREATE,
     self::EDIT,
+    self::QUICK_EDIT,
     self::DUPLICATE,
     self::DELETE,
     self::TRANSLATE,
@@ -100,6 +108,7 @@ final class ModuleAction
     self::LIST => null,
     self::CREATE => 'CREATE',
     self::EDIT => 'EDIT',
+    self::QUICK_EDIT => 'EDIT',
     self::DUPLICATE => 'DUPLICATE',
     self::DELETE => 'DELETE',
     self::TRUNCATE => 'TRUNCATE',

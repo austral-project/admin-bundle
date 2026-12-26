@@ -291,6 +291,7 @@ final class ConfigurationTest extends TestCase
     self::assertNull($modules['pages']['objectRights'], 'The application gives the default value back.');
     self::assertNull($modules['news']['batchActions']);
     self::assertNull($modules['news']['objectRights']);
+    self::assertFalse($modules['news']['objectRightsSharing']);
   }
 
   /**

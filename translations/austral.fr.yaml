@@ -117,6 +117,12 @@ flash:
   translated:                                   La traduction est créée.
   translation_missing:                          'Cet élément n’a pas de traduction dans cette langue : créez-la d’abord, rien n’est enregistré.'
 
+quickEdit:
+  open:                                         Modifier la page
+  title:                                        Édition rapide
+  close:                                        Fermer
+  full:                                         Ouvrir la fiche complète
+
 translation:
   missing:
     title:                                      'Aucune traduction en %language%'

@@ -277,6 +277,7 @@ final class ModuleRegistryPass implements CompilerPassInterface
       'batch_confirm' => null !== $entityManager ? $this->batchConfirm($module['batchConfirm'] ?? []) : [],
       // My account is the form of the user of the session: its module takes the rights by object only when it asks for them
       'object_rights' => null !== $entityManager && (bool) ($module['objectRights'] ?? (AccountPage::MODULE !== $path && $this->enabledByDefault($container, self::PARAMETER_OBJECT_RIGHTS))),
+      'object_rights_sharing' => (bool) ($module['objectRightsSharing'] ?? false),
       'actions' => null === $entityManager && null !== $admin ? $this->actions($module['actions'] ?? [], $path, true) : [],
       'extend_actions' => null !== $entityManager ? $this->actions($module['extendActions'] ?? [], $path, false) : [],
       'extend_action_options' => null !== $entityManager ? $this->extendActionOptions($module['extendActions'] ?? []) : [],
@@ -339,14 +340,15 @@ final class ModuleRegistryPass implements CompilerPassInterface
 
   /**
    * checkObjectRights
-   * The rights by object need a rule: without it, the option would hide every entity of the module.
+   * The rights by object need a rule: without it, the option would hide every entity of the module. The sharing needs the
+   * rights by object.
    *
    * @param ContainerBuilder                    $container
    * @param array<string, array<string, mixed>> $definitions
    *
    * @return void
    *
-   * @throws InvalidArgumentException when a module has rights by object and no rule is registered
+   * @throws InvalidArgumentException when a module has rights by object and no rule is registered, or the sharing without them
    */
   private function checkObjectRights(ContainerBuilder $container, array $definitions): void
   {
@@ -354,6 +356,11 @@ final class ModuleRegistryPass implements CompilerPassInterface
     if ($paths && !$container->findTaggedServiceIds(AustralAdminExtension::TAG_OBJECT_RIGHT))
     {
       throw new InvalidArgumentException(\sprintf('The rights by object are enabled on the admin modules "%s" ("objectRights", or "austral_admin.object_rights") without any rule: register a service tagged "%s" that implements %s (austral/security-bundle gives one), or disable them.', implode('", "', $paths), AustralAdminExtension::TAG_OBJECT_RIGHT, ObjectRightRuleInterface::class));
+    }
+    $sharing = array_keys(array_filter($definitions, static fn (array $definition): bool => $definition['object_rights_sharing'] && !$definition['object_rights']));
+    if ($sharing)
+    {
+      throw new InvalidArgumentException(\sprintf('The option "objectRightsSharing" of the admin modules "%s" needs "objectRights".', implode('", "', $sharing)));
     }
   }
 

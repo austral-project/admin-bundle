@@ -1,0 +1,59 @@
+{#
+ # This file is part of the Austral Admin Bundle package.
+ #
+ # (c) Austral <support@austral.dev>
+ #
+ # Quick edit of an entity (QuickEditPage), in the frame of the modal of the website (Austral:QuickEdit): the form alone,
+ # without the header, the topbar nor the flash messages of the admin (kept for its next page). Variables: module, object,
+ # title (label of the object), edit_url (the full form), form (null for an entity without translation in the language of
+ # the page), language (this language) and saved (true after the save: the message only).
+ #
+ # The form is sent by the browser, not by the ReloadTrigger module (data-reload-trigger false: the attribute is
+ # removed). The attributes data-quick-edit, data-quick-edit-saved and data-quick-edit-close are read by
+ # assets/modules/quick-edit.js.
+ #}
+{%- extends '@AustralAdmin/layout.html.twig' -%}
+{%- trans_default_domain 'austral' -%}
+
+{%- block title -%}{{ 'quickEdit.title'|trans }} - {{ parent() }}{%- endblock -%}
+{%- block bodyClass -%}austral-page-quick-edit{%- endblock -%}
+{%- block header -%}{%- endblock -%}
+{%- block confirm_modal -%}{%- endblock -%}
+
+{%- block body -%}
+  {%- set full_title = 'actions.new_window'|trans({'%label%': 'quickEdit.full'|trans({}, 'austral')}, 'austral') -%}
+  <main id="austral-admin-content" class="austral-admin-quick-edit" data-quick-edit="">
+    {%- if saved -%}
+      <div role="status" data-quick-edit-saved="">
+        <twig:Austral:Text value="{{ 'flash.saved'|trans({}, 'austral')|e }}"/>
+      </div>
+    {%- elseif form is not null -%}
+      {%- form_theme form '@AustralDesign/form/austral-layout.html.twig' -%}
+      <twig:Austral:Title htmlTag="h1" size="sm" value="{{ title|e }}"/>
+      {{- form_start(form, {attr: form.vars.attr|merge({'data-reload-trigger': false, class: ('austral-admin-quick-edit-form ' ~ (form.vars.attr.class ?? ''))|trim})}) -}}
+        {%- if not form.vars.valid -%}
+          <twig:Austral:Text value="{{ 'flash.invalid'|trans({}, 'austral')|e }}" role="alert"/>
+        {%- endif -%}
+        {{- form_widget(form) -}}
+        <twig:Austral:Buttons theme="right">
+          <twig:block name="buttons">
+            <twig:Austral:Button href="{{ edit_url }}" target="_blank" isInternal="{{ false }}" entitled="{{ 'quickEdit.full'|trans({}, 'austral') }}" title="{{ full_title }}" aria-label="{{ full_title }}" theme="ghost"/>
+            <twig:Austral:Button htmlTag="button" type="button" entitled="{{ 'actions.cancel'|trans({}, 'austral') }}" theme="ghost" data-quick-edit-close=""/>
+            <twig:Austral:Button htmlTag="button" type="submit" entitled="{{ 'actions.save'|trans({}, 'austral') }}"/>
+          </twig:block>
+        </twig:Austral:Buttons>
+      {{- form_end(form) -}}
+    {%- else -%}
+      {%- set language_key = 'choices.language.' ~ language -%}
+      {%- set language_name = language_key|trans != language_key ? language_key|trans : language -%}
+      <twig:Austral:Title htmlTag="h1" size="sm" value="{{ 'translation.missing.title'|trans({'%language%': language_name}, 'austral')|e }}"/>
+      <twig:Austral:Text value="{{ 'translation.missing.modal'|trans({'%language%': language_name}, 'austral')|e }}"/>
+      <twig:Austral:Buttons theme="right">
+        <twig:block name="buttons">
+          <twig:Austral:Button href="{{ edit_url }}" target="_blank" isInternal="{{ false }}" entitled="{{ 'quickEdit.full'|trans({}, 'austral') }}" title="{{ full_title }}" aria-label="{{ full_title }}" theme="ghost"/>
+          <twig:Austral:Button htmlTag="button" type="button" entitled="{{ 'actions.cancel'|trans({}, 'austral') }}" theme="ghost" data-quick-edit-close=""/>
+        </twig:block>
+      </twig:Austral:Buttons>
+    {%- endif -%}
+  </main>
+{%- endblock -%}

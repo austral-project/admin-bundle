@@ -13,8 +13,6 @@
 @use '@austral/design/styles/config/variables/austral' as austral;
 
 #austral-admin-header {
-  @include flex.display();
-  @include flex.direction(column);
   max-width: 28rem;
   width: 100%;
   border-right: 1px solid var(--content-border-color);
@@ -31,6 +29,10 @@
   }
   .header-top {
     padding: 0 1.2rem;
+    position: sticky;
+    top: 0;
+    z-index: 1001;
+    background-color: var(--body-background);
     .link-logo {
       @include flex.display();
       @include flex.align(center);
@@ -42,7 +44,9 @@
       width: 4rem;
     }
   }
-
+  .header-container {
+    padding-bottom: 5rem;
+  }
   .header-bottom {
     margin-top: auto;
     padding: 1rem 0.5rem 2rem;

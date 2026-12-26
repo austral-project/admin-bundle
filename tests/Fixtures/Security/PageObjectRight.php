@@ -22,14 +22,15 @@ use Doctrine\ORM\QueryBuilder;
 
 /**
  * Rule of the rights by object of the test modules, by the name of the entity: "Other…" is the entity of somebody else
- * (outside every query), "Locked…" is only seen, "Kept…" is not deleted. An entity that is neither a Page nor a Post is
- * always refused.
+ * (outside every query), "Locked…" is only seen, "Kept…" is not deleted, "Read only…" is not edited. An entity that is
+ * neither a Page nor a Post is always refused.
  */
 final class PageObjectRight implements ObjectRightRuleInterface
 {
   public const string OTHER = 'Other';
   public const string LOCKED = 'Locked';
   public const string KEPT = 'Kept';
+  public const string READ_ONLY = 'Read only';
 
   /**
    * {@inheritDoc}
@@ -61,6 +62,7 @@ final class PageObjectRight implements ObjectRightRuleInterface
       str_starts_with($name, self::OTHER) => false,
       str_starts_with($name, self::LOCKED) => ModuleAction::LIST === $action,
       str_starts_with($name, self::KEPT) => !\in_array($action, [ModuleAction::DELETE, ModuleAction::TRUNCATE], true),
+      str_starts_with($name, self::READ_ONLY) => ModuleAction::EDIT !== $action,
       default => true,
     };
   }

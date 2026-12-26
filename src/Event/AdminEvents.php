@@ -45,6 +45,12 @@ final class AdminEvents
   public const string FORM_CONFIGURE = 'austral.admin.form.configure';
 
   /**
+   * Fields of the quick edit, opened from the website (component Austral:QuickEdit); its save has the events of the form.
+   * FormAdminEvent.
+   */
+  public const string FORM_QUICK_CONFIGURE = 'austral.admin.form.quick_configure';
+
+  /**
    * The form is valid, before the entity is saved. FormAdminEvent.
    */
   public const string FORM_SAVE_BEFORE = 'austral.admin.form.save_before';

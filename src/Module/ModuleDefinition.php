@@ -47,6 +47,7 @@ use Symfony\Component\String\UnicodeString;
  *   batch_actions: bool,
  *   batch_confirm: array<string, bool|list<string>>,
  *   object_rights: bool,
+ *   object_rights_sharing: bool,
  *   actions: array<string, string>,
  *   extend_actions: array<string, string>,
  *   extend_action_options: array<string, array{picto: ?string, target: ?string, is_internal: bool, post: bool, confirm: ?string}>,
@@ -104,6 +105,7 @@ final class ModuleDefinition
       'batch_actions' => false,
       'batch_confirm' => [],
       'object_rights' => false,
+      'object_rights_sharing' => false,
       'actions' => [],
       'extend_actions' => [],
       'extend_action_options' => [],
@@ -365,6 +367,17 @@ final class ModuleDefinition
   public function isObjectRightsEnabled(): bool
   {
     return $this->definition['object_rights'];
+  }
+
+  /**
+   * isObjectRightsSharingEnabled
+   * Read by the rule of the rights by object, admin-bundle does nothing with it.
+   *
+   * @return bool True when the owner of an object shares it with his groups (option objectRightsSharing)
+   */
+  public function isObjectRightsSharingEnabled(): bool
+  {
+    return $this->definition['object_rights_sharing'];
   }
 
   /**

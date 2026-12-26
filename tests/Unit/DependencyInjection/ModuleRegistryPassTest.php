@@ -16,6 +16,7 @@ namespace Austral\AdminBundle\Tests\Unit\DependencyInjection;
 use Austral\AdminBundle\DependencyInjection\AustralAdminExtension;
 use Austral\AdminBundle\DependencyInjection\Compiler\ModuleRegistryPass;
 use Austral\AdminBundle\DependencyInjection\Configuration;
+use Austral\AdminBundle\Module\ModuleDefinition;
 use Austral\AdminBundle\Module\ModuleFactory;
 use Austral\AdminBundle\Module\ModuleRegistry;
 use Austral\AdminBundle\Routing\AdminRouteLoader;
@@ -145,8 +146,20 @@ final class ModuleRegistryPassTest extends TestCase
     yield 'key used by a page of the admin' => [['me' => []], 'cannot have the route "me"'];
     yield 'unknown format' => [['pages' => ['class' => PageAdmin::class, 'entity_manager' => 'app.entity_manager.page', 'downloadFormats' => ['pdf']]], 'is unknown'];
     yield 'all the objects disabled' => [['pages' => ['class' => PageAdmin::class, 'entity_manager' => 'app.entity_manager.page', 'disabledActions' => ['all-objects']]], 'cannot be disabled'];
+    yield 'sharing without rights by object' => [['pages' => ['class' => PageAdmin::class, 'entity_manager' => 'app.entity_manager.page', 'objectRightsSharing' => true]], 'needs "objectRights"'];
     yield 'rights by object without rule' => [['pages' => ['class' => PageAdmin::class, 'entity_manager' => 'app.entity_manager.page', 'objectRights' => true]], 'on the admin modules "pages" ("objectRights", or "austral_admin.object_rights") without any rule'];
     yield 'list disabled' => [['pages' => ['class' => PageAdmin::class, 'entity_manager' => 'app.entity_manager.page', 'disabledActions' => ['list']]], 'cannot be disabled'];
+  }
+
+  public function testTheSharingOfTheObjects(): void
+  {
+    $entity = ['class' => PageAdmin::class, 'entity_manager' => 'app.entity_manager.page', 'objectRights' => true];
+    $container = self::container(['shared' => $entity + ['objectRightsSharing' => true], 'closed' => $entity]);
+    $container->register(PageObjectRight::class, PageObjectRight::class)->addTag(AustralAdminExtension::TAG_OBJECT_RIGHT);
+    $definitions = self::definitions($container);
+
+    self::assertTrue(ModuleDefinition::fromArray($definitions['shared'])->isObjectRightsSharingEnabled());
+    self::assertFalse(ModuleDefinition::fromArray($definitions['closed'])->isObjectRightsSharingEnabled());
   }
 
   /**

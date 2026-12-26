@@ -38,6 +38,26 @@
     },
     "condition": ""
   },
+  "austral_admin.module.account.quick-edit": {
+    "path": "/austral-admin/account/{id}/quick-edit",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::quickEdit",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "account",
+      "_austral_admin_action": "quick-edit"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
   "austral_admin.module.agenda.create": {
     "path": "/austral-admin/agenda/{variant0}/new",
     "host": "",
@@ -133,6 +153,27 @@
       "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
       "_austral_admin_module": "agenda",
       "_austral_admin_action": "list"
+    },
+    "requirements": {
+      "id": "[^/]+",
+      "variant0": "[A-Za-z0-9][A-Za-z0-9_-]*"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.agenda.quick-edit": {
+    "path": "/austral-admin/agenda/{variant0}/{id}/quick-edit",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::quickEdit",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "agenda",
+      "_austral_admin_action": "quick-edit"
     },
     "requirements": {
       "id": "[^/]+",
@@ -263,6 +304,27 @@
     },
     "condition": ""
   },
+  "austral_admin.module.articles.quick-edit": {
+    "path": "/austral-admin/articles/{variant0}/{id}/quick-edit",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::quickEdit",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "articles",
+      "_austral_admin_action": "quick-edit"
+    },
+    "requirements": {
+      "id": "[^/]+",
+      "variant0": "[A-Za-z0-9][A-Za-z0-9_-]*"
+    },
+    "condition": ""
+  },
   "austral_admin.module.articles.variants0": {
     "path": "/austral-admin/articles",
     "host": "",
@@ -380,6 +442,26 @@
     },
     "condition": ""
   },
+  "austral_admin.module.library.authors.quick-edit": {
+    "path": "/austral-admin/library/authors/{id}/quick-edit",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::quickEdit",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "library/authors",
+      "_austral_admin_action": "quick-edit"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
   "austral_admin.module.library.authors.toggle": {
     "path": "/austral-admin/library/authors/{id}/toggle/{field}",
     "host": "",
@@ -491,6 +573,26 @@
       "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
       "_austral_admin_module": "library/books",
       "_austral_admin_action": "list"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.library.books.quick-edit": {
+    "path": "/austral-admin/library/books/{id}/quick-edit",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::quickEdit",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "library/books",
+      "_austral_admin_action": "quick-edit"
     },
     "requirements": {
       "id": "[^/]+"
@@ -673,6 +775,26 @@
     },
     "condition": ""
   },
+  "austral_admin.module.pages.quick-edit": {
+    "path": "/austral-admin/pages/{id}/quick-edit",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::quickEdit",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "pages",
+      "_austral_admin_action": "quick-edit"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
   "austral_admin.module.pages.sort": {
     "path": "/austral-admin/pages/sort",
     "host": "",
@@ -849,6 +971,26 @@
     },
     "condition": ""
   },
+  "austral_admin.module.security.admin-users.quick-edit": {
+    "path": "/austral-admin/security/admin-users/{id}/quick-edit",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::quickEdit",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "security/admin-users",
+      "_austral_admin_action": "quick-edit"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
   "austral_admin.module.security.admin-users.toggle": {
     "path": "/austral-admin/security/admin-users/{id}/toggle/{field}",
     "host": "",
@@ -960,6 +1102,26 @@
       "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
       "_austral_admin_module": "security/groups",
       "_austral_admin_action": "list"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.security.groups.quick-edit": {
+    "path": "/austral-admin/security/groups/{id}/quick-edit",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::quickEdit",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "security/groups",
+      "_austral_admin_action": "quick-edit"
     },
     "requirements": {
       "id": "[^/]+"
@@ -1083,6 +1245,26 @@
     },
     "condition": ""
   },
+  "austral_admin.module.security.roles.quick-edit": {
+    "path": "/austral-admin/security/roles/{id}/quick-edit",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::quickEdit",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "security/roles",
+      "_austral_admin_action": "quick-edit"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
   "austral_admin.module.security.roles.toggle": {
     "path": "/austral-admin/security/roles/{id}/toggle/{field}",
     "host": "",
@@ -1195,6 +1377,26 @@
       "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
       "_austral_admin_module": "security/users",
       "_austral_admin_action": "list"
+    },
+    "requirements": {
+      "id": "[^/]+"
+    },
+    "condition": ""
+  },
+  "austral_admin.module.security.users.quick-edit": {
+    "path": "/austral-admin/security/users/{id}/quick-edit",
+    "host": "",
+    "methods": [
+      "GET",
+      "POST"
+    ],
+    "schemes": [],
+    "defaults": {
+      "_controller": "Austral\\AdminBundle\\Controller\\AdminController::quickEdit",
+      "_austral_admin": true,
+      "_austral_http_event": "Austral\\AdminBundle\\Event\\AdminHttpEvent",
+      "_austral_admin_module": "security/users",
+      "_austral_admin_action": "quick-edit"
     },
     "requirements": {
       "id": "[^/]+"

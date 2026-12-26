@@ -13,6 +13,11 @@ every page goes through http-bundle (`AdminHttpEvent`, `HttpAdminEventSubscriber
 
 ### Added
 
+- Quick edit from the website: the component `<twig:Austral:QuickEdit/>` shows, to a user who can edit the entity of the page displayed, a button that opens a short form of the admin in a modal. It works on a website that replaces its content without loading the page again. See the README, "Quick edit from the website"
+  - `Admin::configureQuickFormMapper()` and the event `AdminEvents::FORM_QUICK_CONFIGURE` (`austral.admin.form.quick_configure`): its fields
+  - Route `/{id}/quick-edit` (`ModuleAction::QUICK_EDIT`, right of the edition), `Page\QuickEditPage`, `@AustralAdmin/module/quick-edit.html.twig`
+  - `QuickEdit\QuickEditObjectProviderInterface` (tag `austral.admin.quick_edit_object`, autoconfigured) and `QuickEdit\QuickEditObject`: the entity of the page displayed
+  - `public/quick-edit/`: the style and the script of the button, without build (`assets:install`)
 - Batch actions (`austral_admin.batch_actions`, false by default; `batchActions` by module, in YAML and in `#[AsAdminModule]`): checkboxes in the list and a bar with the actions on the selection. See the README, "Batch actions"
   - Actions added by the admin: `delete`, and `change.<column>` for each `SwitchColumn` / `ChoicesColumn` with `ListAdminEvent::toggle()`
   - `ListAdminEvent::addBatchAction()`, `removeBatchAction()` and `getBatchActions()`; `Page\BatchAction` (options `granted` and `handler` required), `Event\BatchAdminEvent` (`refuse()`)
@@ -20,6 +25,7 @@ every page goes through http-bundle (`AdminHttpEvent`, `HttpAdminEventSubscriber
   - Event `AdminEvents::BATCH` (`austral.admin.object.batch`), once the action is saved
   - Option `batchConfirm` of a module (YAML and `#[AsAdminModule]`): the batch actions, or their values, that ask for a confirmation; `BatchAction::withConfirm()`
   - `assets/modules/batch-actions.js`, `assets/styles/section/batch.scss`; variable `batch` of `module/list.html.twig`
+- Option `objectRightsSharing` of a module (YAML and `#[AsAdminModule]`, false by default): the owner of an object shares it with his groups. `ModuleDefinition::isObjectRightsSharingEnabled()`, read by security-bundle; the container does not compile without `objectRights`
 - Rights by object (`austral_admin.object_rights`, false by default; `objectRights` by module, in YAML and in `#[AsAdminModule]`). See the README, "Rights by object"
   - `Security\ObjectRightRuleInterface` (tag `austral.admin.object_right`, autoconfigured): `restrict()` for the queries, `isGranted()` for an object; every rule must accept
   - Role `_ALL_OBJECTS` (`ModuleAction::ALL_OBJECTS`): the rules are not asked. It is in the form of the groups and in `austral:admin:roles` for the modules with the option
@@ -187,6 +193,9 @@ every page goes through http-bundle (`AdminHttpEvent`, `HttpAdminEventSubscriber
 
 ### Fixed
 
+- Security: the color of the user was written in the `<style>` of the layout without check, any CSS could be added to the
+  pages of the administration (`red;} body{...}`). Only a hexadecimal color (`#rgb` or `#rrggbb`,
+  `UserInterface::AVATAR_COLOR_PATTERN` of security-bundle) is written, the color by default otherwise
 - `#[AsAdminModule]`: a module with a `parent` disappeared from the admin when its class was read before the class of the parent; the order of the classes no longer changes anything
 - Dashboard: error 500 with `languages.content` and the strict variables of Twig, the languages of the content were read on a page without module (`@AustralAdmin/module/_languages.html.twig`)
 - List: the buttons of the export keep the filters of the list (group `default`, the one read by `Exporter`); they exported every entity

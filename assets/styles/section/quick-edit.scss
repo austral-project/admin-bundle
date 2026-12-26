@@ -1,0 +1,31 @@
+/*!
+ * This file is part of the Austral Admin Bundle package.
+ *
+ * (c) Austral <support@austral.dev>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+@use "@austral/design/styles/mixin/flex" as flex;
+
+// Page of the quick edit, in the frame of the modal of the website
+.austral-admin-quick-edit {
+  @include flex.display();
+  @include flex.direction(column);
+  flex: 1;
+  gap: var(--margin-md);
+  min-width: 0;
+  padding: var(--margin-md);
+}
+
+.austral-admin-quick-edit-form {
+  @include flex.display();
+  @include flex.direction(column);
+  gap: var(--margin-md);
+
+  // A long value (e.g. the title in the preview of Google) does not widen the form
+  fieldset {
+    min-width: 0;
+  }
+}

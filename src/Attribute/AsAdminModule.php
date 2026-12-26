@@ -44,20 +44,21 @@ namespace Austral\AdminBundle\Attribute;
 final class AsAdminModule
 {
   /**
-   * @param string|null                                $key             Key of the module, from the class name by default (CategoryAdmin: category)
-   * @param string|null                                $parent          Keys of the parent module joined by "/" (security, catalog/products), it must be defined
-   * @param string|null                                $entityManager   Service id of the entity manager (entity module)
-   * @param array<string, string>                      $actions         Page module: action => method ("index" required)
-   * @param array<string, string|array<string, mixed>> $extendActions   Entity module: action on an entity => method, or { method, picto, target, is_internal, post, confirm }
+   * @param string|null                                $key                 Key of the module, from the class name by default (CategoryAdmin: category)
+   * @param string|null                                $parent              Keys of the parent module joined by "/" (security, catalog/products), it must be defined
+   * @param string|null                                $entityManager       Service id of the entity manager (entity module)
+   * @param array<string, string>                      $actions             Page module: action => method ("index" required)
+   * @param array<string, string|array<string, mixed>> $extendActions       Entity module: action on an entity => method, or { method, picto, target, is_internal, post, confirm }
    * @param list<string>                               $disabledActions
    * @param list<string>                               $downloadFormats
    * @param array{enabled?: bool, position?: int}      $navigation
-   * @param bool|string                                $sortable        true (field "position") or the position field
-   * @param array{enabled?: bool, position?: int}      $tile            Tile of the module on the dashboard and in its container
-   * @param array<string, string|false>                $roles           Other roles of the module, which are not those of an action: role => name
-   * @param bool|null                                  $batchActions    Actions on the entities selected in the list, null for austral_admin.batch_actions
-   * @param bool|null                                  $objectRights    Rights by object, null for austral_admin.object_rights
-   * @param array<string, bool|list<scalar>>           $batchConfirm    Batch action => true, false or the values to confirm (change.status: [archived])
+   * @param bool|string                                $sortable            true (field "position") or the position field
+   * @param array{enabled?: bool, position?: int}      $tile                Tile of the module on the dashboard and in its container
+   * @param array<string, string|false>                $roles               Other roles of the module, which are not those of an action: role => name
+   * @param bool|null                                  $batchActions        Actions on the entities selected in the list, null for austral_admin.batch_actions
+   * @param bool|null                                  $objectRights        Rights by object, null for austral_admin.object_rights
+   * @param array<string, bool|list<scalar>>           $batchConfirm        Batch action => true, false or the values to confirm (change.status: [archived])
+   * @param bool                                       $objectRightsSharing The owner of an object shares it with his groups (with $objectRights)
    */
   public function __construct(
     public readonly ?string $key = null,
@@ -83,6 +84,7 @@ final class AsAdminModule
     public readonly ?bool $batchActions = null,
     public readonly ?bool $objectRights = null,
     public readonly array $batchConfirm = [],
+    public readonly bool $objectRightsSharing = false,
   ) {
   }
 
@@ -131,6 +133,10 @@ final class AsAdminModule
     if ($this->truncate)
     {
       $config['truncate'] = true;
+    }
+    if ($this->objectRightsSharing)
+    {
+      $config['objectRightsSharing'] = true;
     }
     foreach (['actions', 'extendActions', 'disabledActions', 'downloadFormats', 'navigation', 'tile', 'roles', 'batchConfirm'] as $key)
     {

@@ -43,6 +43,7 @@ abstract class Admin
     AdminEvents::LIST_CONFIGURE => 'configureListMapper',
     AdminEvents::FILTER_CONFIGURE => 'configureFilterMapper',
     AdminEvents::FORM_CONFIGURE => 'configureFormMapper',
+    AdminEvents::FORM_QUICK_CONFIGURE => 'configureQuickFormMapper',
   ];
 
   /**
@@ -178,6 +179,19 @@ abstract class Admin
    * @return void
    */
   public function configureFormMapper(FormAdminEvent $event): void
+  {
+  }
+
+  /**
+   * configureQuickFormMapper
+   * Fields of the quick edit, opened from the website (component Austral:QuickEdit). Without field, here and in the
+   * listeners, the module has no quick edit.
+   *
+   * @param FormAdminEvent $event
+   *
+   * @return void
+   */
+  public function configureQuickFormMapper(FormAdminEvent $event): void
   {
   }
 

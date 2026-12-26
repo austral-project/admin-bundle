@@ -31,6 +31,7 @@ use Austral\AdminBundle\Page\FormPage;
 use Austral\AdminBundle\Page\ListConfigurator;
 use Austral\AdminBundle\Page\ListPage;
 use Austral\AdminBundle\Page\ListUrlStore;
+use Austral\AdminBundle\Page\QuickEditPage;
 use Austral\AdminBundle\Page\TwoFactorPage;
 use Austral\AdminBundle\Routing\AdminRouteLoader;
 use Austral\AdminBundle\Routing\AdminUrlGenerator;
@@ -98,6 +99,7 @@ final class AdminHandler extends HttpHandler
    * @param ModuleFactory            $factory
    * @param ListPage                 $listPage
    * @param FormPage                 $formPage
+   * @param QuickEditPage            $quickEditPage
    * @param EntityActions            $entityActions
    * @param BatchActions             $batchActions
    * @param EntityQuery              $query
@@ -125,6 +127,7 @@ final class AdminHandler extends HttpHandler
     private readonly ModuleFactory $factory,
     private readonly ListPage $listPage,
     private readonly FormPage $formPage,
+    private readonly QuickEditPage $quickEditPage,
     private readonly EntityActions $entityActions,
     private readonly BatchActions $batchActions,
     private readonly EntityQuery $query,
@@ -391,6 +394,17 @@ final class AdminHandler extends HttpHandler
   public function edit(): void
   {
     $this->form($this->id());
+  }
+
+  /**
+   * quickEdit
+   * The short form of an entity, opened from the website.
+   *
+   * @return void
+   */
+  public function quickEdit(): void
+  {
+    $this->view($this->quickEditPage->handle($this->getModule(), $this->request(), $this->id()));
   }
 
   /**

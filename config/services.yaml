@@ -121,6 +121,27 @@ services:
       $httpConfiguration: '@austral.http.config'
       $contentLanguages: []
 
+  Austral\AdminBundle\Page\QuickEditPage:
+    arguments:
+      $formPage: '@Austral\AdminBundle\Page\FormPage'
+      $mapperFactory: '@Austral\FormBundle\Mapper\FormMapperFactory'
+      $formFactory: '@form.factory'
+      $formHandler: '@Austral\FormBundle\Handler\FormHandler'
+      $dispatcher: '@Austral\AdminBundle\Event\AdminEventDispatcher'
+      $query: '@Austral\AdminBundle\Page\EntityQuery'
+      $urls: '@Austral\AdminBundle\Routing\AdminUrlGenerator'
+
+  # $contentLanguages is set by the extension
+  Austral\AdminBundle\QuickEdit\QuickEditUrlGenerator:
+    arguments:
+      $registry: '@Austral\AdminBundle\Module\ModuleRegistry'
+      $access: '@Austral\AdminBundle\Security\ModuleAccess'
+      $factory: '@Austral\AdminBundle\Module\ModuleFactory'
+      $query: '@Austral\AdminBundle\Page\EntityQuery'
+      $urls: '@Austral\AdminBundle\Routing\AdminUrlGenerator'
+      $formPage: !service_closure '@Austral\AdminBundle\Page\FormPage'
+      $contentLanguages: []
+
   Austral\AdminBundle\Page\DashboardPage:
     arguments:
       $authorizationChecker: '@security.authorization_checker'
@@ -248,6 +269,7 @@ services:
       $factory: '@Austral\AdminBundle\Module\ModuleFactory'
       $listPage: '@Austral\AdminBundle\Page\ListPage'
       $formPage: '@Austral\AdminBundle\Page\FormPage'
+      $quickEditPage: '@Austral\AdminBundle\Page\QuickEditPage'
       $entityActions: '@Austral\AdminBundle\Page\EntityActions'
       $batchActions: '@Austral\AdminBundle\Page\BatchActions'
       $query: '@Austral\AdminBundle\Page\EntityQuery'
@@ -358,4 +380,11 @@ services:
       - { name: console.command, command: 'austral:admin:roles' }
 
 #### Twig Components
-
+  Austral\AdminBundle\Twig\Components\QuickEdit\QuickEdit:
+    arguments:
+      $requestStack: '@request_stack'
+      $providers: !tagged_iterator austral.admin.quick_edit_object
+      $urlGenerator: '@Austral\AdminBundle\QuickEdit\QuickEditUrlGenerator'
+      $logger: '@?logger'
+    tags:
+      - { name: twig.component, key: 'Austral:QuickEdit', template: '@AustralAdmin/components/quick-edit/quick-edit.html.twig', expose_public_props: true }

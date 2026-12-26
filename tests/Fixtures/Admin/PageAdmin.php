@@ -78,6 +78,11 @@ class PageAdmin extends Admin
       ->add(SwitchField::create('isPublished'));
   }
 
+  public function configureQuickFormMapper(FormAdminEvent $event): void
+  {
+    $event->getMapper()->addFieldset('general')->add(TextField::create('name', ['required' => true]));
+  }
+
   protected function beforeSave(FormAdminEvent $event): void
   {
     $this->calls[] = 'beforeSave';

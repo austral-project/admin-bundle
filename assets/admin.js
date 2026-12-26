@@ -13,6 +13,7 @@ import "@austral/admin/styles/admin.scss";
 import { Loader, DomEventManager, Config } from "@austral/design";
 import initBatchActions from "./modules/batch-actions.js";
 import initInterfaceTheme from "./modules/interface-theme.js";
+import initQuickEdit from "./modules/quick-edit.js";
 
 if(window.STORYBOOK === undefined)
 {
@@ -23,4 +24,5 @@ DomEventManager.addListener("DOMContentLoaded", async () => {
   await Loader.initialize();
   initInterfaceTheme();
   initBatchActions();
+  initQuickEdit();
 });

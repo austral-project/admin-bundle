@@ -27,7 +27,11 @@
     {{ austral_admin_styles() }}
   {%- endblock -%}
   {% include 'AustralAdmin/Layout/head.html.twig' ignore missing %}
-  {% if app.user %}<style nonce="{{ austral_csp_nonce() }}">:root { --color-user: {{ app.user.avatarColor ?? "#6FA8DC" }}; }</style>{% endif %}
+  {#- Color of the user: a hexadecimal color only, any other text could add CSS to the page (UserInterface::AVATAR_COLOR_PATTERN) -#}
+  {% if app.user %}
+    {%- set user_color = app.user.avatarColor ?? null -%}
+    <style nonce="{{ austral_csp_nonce() }}">:root { --color-user: {{ user_color is not null and user_color matches constant('Austral\\SecurityBundle\\Entity\\Interfaces\\UserInterface::AVATAR_COLOR_PATTERN') ? user_color : "#6FA8DC" }}; }</style>
+  {%- endif %}
 </head>
 <body class="austral-admin austral-admin--{{ page|default('page') }} {{ app.user.interfaceTheme|default() }} {% block bodyClass %}{% endblock %}"
   data-uri="{{ app.request.uri }}"

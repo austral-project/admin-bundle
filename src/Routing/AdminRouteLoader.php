@@ -227,6 +227,7 @@ final class AdminRouteLoader extends Loader
         ModuleAction::BATCH => ['/batch', 'batch', ['POST']],
         ModuleAction::EXPORT => ['/export.{format}', 'export', ['GET']],
         ModuleAction::EDIT => ['/{id}/edit', 'edit', ['GET', 'POST']],
+        ModuleAction::QUICK_EDIT => ['/{id}/quick-edit', 'quickEdit', ['GET', 'POST']],
         ModuleAction::DUPLICATE => ['/{id}/duplicate', 'duplicate', ['POST']],
         ModuleAction::DELETE => ['/{id}/delete', 'delete', ['POST']],
         ModuleAction::TOGGLE => ['/{id}/toggle/{field}', 'toggle', ['POST']],

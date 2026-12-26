@@ -51,6 +51,7 @@ final class AsAdminModuleTest extends TestCase
   public function testTheOptionsDisabledAreInTheConfiguration(): void
   {
     self::assertSame(['enabled' => true, 'class' => 'app.admin', 'batchActions' => false, 'objectRights' => true], new AsAdminModule(batchActions: false, objectRights: true)->toConfig('app.admin'), 'false replaces the default value of austral_admin, null keeps it.');
+    self::assertSame(['enabled' => true, 'class' => 'app.admin', 'objectRights' => true, 'objectRightsSharing' => true], new AsAdminModule(objectRights: true, objectRightsSharing: true)->toConfig('app.admin'));
     self::assertSame(['enabled' => true, 'class' => 'app.admin', 'batchConfirm' => ['change.status' => ['draft']]], new AsAdminModule(batchConfirm: ['change.status' => ['draft']])->toConfig('app.admin'));
   }
 }

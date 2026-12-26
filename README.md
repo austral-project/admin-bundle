@@ -326,6 +326,7 @@ austral_admin:
 | `batchActions` | `null` | Entity module: actions on the rows selected in the list (see Batch actions); `null` for `austral_admin.batch_actions` |
 | `batchConfirm` | `[]` | Entity module: batch action => `true`, `false` or the list of its values to confirm (see Batch actions) |
 | `objectRights` | `null` | Entity module: rights by object (see Rights by object); `null` for `austral_admin.object_rights` |
+| `objectRightsSharing` | `false` | Entity module with rights by object: the owner of an object shares it with his groups (rule of security-bundle) |
 | `actions` | `[]` | Page module: action => method of the Admin, `index` for the page of the module |
 | `extendActions` | `[]` | Entity module: action on an entity => method of the Admin, or its long form (see below) |
 | `disabledActions` | `[]` | `create`, `edit`, `duplicate`, `delete`, `truncate`, `toggle` (`change`), `sort`, `export` (`download`), an extra action |
@@ -794,7 +795,7 @@ the suffix of the action.
 | list, page of a page module | `ROLE_SECURITY_USERS` |
 | create, edit, duplicate, delete, truncate | `ROLE_SECURITY_USERS_CREATE`, `_EDIT`, `_DUPLICATE`, `_DELETE`, `_TRUNCATE` |
 | toggle (change a value from the list) | `ROLE_SECURITY_USERS_CHANGE` |
-| sort | `ROLE_SECURITY_USERS_EDIT` |
+| sort, quick edit from the website | `ROLE_SECURITY_USERS_EDIT` |
 | see and change every object (module with `objectRights`) | `ROLE_SECURITY_USERS_ALL_OBJECTS` |
 | export | `ROLE_SECURITY_USERS_DOWNLOAD` |
 | extra action `publish`, action `refresh` of a page module | `ROLE_SECURITY_USERS_PUBLISH`, `..._REFRESH` |
@@ -834,6 +835,10 @@ austral_admin:
         pages:
             objectRights:   true
 ```
+
+By default, only the users with the role `_ALL_OBJECTS` give an object to a group. With `objectRightsSharing: true` on the
+module (`#[AsAdminModule(objectRightsSharing: true)]`), the owner of an object does it himself, with his own groups. The
+option is read by the rule of security-bundle; without `objectRights`, the container does not compile.
 
 With `#[AsAdminModule]`: `objectRights: true`. The option needs a rule, otherwise the container does not compile.
 security-bundle gives one: the owner of an object and the groups that have access to it (see its README, "Rights by
@@ -929,6 +934,7 @@ Limits:
 | `austral_admin.module.<path>.list` | `/pages` | GET |
 | `….create` | `/pages/new` | GET, POST |
 | `….edit` | `/pages/{id}/edit` | GET, POST |
+| `….quick-edit` | `/pages/{id}/quick-edit` | GET, POST |
 | `….duplicate`, `….delete` | `/pages/{id}/duplicate`, `/pages/{id}/delete` | POST + CSRF |
 | `….truncate` | `/pages/delete-all` | POST + CSRF |
 | `….toggle` | `/pages/{id}/toggle/{field}?value=…` | POST + CSRF |
@@ -1011,7 +1017,7 @@ serve the admin.
 
 By default, the admin and the website have separate sessions: the session cookie belongs to the host that set it
 (`admin.example.com`), and the website does not see the user of the admin. The bundle does not change this. To
-show something to a user logged in to the admin on the website (an editing toolbar, for example), share the
+show something to a user logged in to the admin on the website (the [quick edit](#quick-edit-from-the-website)), share the
 session cookie between the subdomains and the security context between the firewalls:
 
 ```yaml
@@ -1055,6 +1061,89 @@ Before doing it:
   accepted. The "remember me" cookies of the admin are signed with a secret of their own: the cookie of another firewall
   does not open the admin. With `token_provider` or `service`, the cookies are not signed: the container does not
   compile when the admin and a firewall without `two_factor` both use one of them.
+
+## Quick edit from the website
+
+A user logged in to the admin changes the main fields of the page displayed without leaving the website. Add the
+component at the end of the `<body>` of the layout of the website:
+
+```twig
+  <twig:Austral:QuickEdit/>
+</body>
+```
+
+It renders a button and a modal; the modal shows a short form of the admin in a frame, so that the styles of the admin
+and of the website do not mix. After the save, the page is loaded again. Nothing is rendered, and no file is loaded, for
+the other visitors and on a page without entity. An error of the admin is logged, and the page is shown without button.
+
+On a website that replaces its content without loading the page again, put the component **in the part replaced**: outside,
+the button would stay the one of the first page.
+
+**The entity** is the one of the first `QuickEdit\QuickEditObjectProviderInterface` that knows the page: seo-bundle has
+one for the pages with a URL. For another page, give the entity to the component:
+
+```twig
+<twig:Austral:QuickEdit object="{{ project }}"/>
+```
+
+or write a provider (tag `austral.admin.quick_edit_object`, automatic with autoconfiguration). It gives the entity, the
+language of the page, and parameters added to the query of the form.
+
+**The fields** come from `configureQuickFormMapper()` of the Admin class, and from the listeners of
+`AdminEvents::FORM_QUICK_CONFIGURE` (`austral.admin.form.quick_configure`); website-bundle gives the name and the H1 of
+the pages, seo-bundle the SEO of the URL displayed. The button does not know the fields: a module without field shows an
+error 404 in the modal:
+
+```php
+public function configureQuickFormMapper(FormAdminEvent $event): void
+{
+    $event->getMapper()->addFieldset('general')
+        ->add(TextField::create('name', ['required' => true]))
+        ->add(SwitchField::create('isPublished'));
+}
+```
+
+The save is the one of the page "edit": same `save_before` and `save_after` events. A translated entity is edited in the
+language of the page; when the form cannot open in this language (not one of `languages.content`, or, without them, not
+the default language of the site), there is no button. Only add fields that do not need the
+rest of the form.
+
+**Rights**: those of the edition (`ROLE_…_EDIT`, restrictions of `configureQuery()`, variants, rights by object), for the
+button and for the form. The first module of the class where the user can edit the entity is used. A module whose action
+`edit` is disabled has no quick edit.
+
+**Installation**:
+
+- `php bin/console assets:install` (the style and the script of the button are in `public/`, without build), then build
+  the administration again (`npm run build`).
+- The firewall of the website must know the user of the admin: same `context` (see
+  [Sharing the login with the website](#sharing-the-login-with-the-website)).
+- Keep the component out of a page or a fragment saved in a cache shared by the users.
+- With the admin on its own host (`austral_admin.host`), share the session cookie too, and let the website show the frame:
+
+```yaml
+# config/packages/austral_http.yaml
+austral_http:
+  content_security_policy:
+    website:
+      directives:
+        frame-src: [ "'self'", "https://admin.example.com" ]
+    admin:
+      directives:
+        frame-ancestors: [ "'self'", "https://www.example.com" ]
+```
+
+`frame-ancestors` applies to every page of the admin: list only the hosts of your own websites. A header
+`X-Frame-Options` set in `austral_http.security_headers` must be removed for the context `admin` (`~`): it refuses
+another host.
+
+The web server can add this header too: `australproject/nginx` sends `X-Frame-Options: DENY`, which refuses every frame, the
+quick edit and the previews of the admin included. Set `X_FRAME_OPTIONS: SAMEORIGIN` in its environment, or an empty value
+when the admin has its own host (`frame-ancestors` then protects the pages, once `report_only` is `false`).
+
+**Style**: the website changes the variables `--austral-quick-edit-color`, `--austral-quick-edit-background`,
+`--austral-quick-edit-font` and `--austral-quick-edit-z-index` of `.austral-quick-edit`, or overrides the template
+`templates/bundles/AustralAdminBundle/components/quick-edit/quick-edit.html.twig`.
 
 ## Security screens
 
@@ -1243,7 +1332,8 @@ The template receives `categories` (`ConfigurationCheckEvent::getGroupsByCategor
 | `austral.admin.list.configure` | `ListAdminEvent` | |
 | `austral.admin.filter.configure` | `FilterAdminEvent` | |
 | `austral.admin.form.configure` | `FormAdminEvent` | |
-| `austral.admin.form.save_before`, `.save_after` | `FormAdminEvent` | with the form |
+| `austral.admin.form.quick_configure` | `FormAdminEvent` | fields of the quick edit from the website |
+| `austral.admin.form.save_before`, `.save_after` | `FormAdminEvent` | with the form, also for the quick edit |
 | `austral.admin.export.configure` | `ExportAdminEvent` | columns and file name |
 | `austral.admin.object.delete_before`, `.delete_after` | `ObjectAdminEvent` | also for each entity of the truncate |
 | `austral.admin.object.delete` | `DeleteAdminEvent` | before the removal: `refuse()` or `replace()` |
@@ -1312,7 +1402,7 @@ public function prepend(ContainerBuilder $container): void
 `@AustralAdmin/layout.html.twig` loads the build of the project (`austral_admin_styles()`, `austral_admin_scripts()`,
 entry `austral-admin` by default); the forms use the theme `@AustralDesign/form/austral-layout.html.twig` of
 design-bundle.
-The pages are `module/list`, `module/form`, `module/tiles`, `module/page`, `dashboard`, `configuration`,
+The pages are `module/list`, `module/form`, `module/quick-edit`, `module/tiles`, `module/page`, `dashboard`, `configuration`,
 `security/*` and `email/*`. To add scripts, components or styles to the administration, or to change its theme,
 add them to the build of the project (`webpack.config.mjs`, after `configureAustralAdmin()`); a file of
 `assets/theme` in the project overrides the theme of design-bundle. The list theme `@AustralAdmin/list/austral-admin-list.html.twig` extends the list theme of design-bundle and renders the actions

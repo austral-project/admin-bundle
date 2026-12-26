@@ -1,0 +1,109 @@
+/*!
+ * This file is part of the Austral Admin Bundle package.
+ *
+ * (c) Austral <support@austral.dev>
+ *
+ * For the full copyright and license information, please view the LICENSE
+ * file that was distributed with this source code.
+ */
+
+/*
+ * Button and modal of the quick edit on the website (component Austral:QuickEdit). The website may not have the design
+ * system: this file stands alone, in px, and touches only its own classes. The website changes the variables.
+ */
+.austral-quick-edit {
+  --austral-quick-edit-color: #fff;
+  --austral-quick-edit-background: #1d1d1b;
+  --austral-quick-edit-font: system-ui, sans-serif;
+  --austral-quick-edit-z-index: 2147483000;
+}
+
+.austral-quick-edit-open {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: var(--austral-quick-edit-z-index);
+  margin: 0;
+  padding: 12px 20px;
+  border: 1px solid var(--austral-quick-edit-color);
+  border-radius: 24px;
+  background: var(--austral-quick-edit-background);
+  color: var(--austral-quick-edit-color);
+  font: 600 14px/20px var(--austral-quick-edit-font);
+  letter-spacing: normal;
+  text-transform: none;
+  cursor: pointer;
+}
+
+.austral-quick-edit-open:focus-visible,
+.austral-quick-edit-close:focus-visible {
+  outline: 2px solid var(--austral-quick-edit-background);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--austral-quick-edit-color);
+}
+
+.austral-quick-edit-dialog {
+  box-sizing: border-box;
+  width: min(760px, calc(100vw - 24px));
+  height: min(760px, calc(100vh - 24px));
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.austral-quick-edit-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.austral-quick-edit-dialog::backdrop {
+  background: rgb(0 0 0 / 60%);
+}
+
+.austral-quick-edit-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 8px 8px 20px;
+  background: var(--austral-quick-edit-background);
+  color: var(--austral-quick-edit-color);
+}
+
+.austral-quick-edit-title {
+  margin: 0;
+  color: inherit;
+  font: 600 16px/24px var(--austral-quick-edit-font);
+}
+
+.austral-quick-edit-close {
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font: 400 28px/40px var(--austral-quick-edit-font);
+  cursor: pointer;
+}
+
+.austral-quick-edit-frame {
+  display: block;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+}
+
+@media print {
+  .austral-quick-edit {
+    display: none;
+  }
+}

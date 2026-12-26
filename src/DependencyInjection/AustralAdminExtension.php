@@ -28,6 +28,8 @@ use Austral\AdminBundle\Page\FormPage;
 use Austral\AdminBundle\Page\ListConfigurator;
 use Austral\AdminBundle\Page\TwoFactorLoginPage;
 use Austral\AdminBundle\Page\TwoFactorPage;
+use Austral\AdminBundle\QuickEdit\QuickEditObjectProviderInterface;
+use Austral\AdminBundle\QuickEdit\QuickEditUrlGenerator;
 use Austral\AdminBundle\Routing\AdminRouteLoader;
 use Austral\AdminBundle\Security\ObjectRightRuleInterface;
 use Austral\AdminBundle\Twig\AdminExtension;
@@ -51,6 +53,7 @@ class AustralAdminExtension extends Extension implements PrependExtensionInterfa
   public const string TAG_ADMIN = 'austral.admin';
   public const string TAG_VARIANT_PROVIDER = 'austral.admin.module_variants';
   public const string TAG_OBJECT_RIGHT = 'austral.admin.object_right';
+  public const string TAG_QUICK_EDIT_OBJECT = 'austral.admin.quick_edit_object';
 
   /**
    * The "modules" of each configuration (bundles, application), merged by ModuleRegistryPass with the attributes
@@ -163,6 +166,7 @@ class AustralAdminExtension extends Extension implements PrependExtensionInterfa
       ->setArgument('$interfaceLanguages', $interfaceLanguages)
       ->setArgument('$contentLanguages', $contentLanguages);
     $container->getDefinition(FormPage::class)->setArgument('$contentLanguages', $contentLanguages);
+    $container->getDefinition(QuickEditUrlGenerator::class)->setArgument('$contentLanguages', $contentLanguages);
     $container->getDefinition(AdminExtension::class)->setArgument('$config', [
       'name' => $config['name'],
       'path' => $path,
@@ -197,6 +201,7 @@ class AustralAdminExtension extends Extension implements PrependExtensionInterfa
     $container->registerForAutoconfiguration(Admin::class)->addTag(self::TAG_ADMIN);
     $container->registerForAutoconfiguration(ModuleVariantProviderInterface::class)->addTag(self::TAG_VARIANT_PROVIDER);
     $container->registerForAutoconfiguration(ObjectRightRuleInterface::class)->addTag(self::TAG_OBJECT_RIGHT);
+    $container->registerForAutoconfiguration(QuickEditObjectProviderInterface::class)->addTag(self::TAG_QUICK_EDIT_OBJECT);
   }
 
   /**

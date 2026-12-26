@@ -1,0 +1,27 @@
+{#
+ # This file is part of the Austral Admin Bundle package.
+ #
+ # (c) Austral <support@austral.dev>
+ #
+ # Austral:QuickEdit: the button and the modal of the quick edit of the entity displayed, on the website; nothing for a
+ # visitor who cannot edit it. The form is a page of the admin in a frame, loaded when the modal opens
+ # (data-austral-quick-edit-frame): its styles and those of the website do not mix. The style and the script of the
+ # button and of the modal are files of the bundle (public/quick-edit, assets:install): the website has nothing to build,
+ # and its visitors do not download them.
+ # Override it in templates/bundles/AustralAdminBundle/components/quick-edit/quick-edit.html.twig.
+ #}
+{%- set url = this.url -%}
+{%- if url is not null -%}
+  <div class="austral-quick-edit" data-austral-quick-edit>
+    <link rel="stylesheet" href="{{ asset('bundles/australadmin/quick-edit/quick-edit.css') }}" nonce="{{ austral_csp_nonce() }}">
+    <button type="button" class="austral-quick-edit-open" aria-haspopup="dialog" data-austral-quick-edit-open>{{ 'quickEdit.open'|trans({}, 'austral') }}</button>
+    <dialog class="austral-quick-edit-dialog" aria-labelledby="austral-quick-edit-title" data-austral-quick-edit-dialog>
+      <div class="austral-quick-edit-header">
+        <h2 class="austral-quick-edit-title" id="austral-quick-edit-title">{{ 'quickEdit.title'|trans({}, 'austral') }}</h2>
+        <button type="button" class="austral-quick-edit-close" aria-label="{{ 'quickEdit.close'|trans({}, 'austral') }}" data-austral-quick-edit-close><span aria-hidden="true">&times;</span></button>
+      </div>
+      <iframe class="austral-quick-edit-frame" title="{{ 'quickEdit.title'|trans({}, 'austral') }}" data-austral-quick-edit-frame="{{ url }}"></iframe>
+    </dialog>
+    <script type="module" src="{{ asset('bundles/australadmin/quick-edit/quick-edit.js') }}" nonce="{{ austral_csp_nonce() }}"></script>
+  </div>
+{%- endif -%}

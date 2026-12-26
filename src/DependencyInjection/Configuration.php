@@ -233,6 +233,7 @@ final class Configuration implements ConfigurationInterface
           ->end()
         ->end()
         ->enumNode('objectRights')->values([null, true, false])->defaultNull()->info('Entity module: rights by object, null for austral_admin.object_rights')->end()
+        ->booleanNode('objectRightsSharing')->defaultFalse()->info('Entity module with rights by object: the owner of an object shares it with his groups (security-bundle)')->end()
         ->arrayNode('actions')
           ->info('Page module: action => method of the Admin, "index" for the module')
           ->useAttributeAsKey('name')
